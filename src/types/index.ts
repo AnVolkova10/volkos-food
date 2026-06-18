@@ -1,2 +1,200 @@
-// Tipos compartidos del frontend. Los tipos de dominio se agregan en el próximo paso.
+// Tipos de catálogo e inventario.
+export type ItemKind = 'ingredient' | 'tool' | 'supply' | 'prep';
 
+export type Item = {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  cat: string;
+  unit: string;
+  img: string;
+  market: string;
+  storage: string;
+  diet: string[];
+  taste: string[];
+  base: boolean;
+  low: number;
+  notes: string;
+  active: boolean;
+};
+
+export type InventoryItem = {
+  itemId: string;
+  quantity: number;
+  unit: string;
+  storage: string;
+  dueDate: string;
+  notes: string;
+  updatedAt: string;
+  active: boolean;
+};
+
+// Tipos de recetas y relación técnica receta-item.
+export type RecipeRequirement = 'required' | 'optional' | 'base';
+
+export type Recipe = {
+  id: string;
+  name: string;
+  description: string;
+  servings: number | null;
+  time: number | null;
+  difficulty: string;
+  meal: string;
+  occasion: string;
+  instructions: string;
+  img: string;
+  notes: string;
+  active: boolean;
+};
+
+export type RecipeItem = {
+  recipeId: string;
+  itemId: string;
+  quantity: number | null;
+  unit: string;
+  requirement: RecipeRequirement;
+  notes: string;
+};
+
+// Tipos de disponibilidad: explican por qué una receta entra o no entra al pool.
+export type AvailabilityState =
+  | 'available'
+  | 'missing_base_only'
+  | 'missing_optional_only'
+  | 'missing_few'
+  | 'blocked'
+  | 'unavailable';
+
+export type AvailabilityItem = {
+  itemId: string;
+  name: string;
+  kind: ItemKind;
+  requiredQuantity: number | null;
+  availableQuantity: number;
+  unit: string;
+  requirement: RecipeRequirement;
+};
+
+export type AvailableRecipe = {
+  recipe: Recipe;
+  availabilityState: AvailabilityState;
+  missingRequiredItems: AvailabilityItem[];
+  missingOptionalItems: AvailabilityItem[];
+  missingBaseItems: AvailabilityItem[];
+  missingTools: AvailabilityItem[];
+  supplyWarnings: AvailabilityItem[];
+  lowStockWarnings: AvailabilityItem[];
+  dataErrors: DataIssue[];
+};
+
+// Tipos de navegación interna del MVP, sin React Router al inicio.
+export type AppView =
+  | 'home'
+  | 'available'
+  | 'almost'
+  | 'inventory'
+  | 'recipeDetail'
+  | 'cookRecipe'
+  | 'shoppingCandidates';
+
+// Tipos de API y errores normalizados desde Apps Script.
+export type DataIssueSeverity = 'error' | 'warning';
+
+export type DataIssue = {
+  tab?: string;
+  row?: number;
+  id?: string;
+  field?: string;
+  severity: DataIssueSeverity;
+  code: string;
+  message: string;
+};
+
+export type ApiResponseMeta = {
+  action?: string;
+  timestamp?: string;
+  hasWarnings?: boolean;
+  [key: string]: unknown;
+};
+
+export type ApiResponse<TData> = {
+  ok: boolean;
+  data: TData;
+  errors: DataIssue[];
+  meta: ApiResponseMeta;
+};
+
+export type AppsScriptAction =
+  | 'migrateSchema'
+  | 'getItems'
+  | 'getInventory'
+  | 'getRecipes'
+  | 'getRecipeItems'
+  | 'getAvailableRecipes'
+  | 'updateInventoryItem'
+  | 'cookRecipe'
+  | 'addItem'
+  | 'addRecipe'
+  | 'addRecipeItem'
+  | 'getShoppingListCandidates';
+
+export type AppsScriptRequestMethod = 'GET' | 'POST';
+
+export type AppsScriptRequestOptions<TData, TPayload = unknown> = {
+  action: AppsScriptAction;
+  method?: AppsScriptRequestMethod;
+  payload?: TPayload;
+  fallbackData: TData;
+};
+
+export type ItemsResponseData = {
+  items: Item[];
+};
+
+export type InventoryResponseData = {
+  inventory: InventoryItem[];
+};
+
+export type RecipesResponseData = {
+  recipes: Recipe[];
+};
+
+export type RecipeItemsResponseData = {
+  recipeItems: RecipeItem[];
+};
+
+export type AvailableRecipesResponseData = {
+  availableRecipes: AvailableRecipe[];
+};
+
+export type UpdateInventoryItemResponseData = {
+  inventoryItem: InventoryItem | null;
+};
+
+export type CookRecipeResponseData = {
+  recipeId: string;
+  inventory: InventoryItem[];
+  lowStockWarnings: AvailabilityItem[];
+};
+
+// Payloads de escritura: no modifican la receta original salvo que una acción futura lo diga.
+export type UpdateInventoryItemPayload = {
+  itemId: string;
+  quantity: number;
+  unit?: string;
+  storage?: string;
+  dueDate?: string;
+  notes?: string;
+  active?: boolean;
+};
+
+export type CookRecipeConsumptionOverride = {
+  itemId: string;
+  quantity: number;
+  unit?: string;
+};
+
+export type CookRecipePayload = {
+  recipeId: string;
+  consumptionOverrides?: CookRecipeConsumptionOverride[];
+};

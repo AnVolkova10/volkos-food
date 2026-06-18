@@ -1538,8 +1538,47 @@ Estados de app sugeridos:
   - No se creó Apps Script.
   - No se creó seed.
   - No se implementó lógica de datos.
-- [ ] Crear tipos de dominio.
-- [ ] Crear cliente API hacia Apps Script.
+- [x] Crear tipos de dominio.
+  - Se creó `src/types/index.ts` con tipos compartidos del MVP.
+  - Tipos base: `ItemKind`, `RecipeRequirement`, `AvailabilityState` y `AppView`.
+  - Modelos: `Item`, `InventoryItem`, `Recipe`, `RecipeItem` y `AvailableRecipe`.
+  - API/errores: `DataIssue`, `DataIssueSeverity`, `ApiResponseMeta` y `ApiResponse<TData>`.
+  - Payloads: `UpdateInventoryItemPayload`, `CookRecipePayload` y `CookRecipeConsumptionOverride`.
+  - No se agregaron tipos post-MVP de `ShoppingList`, `History`, `Rules`, sustituciones ni AI.
+- [x] Crear cliente API hacia Apps Script.
+  - Se creó `src/services/appsScriptClient.ts`.
+  - Se creó `src/services/foodApi.ts`.
+  - `appsScriptClient.ts` lee `VITE_APPS_SCRIPT_URL`.
+  - `appsScriptClient.ts` arma requests `GET` con `action` por query param.
+  - `appsScriptClient.ts` arma requests `POST` con `{ action, payload }` en body JSON.
+  - `appsScriptClient.ts` usa `Content-Type: text/plain;charset=utf-8` para evitar preflight innecesario con Apps Script.
+  - `appsScriptClient.ts` normaliza errores de URL faltante, URL inválida, HTTP, JSON inválido, response shape inválido, timeout y red.
+  - `foodApi.ts` expone `getItems`, `getInventory`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `updateInventoryItem` y `cookRecipe`.
+  - El cliente no calcula disponibilidad, no parsea Sheets crudo y no toca UI.
+  - Se agregó tipado explícito de `VITE_APPS_SCRIPT_URL` en `src/vite-env.d.ts`.
+- [x] Crear `apps-script/Code.gs` MVP.
+  - Se creó `apps-script/Code.gs`.
+  - Mantiene `SPREADSHEET_ID = 'PASTE_SPREADSHEET_ID_HERE'`.
+  - Define constantes de tabs y headers MVP.
+  - Implementa `doGet(e)` y `doPost(e)` con acciones por `action`.
+  - Implementa `migrateSchema`, `getItems`, `getInventory`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `getShoppingListCandidates`, `updateInventoryItem`, `cookRecipe`, `addItem`, `addRecipe` y `addRecipeItem`.
+  - Implementa `ensureSchema()` sin borrar, renombrar ni reordenar datos.
+  - Lee Sheets por headers normalizados.
+  - Parsea strings, listas comma-separated, booleans, números y fechas simples.
+  - Valida ids, enums, duplicados, referencias y unidades.
+  - Calcula disponibilidad MVP con estados `available`, `missing_base_only`, `missing_optional_only`, `missing_few`, `blocked` y `unavailable`.
+  - `cookRecipe` valida antes de escribir y evita descuentos parciales.
+  - Todas las acciones devuelven `{ ok, data, errors, meta }`.
+  - Se verificó sintaxis local copiando temporalmente a `.js` y corriendo `node --check`.
+- [x] Crear `apps-script/README.md` con deploy manual.
+  - Se creó `apps-script/README.md`.
+  - Documenta deploy manual copiando `apps-script/Code.gs` al Apps Script remoto.
+  - Aclara que el `SPREADSHEET_ID` real se mantiene solo en Apps Script remoto.
+  - Documenta configuración esperada del web app.
+  - Documenta pruebas manuales para `migrateSchema`, lecturas, `updateInventoryItem` y `cookRecipe`.
+  - Lista actions disponibles y shape `{ ok, data, errors, meta }`.
+  - Documenta schema MVP de `Items`, `Inventory`, `Recipes` y `RecipeItems`.
+  - Deja `clasp` y `PropertiesService` como post-MVP.
 - [ ] Cargar `Items`.
 - [ ] Cargar `Inventory`.
 - [ ] Cargar `Recipes`.
@@ -1773,6 +1812,11 @@ Estado después de esta actualización: las decisiones de frontend del Paso 8 qu
 
 - [ ] Implementación: se creó el scaffold mínimo Vite + React + TypeScript con `base: './'`, configs de TypeScript/ESLint/Vite, `package.json`, `package-lock.json`, `.gitignore` ignorando `.env`, pantalla inicial mínima y carpetas base `src/app`, `src/assets`, `src/components`, `src/consts`, `src/screens`, `src/services`, `src/store`, `src/styles` y `src/types`; no se creó Apps Script, seed ni lógica de datos.
 - [ ] Implementación: se agregó Tailwind CSS con `tailwindcss` y `@tailwindcss/vite`; `App` usa clases Tailwind para el placeholder de UX y se eliminó `src/app/App.module.css` para reservar CSS Modules a UI visual/final.
+- [ ] Implementación: se creó `src/types/index.ts` con tipos de dominio MVP centralizados para items, inventario, recetas, disponibilidad, navegación interna, issues de datos, responses de API y payloads de escritura; no se agregaron tipos post-MVP.
+- [ ] Plan: en Paso 9 se agregaron explícitamente `apps-script/Code.gs` MVP y `apps-script/README.md` con deploy manual, para que la implementación de Apps Script no quede implícita detrás del cliente API frontend.
+- [ ] Implementación: se creó el cliente API frontend hacia Apps Script con `src/services/appsScriptClient.ts`, `src/services/foodApi.ts`, tipado de `VITE_APPS_SCRIPT_URL`, actions `GET`/`POST`, responses `ApiResponse<TData>` y errores normalizados; todavía no se conectó a UI/store ni existe `apps-script/Code.gs`.
+- [ ] Implementación: se creó `apps-script/Code.gs` MVP con placeholder de `SPREADSHEET_ID`, schema MVP, `doGet`/`doPost`, `ensureSchema()`, lectura por headers normalizados, parsing, validaciones, disponibilidad, shopping candidates básicos, writes `updateInventoryItem`/`cookRecipe` y actions `addItem`/`addRecipe`/`addRecipeItem`; falta probarlo pegado en Apps Script remoto.
+- [ ] Implementación: se creó `apps-script/README.md` con pasos de deploy manual, configuración del web app, pruebas de `migrateSchema`, lecturas, `updateInventoryItem` y `cookRecipe`, actions disponibles, shape de respuesta, schema MVP y notas de seguridad.
 
 ## Riesgos
 

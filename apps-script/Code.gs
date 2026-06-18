@@ -1,0 +1,1596 @@
+const SPREADSHEET_ID = 'PASTE_SPREADSHEET_ID_HERE';
+const DEBUG_MODE = false;
+
+const ITEMS_SHEET_NAME = 'Items';
+const INVENTORY_SHEET_NAME = 'Inventory';
+const RECIPES_SHEET_NAME = 'Recipes';
+const RECIPE_ITEMS_SHEET_NAME = 'RecipeItems';
+
+const ITEMS_HEADERS = [
+  'id',
+  'name',
+  'kind',
+  'cat',
+  'unit',
+  'img',
+  'market',
+  'storage',
+  'diet',
+  'taste',
+  'base',
+  'low',
+  'notes',
+  'active',
+];
+
+const INVENTORY_HEADERS = [
+  'itemId',
+  'quantity',
+  'unit',
+  'storage',
+  'dueDate',
+  'notes',
+  'updatedAt',
+  'active',
+];
+
+const RECIPES_HEADERS = [
+  'id',
+  'name',
+  'description',
+  'servings',
+  'time',
+  'difficulty',
+  'meal',
+  'occasion',
+  'instructions',
+  'img',
+  'notes',
+  'active',
+];
+
+const RECIPE_ITEMS_HEADERS = [
+  'recipeId',
+  'itemId',
+  'quantity',
+  'unit',
+  'requirement',
+  'notes',
+];
+
+const SHEET_SCHEMAS = [
+  { name: ITEMS_SHEET_NAME, headers: ITEMS_HEADERS },
+  { name: INVENTORY_SHEET_NAME, headers: INVENTORY_HEADERS },
+  { name: RECIPES_SHEET_NAME, headers: RECIPES_HEADERS },
+  { name: RECIPE_ITEMS_SHEET_NAME, headers: RECIPE_ITEMS_HEADERS },
+];
+
+const ITEM_KINDS = ['ingredient', 'tool', 'supply', 'prep'];
+const REQUIREMENTS = ['required', 'optional', 'base'];
+
+function doGet(e) {
+  return routeRequest('GET', e);
+}
+
+function doPost(e) {
+  return routeRequest('POST', e);
+}
+
+function routeRequest(method, e) {
+  let action = '';
+  let payload = {};
+
+  try {
+    if (method === 'POST') {
+      const parsedBody = parsePostBody(e);
+      if (parsedBody.error) {
+        return jsonResponse(false, null, [parsedBody.error], { action: '' });
+      }
+
+      action = parsedBody.action;
+      payload = parsedBody.payload || {};
+    } else {
+      action = parseString((e && e.parameter && e.parameter.action) || '');
+    }
+
+    if (!action) {
+      return jsonResponse(false, null, [createIssue({
+        severity: 'error',
+        code: 'missing_action',
+        message: 'Falta el parámetro action.',
+      })], { action });
+    }
+
+    return handleAction(method, action, payload);
+  } catch (error) {
+    return jsonResponse(false, null, [createIssue({
+      severity: 'error',
+      code: 'internal_error',
+      message: 'Ocurrió un error inesperado en Apps Script.',
+    })], {
+      action,
+      debug: DEBUG_MODE ? String(error && error.stack ? error.stack : error) : undefined,
+    });
+  }
+}
+
+function handleAction(method, action, payload) {
+  const readActions = [
+    'migrateSchema',
+    'getItems',
+    'getInventory',
+    'getRecipes',
+    'getRecipeItems',
+    'getAvailableRecipes',
+    'getShoppingListCandidates',
+  ];
+
+  const writeActions = [
+    'updateInventoryItem',
+    'cookRecipe',
+    'addItem',
+    'addRecipe',
+    'addRecipeItem',
+  ];
+
+  if (method === 'GET' && readActions.indexOf(action) === -1) {
+    return unknownAction(action);
+  }
+
+  if (method === 'POST' && writeActions.indexOf(action) === -1) {
+    return unknownAction(action);
+  }
+
+  if (!isSpreadsheetConfigured()) {
+    return jsonResponse(false, null, [createIssue({
+      severity: 'error',
+      code: 'missing_spreadsheet_id',
+      message: 'Falta configurar SPREADSHEET_ID en Apps Script remoto.',
+    })], { action });
+  }
+
+  const spreadsheet = getSpreadsheet();
+  const schemaResult = ensureSchema(spreadsheet);
+
+  if (action === 'migrateSchema') {
+    return jsonResponse(!hasBlockingErrors(schemaResult.errors), schemaResult, schemaResult.errors, {
+      action,
+    });
+  }
+
+  if (hasBlockingErrors(schemaResult.errors)) {
+    return jsonResponse(false, null, schemaResult.errors, { action });
+  }
+
+  if (action === 'updateInventoryItem') {
+    return updateInventoryItem(spreadsheet, payload, action);
+  }
+
+  if (action === 'cookRecipe') {
+    return cookRecipe(spreadsheet, payload, action);
+  }
+
+  if (action === 'addItem') {
+    return addItem(spreadsheet, payload, action);
+  }
+
+  if (action === 'addRecipe') {
+    return addRecipe(spreadsheet, payload, action);
+  }
+
+  if (action === 'addRecipeItem') {
+    return addRecipeItem(spreadsheet, payload, action);
+  }
+
+  const model = readModel(spreadsheet);
+
+  if (action === 'getItems') {
+    return jsonResponse(true, { items: model.items }, model.errors, { action });
+  }
+
+  if (action === 'getInventory') {
+    return jsonResponse(true, { inventory: model.inventory }, model.errors, { action });
+  }
+
+  if (action === 'getRecipes') {
+    return jsonResponse(true, { recipes: model.recipes }, model.errors, { action });
+  }
+
+  if (action === 'getRecipeItems') {
+    return jsonResponse(true, { recipeItems: model.recipeItems }, model.errors, { action });
+  }
+
+  if (action === 'getAvailableRecipes') {
+    const availableRecipes = buildAvailableRecipes(model);
+    return jsonResponse(true, { availableRecipes }, model.errors, { action });
+  }
+
+  if (action === 'getShoppingListCandidates') {
+    const availableRecipes = buildAvailableRecipes(model);
+    const candidates = buildShoppingListCandidates(model, availableRecipes);
+    return jsonResponse(true, { candidates }, model.errors, { action });
+  }
+
+  return unknownAction(action);
+}
+
+function unknownAction(action) {
+  return jsonResponse(false, null, [createIssue({
+    severity: 'error',
+    code: 'unknown_action',
+    message: 'Acción no soportada: ' + action + '.',
+  })], { action });
+}
+
+function jsonResponse(ok, data, errors, meta) {
+  const safeErrors = Array.isArray(errors) ? errors : [];
+  const safeMeta = meta || {};
+  const output = {
+    ok: ok,
+    data: data,
+    errors: safeErrors,
+    meta: Object.assign({}, safeMeta, {
+      timestamp: new Date().toISOString(),
+      hasWarnings: hasWarnings(safeErrors),
+    }),
+  };
+
+  return ContentService
+    .createTextOutput(JSON.stringify(output))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function createIssue(options) {
+  const issue = {
+    severity: options.severity || 'error',
+    code: options.code,
+    message: options.message,
+  };
+
+  if (options.tab) issue.tab = options.tab;
+  if (options.row) issue.row = options.row;
+  if (options.id) issue.id = options.id;
+  if (options.field) issue.field = options.field;
+
+  return issue;
+}
+
+function hasBlockingErrors(errors) {
+  return (errors || []).some(function (error) {
+    return error.severity === 'error';
+  });
+}
+
+function hasWarnings(errors) {
+  return (errors || []).some(function (error) {
+    return error.severity === 'warning';
+  });
+}
+
+function parsePostBody(e) {
+  const contents = e && e.postData && e.postData.contents;
+
+  if (!contents) {
+    return {
+      error: createIssue({
+        severity: 'error',
+        code: 'invalid_json',
+        message: 'El body POST está vacío.',
+      }),
+    };
+  }
+
+  let body;
+
+  try {
+    body = JSON.parse(contents);
+  } catch (error) {
+    return {
+      error: createIssue({
+        severity: 'error',
+        code: 'invalid_json',
+        message: 'El body POST debe ser JSON válido.',
+      }),
+    };
+  }
+
+  const action = parseString(body.action);
+
+  if (!action) {
+    return {
+      error: createIssue({
+        severity: 'error',
+        code: 'missing_action',
+        message: 'Falta action en el body POST.',
+      }),
+    };
+  }
+
+  return {
+    action: action,
+    payload: isObject(body.payload) ? body.payload : {},
+  };
+}
+
+function getSpreadsheet() {
+  return SpreadsheetApp.openById(SPREADSHEET_ID);
+}
+
+function isSpreadsheetConfigured() {
+  return Boolean(SPREADSHEET_ID && SPREADSHEET_ID !== 'PASTE_SPREADSHEET_ID_HERE');
+}
+
+function ensureSchema(spreadsheet) {
+  const createdTabs = [];
+  const addedHeaders = {};
+  let errors = [];
+
+  SHEET_SCHEMAS.forEach(function (schema) {
+    let sheet = spreadsheet.getSheetByName(schema.name);
+
+    if (!sheet) {
+      sheet = spreadsheet.insertSheet(schema.name);
+      sheet.getRange(1, 1, 1, schema.headers.length).setValues([schema.headers]);
+      createdTabs.push(schema.name);
+      return;
+    }
+
+    const lastColumn = sheet.getLastColumn();
+
+    if (lastColumn === 0) {
+      sheet.getRange(1, 1, 1, schema.headers.length).setValues([schema.headers]);
+      addedHeaders[schema.name] = schema.headers.slice();
+      return;
+    }
+
+    const headerValues = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+    const headerState = buildHeaderState(headerValues, schema.name);
+    errors = errors.concat(headerState.errors);
+
+    const missingHeaders = schema.headers.filter(function (header) {
+      return !headerState.byNormalized[normalizeHeader(header)];
+    });
+
+    if (missingHeaders.length > 0) {
+      sheet.getRange(1, lastColumn + 1, 1, missingHeaders.length).setValues([missingHeaders]);
+      addedHeaders[schema.name] = missingHeaders;
+    }
+  });
+
+  return {
+    createdTabs: createdTabs,
+    addedHeaders: addedHeaders,
+    errors: errors,
+  };
+}
+
+function getSheetContext(spreadsheet, sheetName, expectedHeaders) {
+  const sheet = spreadsheet.getSheetByName(sheetName);
+
+  if (!sheet) {
+    return {
+      sheet: null,
+      headerMap: {},
+      errors: [createIssue({
+        tab: sheetName,
+        severity: 'error',
+        code: 'missing_sheet',
+        message: 'Falta la tab ' + sheetName + '.',
+      })],
+    };
+  }
+
+  const lastColumn = sheet.getLastColumn();
+
+  if (lastColumn === 0) {
+    return {
+      sheet: sheet,
+      headerMap: {},
+      errors: expectedHeaders.map(function (header) {
+        return createIssue({
+          tab: sheetName,
+          field: header,
+          severity: 'error',
+          code: 'missing_required_header',
+          message: 'Falta el header ' + header + ' en ' + sheetName + '.',
+        });
+      }),
+    };
+  }
+
+  const headerValues = sheet.getRange(1, 1, 1, lastColumn).getValues()[0];
+  const headerState = buildHeaderState(headerValues, sheetName);
+  const errors = headerState.errors.slice();
+  const headerMap = {};
+
+  expectedHeaders.forEach(function (header) {
+    const column = headerState.byNormalized[normalizeHeader(header)];
+
+    if (!column) {
+      errors.push(createIssue({
+        tab: sheetName,
+        field: header,
+        severity: 'error',
+        code: 'missing_required_header',
+        message: 'Falta el header ' + header + ' en ' + sheetName + '.',
+      }));
+    } else {
+      headerMap[header] = column;
+    }
+  });
+
+  return {
+    sheet: sheet,
+    headerMap: headerMap,
+    errors: errors,
+  };
+}
+
+function buildHeaderState(headerValues, sheetName) {
+  const byNormalized = {};
+  const errors = [];
+
+  headerValues.forEach(function (headerValue, index) {
+    const rawHeader = parseString(headerValue);
+
+    if (!rawHeader) {
+      return;
+    }
+
+    const normalized = normalizeHeader(rawHeader);
+
+    if (byNormalized[normalized]) {
+      errors.push(createIssue({
+        tab: sheetName,
+        field: rawHeader,
+        severity: 'error',
+        code: 'duplicate_header',
+        message: 'Header duplicado o ambiguo en ' + sheetName + ': ' + rawHeader + '.',
+      }));
+      return;
+    }
+
+    byNormalized[normalized] = index + 1;
+  });
+
+  return {
+    byNormalized: byNormalized,
+    errors: errors,
+  };
+}
+
+function normalizeHeader(header) {
+  return parseString(header).toLowerCase().replace(/\s+/g, '');
+}
+
+function readModel(spreadsheet) {
+  const itemsResult = readItems(spreadsheet);
+  const inventoryResult = readInventory(spreadsheet);
+  const recipesResult = readRecipes(spreadsheet);
+  const recipeItemsResult = readRecipeItems(spreadsheet);
+
+  const model = {
+    items: itemsResult.rows,
+    inventory: inventoryResult.rows,
+    recipes: recipesResult.rows,
+    recipeItems: recipeItemsResult.rows,
+    errors: []
+      .concat(itemsResult.errors)
+      .concat(inventoryResult.errors)
+      .concat(recipesResult.errors)
+      .concat(recipeItemsResult.errors),
+  };
+
+  model.errors = model.errors.concat(validateModel(model));
+
+  return model;
+}
+
+function readItems(spreadsheet) {
+  const context = getSheetContext(spreadsheet, ITEMS_SHEET_NAME, ITEMS_HEADERS);
+  if (context.errors.length > 0 || !context.sheet) return { rows: [], errors: context.errors };
+
+  return readRows(context, ITEMS_HEADERS, function (rawRow, rowNumber) {
+    const rowErrors = [];
+    const item = {
+      id: parseString(rawRow.id),
+      name: parseString(rawRow.name),
+      kind: parseString(rawRow.kind),
+      cat: parseString(rawRow.cat),
+      unit: parseString(rawRow.unit),
+      img: parseString(rawRow.img),
+      market: parseString(rawRow.market),
+      storage: parseString(rawRow.storage),
+      diet: parseList(rawRow.diet),
+      taste: parseList(rawRow.taste),
+      base: parseBoolean(rawRow.base, false, ITEMS_SHEET_NAME, rowNumber, 'base', rowErrors),
+      low: parseNumber(rawRow.low, 0, ITEMS_SHEET_NAME, rowNumber, 'low', rowErrors),
+      notes: parseString(rawRow.notes),
+      active: parseBoolean(rawRow.active, true, ITEMS_SHEET_NAME, rowNumber, 'active', rowErrors),
+    };
+
+    requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, rowNumber, rowErrors);
+
+    if (item.kind && ITEM_KINDS.indexOf(item.kind) === -1) {
+      rowErrors.push(createIssue({
+        tab: ITEMS_SHEET_NAME,
+        row: rowNumber,
+        id: item.id,
+        field: 'kind',
+        severity: 'error',
+        code: 'invalid_enum',
+        message: 'kind debe ser ingredient, tool, supply o prep.',
+      }));
+    }
+
+    if (typeof item.low === 'number' && item.low < 0) {
+      rowErrors.push(createIssue({
+        tab: ITEMS_SHEET_NAME,
+        row: rowNumber,
+        id: item.id,
+        field: 'low',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'low debe ser un número mayor o igual a 0.',
+      }));
+    }
+
+    return { row: item, errors: rowErrors };
+  });
+}
+
+function readInventory(spreadsheet) {
+  const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
+  if (context.errors.length > 0 || !context.sheet) return { rows: [], errors: context.errors };
+
+  return readRows(context, INVENTORY_HEADERS, function (rawRow, rowNumber) {
+    const rowErrors = [];
+    const inventoryItem = {
+      itemId: parseString(rawRow.itemId),
+      quantity: parseNumber(rawRow.quantity, null, INVENTORY_SHEET_NAME, rowNumber, 'quantity', rowErrors),
+      unit: parseString(rawRow.unit),
+      storage: parseString(rawRow.storage),
+      dueDate: parseDateString(rawRow.dueDate),
+      notes: parseString(rawRow.notes),
+      updatedAt: parseDateString(rawRow.updatedAt),
+      active: parseBoolean(rawRow.active, true, INVENTORY_SHEET_NAME, rowNumber, 'active', rowErrors),
+    };
+
+    requireFields(inventoryItem, ['itemId'], INVENTORY_SHEET_NAME, rowNumber, rowErrors);
+
+    if (inventoryItem.active && inventoryItem.quantity === null) {
+      rowErrors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        row: rowNumber,
+        id: inventoryItem.itemId,
+        field: 'quantity',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'quantity debe ser un número mayor o igual a 0.',
+      }));
+    }
+
+    if (typeof inventoryItem.quantity === 'number' && inventoryItem.quantity < 0) {
+      rowErrors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        row: rowNumber,
+        id: inventoryItem.itemId,
+        field: 'quantity',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'quantity no puede ser negativo.',
+      }));
+    }
+
+    return { row: inventoryItem, errors: rowErrors };
+  });
+}
+
+function readRecipes(spreadsheet) {
+  const context = getSheetContext(spreadsheet, RECIPES_SHEET_NAME, RECIPES_HEADERS);
+  if (context.errors.length > 0 || !context.sheet) return { rows: [], errors: context.errors };
+
+  return readRows(context, RECIPES_HEADERS, function (rawRow, rowNumber) {
+    const rowErrors = [];
+    const recipe = {
+      id: parseString(rawRow.id),
+      name: parseString(rawRow.name),
+      description: parseString(rawRow.description),
+      servings: parseNumber(rawRow.servings, null, RECIPES_SHEET_NAME, rowNumber, 'servings', rowErrors),
+      time: parseNumber(rawRow.time, null, RECIPES_SHEET_NAME, rowNumber, 'time', rowErrors),
+      difficulty: parseString(rawRow.difficulty),
+      meal: parseString(rawRow.meal),
+      occasion: parseString(rawRow.occasion),
+      instructions: parseString(rawRow.instructions),
+      img: parseString(rawRow.img),
+      notes: parseString(rawRow.notes),
+      active: parseBoolean(rawRow.active, true, RECIPES_SHEET_NAME, rowNumber, 'active', rowErrors),
+    };
+
+    requireFields(recipe, ['id', 'name'], RECIPES_SHEET_NAME, rowNumber, rowErrors);
+
+    return { row: recipe, errors: rowErrors };
+  });
+}
+
+function readRecipeItems(spreadsheet) {
+  const context = getSheetContext(spreadsheet, RECIPE_ITEMS_SHEET_NAME, RECIPE_ITEMS_HEADERS);
+  if (context.errors.length > 0 || !context.sheet) return { rows: [], errors: context.errors };
+
+  return readRows(context, RECIPE_ITEMS_HEADERS, function (rawRow, rowNumber) {
+    const rowErrors = [];
+    const recipeItem = {
+      recipeId: parseString(rawRow.recipeId),
+      itemId: parseString(rawRow.itemId),
+      quantity: parseNumber(rawRow.quantity, null, RECIPE_ITEMS_SHEET_NAME, rowNumber, 'quantity', rowErrors),
+      unit: parseString(rawRow.unit),
+      requirement: parseString(rawRow.requirement) || 'required',
+      notes: parseString(rawRow.notes),
+    };
+
+    requireFields(recipeItem, ['recipeId', 'itemId'], RECIPE_ITEMS_SHEET_NAME, rowNumber, rowErrors);
+
+    if (recipeItem.requirement && REQUIREMENTS.indexOf(recipeItem.requirement) === -1) {
+      rowErrors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        row: rowNumber,
+        id: recipeItem.recipeId + ':' + recipeItem.itemId,
+        field: 'requirement',
+        severity: 'error',
+        code: 'invalid_enum',
+        message: 'requirement debe ser required, optional o base.',
+      }));
+    }
+
+    if (typeof recipeItem.quantity === 'number' && recipeItem.quantity < 0) {
+      rowErrors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        row: rowNumber,
+        id: recipeItem.recipeId + ':' + recipeItem.itemId,
+        field: 'quantity',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'quantity no puede ser negativo.',
+      }));
+    }
+
+    return { row: recipeItem, errors: rowErrors };
+  });
+}
+
+function readRows(context, headers, mapper) {
+  const sheet = context.sheet;
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  const rows = [];
+  let errors = context.errors.slice();
+
+  if (lastRow < 2) {
+    return { rows: rows, errors: errors };
+  }
+
+  const values = sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+
+  values.forEach(function (valuesRow, index) {
+    if (isEmptyRow(valuesRow)) {
+      return;
+    }
+
+    const rawRow = {};
+
+    headers.forEach(function (header) {
+      const column = context.headerMap[header];
+      rawRow[header] = column ? valuesRow[column - 1] : '';
+    });
+
+    const rowNumber = index + 2;
+    const mapped = mapper(rawRow, rowNumber);
+
+    errors = errors.concat(mapped.errors);
+
+    if (!hasBlockingErrors(mapped.errors)) {
+      rows.push(mapped.row);
+    }
+  });
+
+  return { rows: rows, errors: errors };
+}
+
+function validateModel(model) {
+  let errors = [];
+  const itemIds = {};
+  const recipeIds = {};
+  const activeInventoryIds = {};
+  const recipeItemKeys = {};
+
+  model.items.forEach(function (item) {
+    if (itemIds[item.id]) {
+      errors.push(createIssue({
+        tab: ITEMS_SHEET_NAME,
+        id: item.id,
+        severity: 'error',
+        code: 'duplicate_id',
+        message: 'Items.id duplicado: ' + item.id + '.',
+      }));
+    }
+    itemIds[item.id] = item;
+  });
+
+  model.recipes.forEach(function (recipe) {
+    if (recipeIds[recipe.id]) {
+      errors.push(createIssue({
+        tab: RECIPES_SHEET_NAME,
+        id: recipe.id,
+        severity: 'error',
+        code: 'duplicate_id',
+        message: 'Recipes.id duplicado: ' + recipe.id + '.',
+      }));
+    }
+    recipeIds[recipe.id] = recipe;
+  });
+
+  model.inventory.forEach(function (inventoryItem) {
+    const item = itemIds[inventoryItem.itemId];
+
+    if (!item) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: inventoryItem.itemId,
+        field: 'itemId',
+        severity: 'error',
+        code: 'broken_reference',
+        message: 'Inventory.itemId no existe en Items: ' + inventoryItem.itemId + '.',
+      }));
+      return;
+    }
+
+    if (inventoryItem.active && activeInventoryIds[inventoryItem.itemId]) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: inventoryItem.itemId,
+        field: 'itemId',
+        severity: 'error',
+        code: 'duplicate_id',
+        message: 'Hay más de una fila activa de Inventory para ' + inventoryItem.itemId + '.',
+      }));
+    }
+
+    if (inventoryItem.active) {
+      activeInventoryIds[inventoryItem.itemId] = inventoryItem;
+    }
+
+    if (!item.active) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: inventoryItem.itemId,
+        field: 'itemId',
+        severity: 'warning',
+        code: 'inactive_reference',
+        message: 'Inventory referencia un item inactivo: ' + inventoryItem.itemId + '.',
+      }));
+    }
+  });
+
+  model.recipeItems.forEach(function (recipeItem) {
+    const recipe = recipeIds[recipeItem.recipeId];
+    const item = itemIds[recipeItem.itemId];
+    const key = recipeItem.recipeId + '::' + recipeItem.itemId;
+
+    if (!recipe) {
+      errors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: key,
+        field: 'recipeId',
+        severity: 'error',
+        code: 'broken_reference',
+        message: 'RecipeItems.recipeId no existe en Recipes: ' + recipeItem.recipeId + '.',
+      }));
+    } else if (!recipe.active) {
+      errors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: key,
+        field: 'recipeId',
+        severity: 'warning',
+        code: 'inactive_reference',
+        message: 'RecipeItems referencia una receta inactiva: ' + recipeItem.recipeId + '.',
+      }));
+    }
+
+    if (!item) {
+      errors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: key,
+        field: 'itemId',
+        severity: 'error',
+        code: 'broken_reference',
+        message: 'RecipeItems.itemId no existe en Items: ' + recipeItem.itemId + '.',
+      }));
+    } else if (!item.active) {
+      errors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: key,
+        field: 'itemId',
+        severity: 'warning',
+        code: 'inactive_reference',
+        message: 'RecipeItems referencia un item inactivo: ' + recipeItem.itemId + '.',
+      }));
+    }
+
+    if (recipeItemKeys[key]) {
+      errors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: key,
+        severity: 'warning',
+        code: 'duplicate_relation',
+        message: 'Relación RecipeItems duplicada: ' + key + '.',
+      }));
+    }
+
+    recipeItemKeys[key] = true;
+  });
+
+  return errors;
+}
+
+function buildAvailableRecipes(model) {
+  const itemById = indexBy(model.items, 'id');
+  const inventoryByItemId = indexActiveInventory(model.inventory);
+  const recipeItemsByRecipeId = groupBy(model.recipeItems, 'recipeId');
+
+  return model.recipes.map(function (recipe) {
+    if (!recipe.active) {
+      return createUnavailableRecipe(recipe, 'recipe_inactive', 'La receta está inactiva.');
+    }
+
+    const recipeItems = recipeItemsByRecipeId[recipe.id] || [];
+
+    if (recipeItems.length === 0) {
+      return createUnavailableRecipe(recipe, 'recipe_without_items', 'La receta no tiene RecipeItems.');
+    }
+
+    const result = {
+      recipe: recipe,
+      availabilityState: 'available',
+      missingRequiredItems: [],
+      missingOptionalItems: [],
+      missingBaseItems: [],
+      missingTools: [],
+      supplyWarnings: [],
+      lowStockWarnings: [],
+      dataErrors: [],
+    };
+
+    recipeItems.forEach(function (recipeItem) {
+      applyRecipeItemAvailability(recipeItem, itemById, inventoryByItemId, result);
+    });
+
+    result.availabilityState = resolveAvailabilityState(result);
+
+    return result;
+  });
+}
+
+function applyRecipeItemAvailability(recipeItem, itemById, inventoryByItemId, result) {
+  const item = itemById[recipeItem.itemId];
+
+  if (!item || !item.active) {
+    result.dataErrors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'itemId',
+      severity: 'error',
+      code: 'broken_reference',
+      message: 'La receta referencia un item inexistente o inactivo: ' + recipeItem.itemId + '.',
+    }));
+    return;
+  }
+
+  const inventoryItem = inventoryByItemId[item.id];
+  const requiredQuantity = recipeItem.quantity === null ? defaultQuantityForItem(item) : recipeItem.quantity;
+  const availableQuantity = inventoryItem ? inventoryItem.quantity : 0;
+  const unit = recipeItem.unit || inventoryItem && inventoryItem.unit || item.unit;
+  const inventoryUnit = inventoryItem && inventoryItem.unit ? inventoryItem.unit : item.unit;
+  const recipeUnit = recipeItem.unit || item.unit;
+  const availabilityItem = {
+    itemId: item.id,
+    name: item.name,
+    kind: item.kind,
+    requiredQuantity: requiredQuantity,
+    availableQuantity: availableQuantity,
+    unit: unit,
+    requirement: recipeItem.requirement,
+  };
+
+  if ((item.kind === 'ingredient' || item.kind === 'prep') && recipeUnit !== inventoryUnit && inventoryItem) {
+    result.dataErrors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'unit',
+      severity: 'error',
+      code: 'unit_mismatch',
+      message: 'La unidad de receta no coincide con la unidad de inventario para ' + item.name + '.',
+    }));
+    return;
+  }
+
+  if (inventoryItem && typeof item.low === 'number' && inventoryItem.quantity <= item.low) {
+    result.lowStockWarnings.push(availabilityItem);
+  }
+
+  if (item.kind === 'supply') {
+    if (!inventoryItem || availableQuantity < requiredQuantity) {
+      result.supplyWarnings.push(availabilityItem);
+    }
+    return;
+  }
+
+  if (item.kind === 'tool') {
+    if (recipeItem.requirement === 'required' && (!inventoryItem || availableQuantity < 1)) {
+      result.missingTools.push(availabilityItem);
+    } else if (recipeItem.requirement !== 'required' && (!inventoryItem || availableQuantity < 1)) {
+      result.missingOptionalItems.push(availabilityItem);
+    }
+    return;
+  }
+
+  if (!inventoryItem || availableQuantity < requiredQuantity) {
+    if (recipeItem.requirement === 'optional') {
+      result.missingOptionalItems.push(availabilityItem);
+    } else if (recipeItem.requirement === 'base') {
+      result.missingBaseItems.push(availabilityItem);
+    } else {
+      result.missingRequiredItems.push(availabilityItem);
+    }
+  }
+}
+
+function resolveAvailabilityState(result) {
+  if (result.dataErrors.length > 0) {
+    return 'unavailable';
+  }
+
+  if (result.missingTools.length > 0) {
+    return 'blocked';
+  }
+
+  const missingBlockingCount = result.missingRequiredItems.length + result.missingBaseItems.length;
+
+  if (missingBlockingCount === 0 && result.missingOptionalItems.length > 0) {
+    return 'missing_optional_only';
+  }
+
+  if (missingBlockingCount === 0) {
+    return 'available';
+  }
+
+  if (result.missingRequiredItems.length === 1 && result.missingBaseItems.length === 0) {
+    return 'missing_few';
+  }
+
+  if (result.missingRequiredItems.length === 0 && result.missingBaseItems.length === 1) {
+    return 'missing_base_only';
+  }
+
+  return 'blocked';
+}
+
+function createUnavailableRecipe(recipe, code, message) {
+  return {
+    recipe: recipe,
+    availabilityState: 'unavailable',
+    missingRequiredItems: [],
+    missingOptionalItems: [],
+    missingBaseItems: [],
+    missingTools: [],
+    supplyWarnings: [],
+    lowStockWarnings: [],
+    dataErrors: [createIssue({
+      severity: 'error',
+      code: code,
+      message: message,
+    })],
+  };
+}
+
+function buildShoppingListCandidates(model, availableRecipes) {
+  const itemById = indexBy(model.items, 'id');
+  const candidatesById = {};
+
+  model.inventory.forEach(function (inventoryItem) {
+    const item = itemById[inventoryItem.itemId];
+    if (!item || !item.active || !inventoryItem.active) return;
+
+    if (inventoryItem.quantity <= item.low) {
+      candidatesById[item.id] = {
+        itemId: item.id,
+        name: item.name,
+        reason: inventoryItem.quantity === 0 ? 'missing' : 'low_stock',
+        quantity: inventoryItem.quantity,
+        unit: inventoryItem.unit || item.unit,
+      };
+    }
+  });
+
+  availableRecipes.forEach(function (availableRecipe) {
+    []
+      .concat(availableRecipe.missingRequiredItems)
+      .concat(availableRecipe.missingBaseItems)
+      .concat(availableRecipe.supplyWarnings)
+      .forEach(function (missingItem) {
+        if (!candidatesById[missingItem.itemId]) {
+          candidatesById[missingItem.itemId] = {
+            itemId: missingItem.itemId,
+            name: missingItem.name,
+            reason: 'recipe_missing',
+            quantity: 0,
+            unit: missingItem.unit,
+          };
+        }
+      });
+  });
+
+  return Object.keys(candidatesById).map(function (itemId) {
+    return candidatesById[itemId];
+  });
+}
+
+function updateInventoryItem(spreadsheet, payload, action) {
+  const model = readModel(spreadsheet);
+  const itemById = indexBy(model.items, 'id');
+  const itemId = parseString(payload.itemId);
+  const errors = model.errors.slice();
+
+  if (!itemId || !itemById[itemId]) {
+    errors.push(createIssue({
+      tab: INVENTORY_SHEET_NAME,
+      field: 'itemId',
+      severity: 'error',
+      code: 'broken_reference',
+      message: 'itemId no existe en Items: ' + itemId + '.',
+    }));
+  }
+
+  const quantity = parseNumber(payload.quantity, null, INVENTORY_SHEET_NAME, null, 'quantity', errors);
+
+  if (quantity === null || quantity < 0) {
+    errors.push(createIssue({
+      tab: INVENTORY_SHEET_NAME,
+      id: itemId,
+      field: 'quantity',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'quantity debe ser un número mayor o igual a 0.',
+    }));
+  }
+
+  if (hasBlockingErrors(errors)) {
+    return jsonResponse(false, { inventoryItem: null }, errors, { action });
+  }
+
+  const item = itemById[itemId];
+  const sheet = spreadsheet.getSheetByName(INVENTORY_SHEET_NAME);
+  const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
+  const activeRows = findInventoryRows(sheet, context.headerMap, itemId, true);
+
+  if (activeRows.length > 1) {
+    return jsonResponse(false, { inventoryItem: null }, [createIssue({
+      tab: INVENTORY_SHEET_NAME,
+      id: itemId,
+      severity: 'error',
+      code: 'duplicate_id',
+      message: 'Hay más de una fila activa de Inventory para ' + itemId + '.',
+    })], { action });
+  }
+
+  const inventoryItem = {
+    itemId: itemId,
+    quantity: quantity,
+    unit: parseString(payload.unit) || item.unit,
+    storage: parseString(payload.storage) || item.storage,
+    dueDate: parseString(payload.dueDate),
+    notes: parseString(payload.notes),
+    updatedAt: new Date().toISOString(),
+    active: typeof payload.active === 'boolean' ? payload.active : true,
+  };
+
+  if (activeRows.length === 1) {
+    writeObjectToRow(sheet, context.headerMap, activeRows[0], inventoryItem);
+  } else {
+    appendObjectRow(sheet, context.headerMap, inventoryItem);
+  }
+
+  return jsonResponse(true, { inventoryItem: inventoryItem }, [], { action });
+}
+
+function cookRecipe(spreadsheet, payload, action) {
+  const recipeId = parseString(payload.recipeId);
+  const overrides = Array.isArray(payload.consumptionOverrides) ? payload.consumptionOverrides : [];
+  const model = readModel(spreadsheet);
+  const errors = model.errors.slice();
+  const recipe = indexBy(model.recipes, 'id')[recipeId];
+
+  if (!recipe || !recipe.active) {
+    errors.push(createIssue({
+      tab: RECIPES_SHEET_NAME,
+      id: recipeId,
+      field: 'recipeId',
+      severity: 'error',
+      code: 'broken_reference',
+      message: 'recipeId no existe o está inactivo: ' + recipeId + '.',
+    }));
+  }
+
+  if (hasBlockingErrors(errors)) {
+    return jsonResponse(false, { recipeId: recipeId, inventory: [], lowStockWarnings: [] }, errors, { action });
+  }
+
+  const itemById = indexBy(model.items, 'id');
+  const activeInventoryById = indexActiveInventory(model.inventory);
+  const recipeItems = model.recipeItems.filter(function (recipeItem) {
+    return recipeItem.recipeId === recipeId;
+  });
+  const overrideByItemId = indexBy(overrides.map(function (override) {
+    return {
+      itemId: parseString(override.itemId),
+      quantity: override.quantity,
+      unit: parseString(override.unit),
+    };
+  }), 'itemId');
+  const consumptions = [];
+
+  recipeItems.forEach(function (recipeItem) {
+    const item = itemById[recipeItem.itemId];
+    if (!item || !item.active) return;
+    if (item.kind !== 'ingredient' && item.kind !== 'prep') return;
+    if (recipeItem.requirement === 'base') return;
+    if (recipeItem.requirement === 'optional' && !overrideByItemId[item.id]) return;
+
+    const override = overrideByItemId[item.id];
+    const quantity = override ? parseNumber(override.quantity, null, RECIPE_ITEMS_SHEET_NAME, null, 'quantity', errors) : recipeItem.quantity;
+    const unit = override && override.unit ? override.unit : recipeItem.unit || item.unit;
+
+    if (quantity === null || quantity < 0) {
+      errors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: recipeId + ':' + item.id,
+        field: 'quantity',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'La cantidad a descontar debe ser un número mayor o igual a 0.',
+      }));
+      return;
+    }
+
+    if (quantity === 0) return;
+
+    consumptions.push({
+      item: item,
+      quantity: quantity,
+      unit: unit,
+    });
+  });
+
+  consumptions.forEach(function (consumption) {
+    const inventoryItem = activeInventoryById[consumption.item.id];
+    const inventoryUnit = inventoryItem && inventoryItem.unit ? inventoryItem.unit : consumption.item.unit;
+
+    if (!inventoryItem) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: consumption.item.id,
+        severity: 'error',
+        code: 'missing_stock',
+        message: 'No hay stock activo para descontar ' + consumption.item.name + '.',
+      }));
+      return;
+    }
+
+    if (inventoryUnit !== consumption.unit) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: consumption.item.id,
+        field: 'unit',
+        severity: 'error',
+        code: 'unit_mismatch',
+        message: 'La unidad de inventario no coincide para ' + consumption.item.name + '.',
+      }));
+      return;
+    }
+
+    if (inventoryItem.quantity < consumption.quantity) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: consumption.item.id,
+        field: 'quantity',
+        severity: 'error',
+        code: 'not_enough_stock',
+        message: 'No hay cantidad suficiente de ' + consumption.item.name + '.',
+      }));
+    }
+  });
+
+  if (hasBlockingErrors(errors)) {
+    return jsonResponse(false, { recipeId: recipeId, inventory: [], lowStockWarnings: [] }, errors, { action });
+  }
+
+  const inventorySheet = spreadsheet.getSheetByName(INVENTORY_SHEET_NAME);
+  const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
+  const updatedInventory = [];
+
+  consumptions.forEach(function (consumption) {
+    const rows = findInventoryRows(inventorySheet, context.headerMap, consumption.item.id, true);
+    const rowNumber = rows[0];
+    const currentInventory = activeInventoryById[consumption.item.id];
+    const updatedItem = Object.assign({}, currentInventory, {
+      quantity: currentInventory.quantity - consumption.quantity,
+      updatedAt: new Date().toISOString(),
+    });
+
+    writeObjectToRow(inventorySheet, context.headerMap, rowNumber, updatedItem);
+    updatedInventory.push(updatedItem);
+  });
+
+  const lowStockWarnings = updatedInventory
+    .filter(function (inventoryItem) {
+      const item = itemById[inventoryItem.itemId];
+      return item && inventoryItem.quantity <= item.low;
+    })
+    .map(function (inventoryItem) {
+      const item = itemById[inventoryItem.itemId];
+      return {
+        itemId: item.id,
+        name: item.name,
+        kind: item.kind,
+        requiredQuantity: null,
+        availableQuantity: inventoryItem.quantity,
+        unit: inventoryItem.unit || item.unit,
+        requirement: 'required',
+      };
+    });
+
+  return jsonResponse(true, {
+    recipeId: recipeId,
+    inventory: updatedInventory,
+    lowStockWarnings: lowStockWarnings,
+  }, [], { action });
+}
+
+function addItem(spreadsheet, payload, action) {
+  const item = {
+    id: parseString(payload.id),
+    name: parseString(payload.name),
+    kind: parseString(payload.kind),
+    cat: parseString(payload.cat),
+    unit: parseString(payload.unit),
+    img: parseString(payload.img),
+    market: parseString(payload.market),
+    storage: parseString(payload.storage),
+    diet: parseList(payload.diet),
+    taste: parseList(payload.taste),
+    base: typeof payload.base === 'boolean' ? payload.base : false,
+    low: typeof payload.low === 'number' ? payload.low : 0,
+    notes: parseString(payload.notes),
+    active: typeof payload.active === 'boolean' ? payload.active : true,
+  };
+  const errors = [];
+  requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, null, errors);
+
+  if (ITEM_KINDS.indexOf(item.kind) === -1) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'kind',
+      severity: 'error',
+      code: 'invalid_enum',
+      message: 'kind debe ser ingredient, tool, supply o prep.',
+    }));
+  }
+
+  const existing = indexBy(readItems(spreadsheet).rows, 'id');
+  if (existing[item.id]) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      severity: 'error',
+      code: 'duplicate_id',
+      message: 'Ya existe un item con id ' + item.id + '.',
+    }));
+  }
+
+  if (hasBlockingErrors(errors)) return jsonResponse(false, { item: null }, errors, { action });
+
+  const context = getSheetContext(spreadsheet, ITEMS_SHEET_NAME, ITEMS_HEADERS);
+  appendObjectRow(context.sheet, context.headerMap, Object.assign({}, item, {
+    diet: item.diet.join(', '),
+    taste: item.taste.join(', '),
+  }));
+
+  return jsonResponse(true, { item: item }, [], { action });
+}
+
+function addRecipe(spreadsheet, payload, action) {
+  const recipe = {
+    id: parseString(payload.id),
+    name: parseString(payload.name),
+    description: parseString(payload.description),
+    servings: typeof payload.servings === 'number' ? payload.servings : null,
+    time: typeof payload.time === 'number' ? payload.time : null,
+    difficulty: parseString(payload.difficulty),
+    meal: parseString(payload.meal),
+    occasion: parseString(payload.occasion),
+    instructions: parseString(payload.instructions),
+    img: parseString(payload.img),
+    notes: parseString(payload.notes),
+    active: typeof payload.active === 'boolean' ? payload.active : true,
+  };
+  const errors = [];
+  requireFields(recipe, ['id', 'name'], RECIPES_SHEET_NAME, null, errors);
+
+  const existing = indexBy(readRecipes(spreadsheet).rows, 'id');
+  if (existing[recipe.id]) {
+    errors.push(createIssue({
+      tab: RECIPES_SHEET_NAME,
+      id: recipe.id,
+      severity: 'error',
+      code: 'duplicate_id',
+      message: 'Ya existe una receta con id ' + recipe.id + '.',
+    }));
+  }
+
+  if (hasBlockingErrors(errors)) return jsonResponse(false, { recipe: null }, errors, { action });
+
+  const context = getSheetContext(spreadsheet, RECIPES_SHEET_NAME, RECIPES_HEADERS);
+  appendObjectRow(context.sheet, context.headerMap, recipe);
+
+  return jsonResponse(true, { recipe: recipe }, [], { action });
+}
+
+function addRecipeItem(spreadsheet, payload, action) {
+  const recipeItem = {
+    recipeId: parseString(payload.recipeId),
+    itemId: parseString(payload.itemId),
+    quantity: typeof payload.quantity === 'number' ? payload.quantity : null,
+    unit: parseString(payload.unit),
+    requirement: parseString(payload.requirement) || 'required',
+    notes: parseString(payload.notes),
+  };
+  const errors = [];
+  requireFields(recipeItem, ['recipeId', 'itemId'], RECIPE_ITEMS_SHEET_NAME, null, errors);
+
+  if (REQUIREMENTS.indexOf(recipeItem.requirement) === -1) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'requirement',
+      severity: 'error',
+      code: 'invalid_enum',
+      message: 'requirement debe ser required, optional o base.',
+    }));
+  }
+
+  const model = readModel(spreadsheet);
+  const itemById = indexBy(model.items, 'id');
+  const recipeById = indexBy(model.recipes, 'id');
+
+  if (!recipeById[recipeItem.recipeId]) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      field: 'recipeId',
+      severity: 'error',
+      code: 'broken_reference',
+      message: 'recipeId no existe: ' + recipeItem.recipeId + '.',
+    }));
+  }
+
+  if (!itemById[recipeItem.itemId]) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      field: 'itemId',
+      severity: 'error',
+      code: 'broken_reference',
+      message: 'itemId no existe: ' + recipeItem.itemId + '.',
+    }));
+  }
+
+  if (hasBlockingErrors(errors)) return jsonResponse(false, { recipeItem: null }, errors, { action });
+
+  const context = getSheetContext(spreadsheet, RECIPE_ITEMS_SHEET_NAME, RECIPE_ITEMS_HEADERS);
+  appendObjectRow(context.sheet, context.headerMap, recipeItem);
+
+  return jsonResponse(true, { recipeItem: recipeItem }, [], { action });
+}
+
+function findInventoryRows(sheet, headerMap, itemId, activeOnly) {
+  const rows = [];
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+
+  if (lastRow < 2) return rows;
+
+  const values = sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+
+  values.forEach(function (row, index) {
+    const currentItemId = parseString(row[headerMap.itemId - 1]);
+    const active = parseBoolean(row[headerMap.active - 1], true, INVENTORY_SHEET_NAME, index + 2, 'active', []);
+
+    if (currentItemId === itemId && (!activeOnly || active)) {
+      rows.push(index + 2);
+    }
+  });
+
+  return rows;
+}
+
+function writeObjectToRow(sheet, headerMap, rowNumber, objectValue) {
+  Object.keys(objectValue).forEach(function (field) {
+    if (!headerMap[field]) return;
+    sheet.getRange(rowNumber, headerMap[field]).setValue(formatCellValue(objectValue[field]));
+  });
+}
+
+function appendObjectRow(sheet, headerMap, objectValue) {
+  const lastColumn = sheet.getLastColumn();
+  const row = new Array(lastColumn).fill('');
+
+  Object.keys(objectValue).forEach(function (field) {
+    if (!headerMap[field]) return;
+    row[headerMap[field] - 1] = formatCellValue(objectValue[field]);
+  });
+
+  sheet.appendRow(row);
+}
+
+function formatCellValue(value) {
+  if (Array.isArray(value)) return value.join(', ');
+  if (value === null || typeof value === 'undefined') return '';
+  return value;
+}
+
+function requireFields(row, fields, tab, rowNumber, errors) {
+  fields.forEach(function (field) {
+    if (!parseString(row[field])) {
+      errors.push(createIssue({
+        tab: tab,
+        row: rowNumber,
+        id: row.id || row.itemId || row.recipeId,
+        field: field,
+        severity: 'error',
+        code: 'missing_required_field',
+        message: 'Falta el campo requerido ' + field + '.',
+      }));
+    }
+  });
+}
+
+function parseString(value) {
+  if (value === null || typeof value === 'undefined') return '';
+  return String(value).trim();
+}
+
+function parseList(value) {
+  if (Array.isArray(value)) {
+    return value.map(parseString).filter(Boolean);
+  }
+
+  return parseString(value)
+    .split(',')
+    .map(function (part) {
+      return part.trim();
+    })
+    .filter(Boolean);
+}
+
+function parseBoolean(value, defaultValue, tab, rowNumber, field, errors) {
+  if (value === null || typeof value === 'undefined' || value === '') {
+    return defaultValue;
+  }
+
+  if (typeof value === 'boolean') {
+    return value;
+  }
+
+  const normalized = parseString(value).toLowerCase();
+
+  if (['true', '1', 'yes', 'si', 'sí', 'x'].indexOf(normalized) !== -1) {
+    return true;
+  }
+
+  if (['false', '0', 'no'].indexOf(normalized) !== -1) {
+    return false;
+  }
+
+  errors.push(createIssue({
+    tab: tab,
+    row: rowNumber,
+    field: field,
+    severity: 'error',
+    code: 'invalid_boolean',
+    message: 'El campo ' + field + ' debe ser true/false o equivalente válido.',
+  }));
+
+  return defaultValue;
+}
+
+function parseNumber(value, defaultValue, tab, rowNumber, field, errors) {
+  if (value === null || typeof value === 'undefined' || value === '') {
+    return defaultValue;
+  }
+
+  if (typeof value === 'number' && !isNaN(value)) {
+    return value;
+  }
+
+  const normalized = parseString(value).replace(',', '.');
+  const parsed = Number(normalized);
+
+  if (!isNaN(parsed)) {
+    return parsed;
+  }
+
+  errors.push(createIssue({
+    tab: tab,
+    row: rowNumber,
+    field: field,
+    severity: 'error',
+    code: 'invalid_number',
+    message: 'El campo ' + field + ' debe ser numérico.',
+  }));
+
+  return defaultValue;
+}
+
+function parseDateString(value) {
+  if (value instanceof Date) {
+    return value.toISOString();
+  }
+
+  return parseString(value);
+}
+
+function defaultQuantityForItem(item) {
+  return 1;
+}
+
+function isEmptyRow(row) {
+  return row.every(function (cell) {
+    return parseString(cell) === '';
+  });
+}
+
+function isObject(value) {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function indexBy(rows, key) {
+  const indexed = {};
+
+  rows.forEach(function (row) {
+    indexed[row[key]] = row;
+  });
+
+  return indexed;
+}
+
+function groupBy(rows, key) {
+  const grouped = {};
+
+  rows.forEach(function (row) {
+    const groupKey = row[key];
+    if (!grouped[groupKey]) grouped[groupKey] = [];
+    grouped[groupKey].push(row);
+  });
+
+  return grouped;
+}
+
+function indexActiveInventory(inventory) {
+  const indexed = {};
+
+  inventory.forEach(function (inventoryItem) {
+    if (inventoryItem.active) {
+      indexed[inventoryItem.itemId] = inventoryItem;
+    }
+  });
+
+  return indexed;
+}

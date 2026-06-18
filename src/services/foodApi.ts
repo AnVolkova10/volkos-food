@@ -1,0 +1,83 @@
+import type {
+  AvailableRecipesResponseData,
+  CookRecipePayload,
+  CookRecipeResponseData,
+  InventoryResponseData,
+  ItemsResponseData,
+  RecipeItemsResponseData,
+  RecipesResponseData,
+  UpdateInventoryItemPayload,
+  UpdateInventoryItemResponseData,
+} from '@/types';
+import { requestAppsScript } from './appsScriptClient';
+
+export function getItems() {
+  return requestAppsScript<ItemsResponseData>({
+    action: 'getItems',
+    fallbackData: { items: [] },
+  });
+}
+
+export function getInventory() {
+  return requestAppsScript<InventoryResponseData>({
+    action: 'getInventory',
+    fallbackData: { inventory: [] },
+  });
+}
+
+export function getRecipes() {
+  return requestAppsScript<RecipesResponseData>({
+    action: 'getRecipes',
+    fallbackData: { recipes: [] },
+  });
+}
+
+export function getRecipeItems() {
+  return requestAppsScript<RecipeItemsResponseData>({
+    action: 'getRecipeItems',
+    fallbackData: { recipeItems: [] },
+  });
+}
+
+export function getAvailableRecipes() {
+  return requestAppsScript<AvailableRecipesResponseData>({
+    action: 'getAvailableRecipes',
+    fallbackData: { availableRecipes: [] },
+  });
+}
+
+export function updateInventoryItem(payload: UpdateInventoryItemPayload) {
+  return requestAppsScript<
+    UpdateInventoryItemResponseData,
+    UpdateInventoryItemPayload
+  >({
+    action: 'updateInventoryItem',
+    method: 'POST',
+    payload,
+    fallbackData: { inventoryItem: null },
+  });
+}
+
+export function cookRecipe(payload: CookRecipePayload) {
+  return requestAppsScript<CookRecipeResponseData, CookRecipePayload>({
+    action: 'cookRecipe',
+    method: 'POST',
+    payload,
+    fallbackData: {
+      recipeId: payload.recipeId,
+      inventory: [],
+      lowStockWarnings: [],
+    },
+  });
+}
+
+export const foodApi = {
+  getItems,
+  getInventory,
+  getRecipes,
+  getRecipeItems,
+  getAvailableRecipes,
+  updateInventoryItem,
+  cookRecipe,
+};
+
