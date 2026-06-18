@@ -1772,6 +1772,7 @@ Estado después de esta actualización: la cola anterior quedó volcada a `docs/
 Estado después de esta actualización: las decisiones de frontend del Paso 8 quedaron volcadas a `docs/PROJECT_CONTEXT.md` el 2026-06-17.
 
 - [ ] Implementación: se creó el scaffold mínimo Vite + React + TypeScript con `base: './'`, configs de TypeScript/ESLint/Vite, `package.json`, `package-lock.json`, `.gitignore` ignorando `.env`, pantalla inicial mínima y carpetas base `src/app`, `src/assets`, `src/components`, `src/consts`, `src/screens`, `src/services`, `src/store`, `src/styles` y `src/types`; no se creó Apps Script, seed ni lógica de datos.
+- [ ] Implementación: se agregó Tailwind CSS con `tailwindcss` y `@tailwindcss/vite`; `App` usa clases Tailwind para el placeholder de UX y se eliminó `src/app/App.module.css` para reservar CSS Modules a UI visual/final.
 
 ## Riesgos
 
