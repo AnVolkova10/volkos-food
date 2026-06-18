@@ -1579,8 +1579,32 @@ Estados de app sugeridos:
   - Lista actions disponibles y shape `{ ok, data, errors, meta }`.
   - Documenta schema MVP de `Items`, `Inventory`, `Recipes` y `RecipeItems`.
   - Deja `clasp` y `PropertiesService` como post-MVP.
-- [ ] Cargar `Items`.
-- [ ] Cargar `Inventory`.
+- [x] Leer `Items` desde Apps Script en el frontend.
+  - Se instaló Zustand para el store MVP.
+  - Se creó `src/store/useStore.ts`.
+  - Se creó `src/screens/DebugScreen.tsx` como pantalla temporal de validación de datos.
+  - `DebugScreen` usa Tailwind porque es flujo/debug, no UI final.
+  - `App.tsx` monta `DebugScreen`.
+  - `useStore.loadItems()` llama a `foodApi.getItems()`.
+  - El store guarda `items`, `isLoading`, `error`, `dataIssues`, `lastUpdatedAt` y `hasLoadedItems`.
+  - La pantalla muestra loading, error, empty state, issues de datos y tabla simple de items.
+  - No se conectó todavía `Inventory`, `Recipes`, `RecipeItems` ni disponibilidad.
+- [x] Cargar `Inventory`.
+  - Se agregó `inventory` al store oficial.
+  - Se agregó `hasLoadedInventory`.
+  - Se agregó `isLoadingItems` e `isLoadingInventory` para que las lecturas no se pisen.
+  - Se agregó `useStore.loadInventory()`, que llama a `foodApi.getInventory()`.
+  - `DebugScreen` carga `Inventory` al montar.
+  - `DebugScreen` muestra loading, empty state y tabla simple de `Inventory`.
+  - No se agregó edición manual de inventario todavía.
+  - No se resolvió visualmente `Inventory.itemId` contra `Items.name` todavía.
+- [ ] Evaluar/crear acción `getInitialData` para carga batch cuando convenga.
+  - No usar `getInitialData` como regla para todas las pantallas.
+  - En la app real, cada pantalla debe cargar lo que necesita.
+  - Home debería traer solo lo necesario para su flujo, no todo el modelo por defecto.
+  - `DebugScreen` puede seguir cargando endpoints por separado para aislar fallas.
+  - `getInitialData` puede servir para reducir requests en debug, arranque controlado o pantallas que realmente necesiten `Items`, `Inventory`, `Recipes`, `RecipeItems` y disponibilidad juntos.
+  - El store puede mantener acciones separadas (`loadItems`, `loadInventory`, etc.) y sumar una acción batch (`loadInitialData`) sin ensuciar el diseño.
 - [ ] Cargar `Recipes`.
 - [ ] Cargar `RecipeItems`.
 - [ ] Validar referencias básicas.
@@ -1590,6 +1614,7 @@ Estados de app sugeridos:
 - [ ] Mostrar detalle de receta.
 - [ ] Mostrar faltantes.
 - [ ] Actualizar inventario manualmente.
+- [ ] Crear vista/formulario para agregar item.
 - [ ] Mostrar revisión editable de consumos antes de confirmar una cocinada.
 - [ ] Cocinar receta y descontar inventario.
 - [ ] Calcular low stock.
@@ -1810,13 +1835,19 @@ Estado después de esta actualización: la cola anterior quedó volcada a `docs/
 
 Estado después de esta actualización: las decisiones de frontend del Paso 8 quedaron volcadas a `docs/PROJECT_CONTEXT.md` el 2026-06-17.
 
-- [ ] Implementación: se creó el scaffold mínimo Vite + React + TypeScript con `base: './'`, configs de TypeScript/ESLint/Vite, `package.json`, `package-lock.json`, `.gitignore` ignorando `.env`, pantalla inicial mínima y carpetas base `src/app`, `src/assets`, `src/components`, `src/consts`, `src/screens`, `src/services`, `src/store`, `src/styles` y `src/types`; no se creó Apps Script, seed ni lógica de datos.
-- [ ] Implementación: se agregó Tailwind CSS con `tailwindcss` y `@tailwindcss/vite`; `App` usa clases Tailwind para el placeholder de UX y se eliminó `src/app/App.module.css` para reservar CSS Modules a UI visual/final.
-- [ ] Implementación: se creó `src/types/index.ts` con tipos de dominio MVP centralizados para items, inventario, recetas, disponibilidad, navegación interna, issues de datos, responses de API y payloads de escritura; no se agregaron tipos post-MVP.
-- [ ] Plan: en Paso 9 se agregaron explícitamente `apps-script/Code.gs` MVP y `apps-script/README.md` con deploy manual, para que la implementación de Apps Script no quede implícita detrás del cliente API frontend.
-- [ ] Implementación: se creó el cliente API frontend hacia Apps Script con `src/services/appsScriptClient.ts`, `src/services/foodApi.ts`, tipado de `VITE_APPS_SCRIPT_URL`, actions `GET`/`POST`, responses `ApiResponse<TData>` y errores normalizados; todavía no se conectó a UI/store ni existe `apps-script/Code.gs`.
-- [ ] Implementación: se creó `apps-script/Code.gs` MVP con placeholder de `SPREADSHEET_ID`, schema MVP, `doGet`/`doPost`, `ensureSchema()`, lectura por headers normalizados, parsing, validaciones, disponibilidad, shopping candidates básicos, writes `updateInventoryItem`/`cookRecipe` y actions `addItem`/`addRecipe`/`addRecipeItem`; falta probarlo pegado en Apps Script remoto.
-- [ ] Implementación: se creó `apps-script/README.md` con pasos de deploy manual, configuración del web app, pruebas de `migrateSchema`, lecturas, `updateInventoryItem` y `cookRecipe`, actions disponibles, shape de respuesta, schema MVP y notas de seguridad.
+- [x] Implementación: se creó el scaffold mínimo Vite + React + TypeScript con `base: './'`, configs de TypeScript/ESLint/Vite, `package.json`, `package-lock.json`, `.gitignore` ignorando `.env`, pantalla inicial mínima y carpetas base `src/app`, `src/assets`, `src/components`, `src/consts`, `src/screens`, `src/services`, `src/store`, `src/styles` y `src/types`; no se creó seed ni lógica de datos.
+- [x] Implementación: se agregó Tailwind CSS con `tailwindcss` y `@tailwindcss/vite`; `App` usa clases Tailwind para el placeholder de UX y se eliminó `src/app/App.module.css` para reservar CSS Modules a UI visual/final.
+- [x] Implementación: se creó `src/types/index.ts` con tipos de dominio MVP centralizados para items, inventario, recetas, disponibilidad, navegación interna, issues de datos, responses de API y payloads de escritura; no se agregaron tipos post-MVP.
+- [x] Plan: en Paso 9 se agregaron explícitamente `apps-script/Code.gs` MVP y `apps-script/README.md` con deploy manual, para que la implementación de Apps Script no quede implícita detrás del cliente API frontend.
+- [x] Implementación: se creó el cliente API frontend hacia Apps Script con `src/services/appsScriptClient.ts`, `src/services/foodApi.ts`, tipado de `VITE_APPS_SCRIPT_URL`, actions `GET`/`POST`, responses `ApiResponse<TData>` y errores normalizados; todavía no se conectó a UI/store.
+- [x] Implementación: se creó `apps-script/Code.gs` MVP con placeholder de `SPREADSHEET_ID`, schema MVP, `doGet`/`doPost`, `ensureSchema()`, lectura por headers normalizados, parsing, validaciones, disponibilidad, shopping candidates básicos, writes `updateInventoryItem`/`cookRecipe` y actions `addItem`/`addRecipe`/`addRecipeItem`; `migrateSchema` ya fue probado en Apps Script remoto.
+- [x] Implementación: se creó `apps-script/README.md` con pasos de deploy manual, configuración del web app, pruebas de `migrateSchema`, lecturas, `updateInventoryItem` y `cookRecipe`, actions disponibles, shape de respuesta, schema MVP y notas de seguridad.
+- [x] Validación real: Ángela ejecutó el deploy manual de Apps Script y `?action=migrateSchema`; se crearon correctamente las tabs `Items`, `Inventory`, `Recipes` y `RecipeItems` con sus headers MVP en la planilla real.
+
+Estado después de esta actualización: la cola de implementación y validación de Apps Script/frontend quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
+
+- [ ] Implementación: `src/store/useStore.ts` y `src/screens/DebugScreen.tsx` ya leen `Items` e `Inventory` desde Apps Script con `foodApi.getItems()` y `foodApi.getInventory()`; el store usa loading flags por sección y `DebugScreen` muestra loading/error/empty/issues/tablas simples, sin conectar todavía `Recipes`, `RecipeItems` ni disponibilidad.
+- [ ] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
 
 ## Riesgos
 
@@ -1834,16 +1865,16 @@ Estado después de esta actualización: las decisiones de frontend del Paso 8 qu
 
 Sheets/schema:
 
-- [ ] `Items` tiene exactamente los headers MVP definidos.
-- [ ] `Inventory` tiene exactamente los headers MVP definidos.
-- [ ] `Recipes` tiene exactamente los headers MVP definidos.
-- [ ] `RecipeItems` tiene exactamente los headers MVP definidos.
+- [x] `Items` tiene exactamente los headers MVP definidos.
+- [x] `Inventory` tiene exactamente los headers MVP definidos.
+- [x] `Recipes` tiene exactamente los headers MVP definidos.
+- [x] `RecipeItems` tiene exactamente los headers MVP definidos.
 - [ ] Las constantes de tabs apuntan a `Items`, `Inventory`, `Recipes` y `RecipeItems`.
 - [ ] Las constantes de headers coinciden con los headers MVP definidos.
-- [ ] `ensureSchema()` crea tabs MVP faltantes.
-- [ ] `ensureSchema()` no crea tabs post-MVP.
-- [ ] `ensureSchema()` agrega headers faltantes sin borrar columnas manuales extra.
-- [ ] `ensureSchema()` agrega headers faltantes al final.
+- [x] `ensureSchema()` crea tabs MVP faltantes.
+- [x] `ensureSchema()` no crea tabs post-MVP.
+- [x] `ensureSchema()` agrega headers faltantes sin borrar columnas manuales extra.
+- [x] `ensureSchema()` agrega headers faltantes al final.
 - [ ] `ensureSchema()` no borra, renombra ni reordena columnas existentes.
 - [ ] `ensureSchema()` reporta headers duplicados o ambiguos como error de schema.
 - [ ] `ensureSchema()` devuelve shape consistente con `ok`, `createdTabs`, `addedHeaders` y `errors`.
@@ -1957,7 +1988,7 @@ Apps Script/API:
 - [ ] Funciones grandes o lógica duplicada quedan identificadas para reorganizar.
 - [ ] `doGet` acepta acciones de lectura por query param `action`.
 - [ ] `doPost` acepta JSON con `action` y `payload`.
-- [ ] `migrateSchema` corre `ensureSchema()` como acción manual/de mantenimiento.
+- [x] `migrateSchema` corre `ensureSchema()` como acción manual/de mantenimiento.
 - [ ] Acciones de lectura devuelven JSON con `{ ok, data, errors, meta }`.
 - [ ] Acciones de escritura devuelven JSON con `{ ok, data, errors, meta }`.
 - [ ] Respuesta exitosa completa devuelve `ok=true`, `data`, `errors=[]` y `meta`.
@@ -1970,12 +2001,12 @@ Apps Script/API:
 - [ ] Errores inesperados no exponen detalles sensibles por defecto.
 - [ ] Escritura con validación fallida no modifica la Sheet.
 - [ ] `cookRecipe` con stock faltante o unidad incompatible no descuenta nada.
-- [ ] `SPREADSHEET_ID` real no aparece en archivos versionados.
-- [ ] `DEBUG_MODE` default es `false`.
-- [ ] `.env` local no se usa como documentación pública ni se expone en respuestas.
-- [ ] `VITE_APPS_SCRIPT_URL` se completa recién cuando exista web app `/exec`.
-- [ ] Deploy manual usa nueva versión del web app.
-- [ ] `?action=migrateSchema` responde JSON con `{ ok, data, errors, meta }` o shape de schema acordado.
+- [x] `SPREADSHEET_ID` real no aparece en archivos versionados.
+- [x] `DEBUG_MODE` default es `false`.
+- [x] `.env` local no se usa como documentación pública ni se expone en respuestas.
+- [x] `VITE_APPS_SCRIPT_URL` se completa recién cuando exista web app `/exec`.
+- [x] Deploy manual usa nueva versión del web app.
+- [x] `?action=migrateSchema` responde JSON con `{ ok, data, errors, meta }` o shape de schema acordado.
 - [ ] `?action=getItems`, `getInventory`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes` responden JSON.
 - [ ] `updateInventoryItem` se prueba por `POST` antes de probar `cookRecipe`.
 - [ ] Si cambia la URL `/exec`, se actualiza `VITE_APPS_SCRIPT_URL` en `.env`.

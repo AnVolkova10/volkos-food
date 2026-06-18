@@ -59,9 +59,19 @@ Archivos documentales creados:
 Estado actual del workspace:
 
 - Ya se hizo `git init` y hay remoto de GitHub configurado.
-- Existe `.env` local para configuración futura, pero su contenido no debe leerse, exponerse ni documentarse.
-- El proyecto sigue sin scaffold frontend, sin Apps Script implementado, sin dependencias instaladas y sin seed real.
-- Antes de un commit, conviene asegurar que `.env` esté ignorado para no subir secretos o URLs locales.
+- Existe `.env` local con configuración del frontend, pero su contenido no debe leerse, exponerse ni documentarse.
+- `.env` está ignorado por Git.
+- Ya existe scaffold frontend Vite + React + TypeScript.
+- Ya hay dependencias instaladas y `package-lock.json`.
+- Tailwind CSS está configurado para estructura/flujo UX.
+- `App` usa Tailwind para el placeholder inicial; CSS Modules queda reservado para UI visual/final.
+- Ya existe cliente API frontend hacia Apps Script en `src/services/`.
+- Ya existe `apps-script/Code.gs` MVP versionado en el repo.
+- Ya existe `apps-script/README.md` con deploy manual.
+- El deploy manual de Apps Script fue probado por Ángela.
+- `?action=migrateSchema` fue ejecutado contra la planilla real y creó correctamente las tabs MVP con headers.
+- No hay seed real cargado todavía.
+- El frontend todavía no carga datos reales ni muestra inventario/recetas.
 
 ## Referencias inspeccionadas
 
@@ -619,27 +629,24 @@ Recetas de prueba sugeridas:
 
 - Cómo modelar alternativas tipo "crema o leche", donde hay varios items posibles pero alcanza con uno.
 - Si la lógica de disponibilidad vivirá en Apps Script, frontend o una combinación con tipos compartidos.
-- Si la primera planilla se crea manualmente o con una acción `migrateSchema`.
 - Si se guardará historial desde MVP o quedará post-MVP.
 
 ## Restricciones importantes
 
-- No implementar app hasta que Ángela pida avanzar.
-- No instalar dependencias todavía.
-- No crear React components todavía.
-- No crear Apps Script todavía.
-- No crear Google Sheets todavía.
 - No crear seed files todavía.
-- No crear scaffold todavía.
 - No crear `TODO.md` en la raíz.
 - No correr build/lint salvo antes de commit + push.
 - No hacer QA visual automatizado ni navegador salvo pedido explícito.
+- No exponer contenido real de `.env`.
+- No versionar `SPREADSHEET_ID` real.
+- No usar `clasp` ni deploy automático en el MVP.
+- No avanzar con seed real ni carga masiva de datos sin pedido explícito de Ángela.
 - `docs/PROJECT_CONTEXT.md` no se actualiza automáticamente; solo se actualiza cuando Ángela lo pide explícitamente.
 - Mientras no se actualice Project Context, las decisiones nuevas se acumulan en `docs/TODO.md`, sección "Pendiente de volcar a PROJECT_CONTEXT.md".
 
 ## Estado actual
 
-Documentación inicial creada y complementada con las decisiones conversadas hasta el 17 de junio de 2026. El proyecto sigue sin implementación.
+Documentación inicial creada y complementada con las decisiones conversadas hasta el 18 de junio de 2026. El proyecto ya tiene scaffold frontend y Apps Script MVP, pero todavía no tiene seed real ni UI conectada a datos.
 
 Estado activo:
 
@@ -648,9 +655,15 @@ Estado activo:
 - Paso 2, Paso 3, Paso 4, Paso 5 y Paso 6 documentados con decisiones principales.
 - Paso 7, plan de Apps Script, cerrado a nivel documental.
 - Paso 8, plan de frontend, cerrado a nivel documental.
-- Próximo trabajo real: avanzar sobre Paso 9, plan de implementación MVP, o crear scaffold frontend si Ángela lo pide explícitamente.
+- Paso 9 en progreso.
+- Scaffold frontend mínimo completo.
+- Tipos de dominio completos para el MVP.
+- Cliente API frontend creado.
+- `apps-script/Code.gs` MVP creado.
+- `apps-script/README.md` creado.
+- `migrateSchema` probado contra la planilla real.
 
-No se creó código de app, no se instalaron dependencias, no se creó scaffold, no se creó Apps Script y no se creó Google Sheet desde este repo.
+La planilla real ya tiene las tabs `Items`, `Inventory`, `Recipes` y `RecipeItems` con headers MVP. Todavía no hay seed real ni conexión visible del frontend a datos.
 
 ## Últimas acciones realizadas
 
@@ -670,20 +683,33 @@ No se creó código de app, no se instalaron dependencias, no se creó scaffold,
 - Se dejó `clasp` y `PropertiesService` como post-MVP/opcionales.
 - Se registró que existe `.env` local para frontend futuro, sin leer ni documentar su contenido.
 - Se cerró el plan frontend MVP: Vite + React + TypeScript, `base: './'`, aliases simples, navegación interna sin React Router, tipos/constantes centralizados, services como frontera con Apps Script, un único store Zustand `useStore.ts`, estados loading/error/empty separados, Tailwind para estructura/flujo y CSS Modules para UI visual/final.
+- Se creó el scaffold frontend Vite + React + TypeScript.
+- Se agregó `.gitignore` para ignorar `.env`, `node_modules` y `dist`.
+- Se configuró Tailwind CSS con `tailwindcss` y `@tailwindcss/vite`.
+- Se eliminó `App.module.css` del placeholder inicial para respetar la regla de Tailwind en flujo/UX.
+- Se agregó favicon usando el `.ico` original en `public/images/favicon.ico`.
+- Se crearon tipos de dominio MVP centralizados en `src/types/index.ts`.
+- Se creó cliente API frontend en `src/services/appsScriptClient.ts` y `src/services/foodApi.ts`.
+- Se tipó `VITE_APPS_SCRIPT_URL` en `src/vite-env.d.ts`.
+- Se creó `apps-script/Code.gs` MVP.
+- Se creó `apps-script/README.md` con deploy manual.
+- Ángela autorizó y desplegó Apps Script manualmente.
+- Ángela ejecutó `?action=migrateSchema` y confirmó que se crearon correctamente las tabs `Items`, `Inventory`, `Recipes` y `RecipeItems` con sus headers MVP.
 - Se actualizó este Project Context a pedido explícito de Ángela.
 
 ## Próximo paso recomendado
 
-Avanzar con el Paso 9 de `docs/TODO.md`: plan de implementación MVP.
+Avanzar con el próximo ítem abierto del Paso 9 de `docs/TODO.md`: cargar datos desde Apps Script en el frontend.
 
 Orden sugerido:
 
-1. Definir el orden real de implementación: Sheets/App Script primero o scaffold frontend primero.
-2. Confirmar qué archivos se crearán en el primer avance de código.
-3. Mantener el scope chico: contrato de datos, API mínima y una primera pantalla funcional.
-4. No crear dependencias, scaffold ni Apps Script hasta que Ángela lo pida explícitamente.
+1. Probar lecturas `getItems`, `getInventory`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes` contra el web app real.
+2. Crear el store `src/store/useStore.ts`.
+3. Cargar `Items` desde `foodApi.getItems()`.
+4. Mostrar un primer estado de carga/vacío/error en el frontend.
+5. Después cargar `Inventory`, `Recipes` y `RecipeItems`.
 
-Después de eso, recién avanzar con scaffold frontend, creación de Apps Script o implementación concreta según lo que Ángela pida.
+Después de eso, avanzar con disponibilidad, "qué puedo cocinar", "me falta poco" y detalle de receta.
 
 ## Cómo continuar en una nueva conversación
 

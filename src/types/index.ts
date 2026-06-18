@@ -124,6 +124,29 @@ export type ApiResponse<TData> = {
   meta: ApiResponseMeta;
 };
 
+// Store MVP: estado compartido mínimo mientras validamos el circuito de datos.
+export type StoreState = {
+  items: Item[];
+  inventory: InventoryItem[];
+  isLoading: boolean;
+  isLoadingItems: boolean;
+  isLoadingInventory: boolean;
+  isSaving: boolean;
+  error: DataIssue | null;
+  dataIssues: DataIssue[];
+  lastUpdatedAt: string | null;
+  hasLoadedItems: boolean;
+  hasLoadedInventory: boolean;
+};
+
+export type StoreActions = {
+  loadItems: () => Promise<void>;
+  loadInventory: () => Promise<void>;
+  clearError: () => void;
+};
+
+export type Store = StoreState & StoreActions;
+
 export type AppsScriptAction =
   | 'migrateSchema'
   | 'getItems'
