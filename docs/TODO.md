@@ -106,7 +106,7 @@ Armaduki:
 - [x] Definir que `quantity`, `dueDate` y `few_left` no pertenecen a `Items`.
 - [x] Definir `ItemKind`.
 - [x] Definir campos de `Items`.
-- [x] Definir reglas de `base`, `low`, `diet`, `taste` y `active`.
+- [x] Definir reglas de `base`, `low`, `market`, `diet`, `taste` y `active`.
 - [x] Definir ejemplos iniciales.
 - [x] Definir validaciones finales del sheet `Items` antes de crearlo.
 - [x] Decidir si `img` aceptará emoji, URL, nombre de asset local o cualquiera de esos valores.
@@ -139,7 +139,7 @@ Headers planificados:
 | `cat` | Categoría para agrupar/filtrar. |
 | `unit` | Unidad default. |
 | `img` | Imagen, emoji, URL o referencia visual opcional. |
-| `market` | Lugar habitual de compra. |
+| `market` | Lugares habituales de compra comma-separated. |
 | `storage` | Lugar habitual de guardado. |
 | `diet` | Tags dietarios comma-separated. |
 | `taste` | Tags de perfil/sabor comma-separated. |
@@ -161,10 +161,11 @@ Unidades iniciales sugeridas:
 
 Reglas:
 
-- `base=true` no es un tipo; es un rol principalmente para ingredientes básicos como sal, pimienta, aceite, agua u orégano.
+- `base=true` no es un tipo; es una marca/default de catálogo principalmente para ingredientes básicos como sal, pimienta, aceite, agua u orégano.
+- `Items.base=true` no descuenta ni bloquea por sí solo; la regla final de cada receta la define `RecipeItems.requirement`.
 - `low` se compara más adelante con `Inventory.quantity`.
 - `active=false` oculta por defecto pero no borra referencias históricas o recetas viejas.
-- `diet` y `taste` se leen como listas comma-separated.
+- `market`, `diet` y `taste` se leen como listas comma-separated.
 
 ### Validaciones finales de Items
 
@@ -350,6 +351,8 @@ Reglas:
 - [x] Confirmar si `base` en `RecipeItems.requirement` puede reforzar o sobrescribir `Items.base`.
   - Decisión: `RecipeItems.requirement` manda en la receta puntual.
   - `Items.base=true` marca que un item suele ser básico, pero una receta puede tratarlo como `required`, `optional` o `base`.
+  - Se mantiene `Items.base` porque ayuda a cargar datos, sugerir defaults en UI futura y reconocer básicos del catálogo sin duplicar criterio en notas.
+  - El comportamiento de no descontar al cocinar aplica cuando una fila de `RecipeItems` tiene `requirement=base`.
   - Ejemplo: aceite puede ser `base` en un guiso, pero `required` si la receta es una fritura.
 
 ### Recipes
@@ -478,6 +481,7 @@ Ejemplos de comportamiento a definir:
   - `Items.base=true` funciona como marca/default de catálogo para identificar básicos habituales, pero no cambia sola la lógica de una receta si `RecipeItems.requirement` dice otra cosa.
   - Si `RecipeItems.requirement` está vacío, el default sigue siendo `required`, no `base`.
   - `base` cuenta como faltante real para el pool estricto de "qué puedo cocinar".
+  - `base` también significa que ese item no se descuenta automáticamente al confirmar `cookRecipe` en el MVP.
   - Si falta exactamente 1 `base` y no falta ningún `required`, la receta queda `missing_base_only` y puede aparecer en "me falta poco".
   - Si falta `base` + falta `required`, o faltan 2 o más `base`, la receta queda `blocked`.
   - `optional` nunca bloquea disponibilidad en el MVP.
@@ -507,6 +511,7 @@ Ejemplos de comportamiento a definir:
   - Low stock puede alimentar candidatos de compra/reposición.
 - [x] Definir si al cocinar se descuentan items `base`.
   - Para el MVP, `cookRecipe` no descuenta automáticamente items con `RecipeItems.requirement=base`.
+  - Esta regla ya está implementada en `apps-script/Code.gs`: `cookRecipe` saltea esos items al armar consumos.
   - Los items `base` sí se usan para disponibilidad: si faltan, la receta no entra en "qué puedo cocinar" estricto.
   - Los items `base` siguen pudiendo generar low stock/reposición por `Inventory.quantity <= Items.low`.
   - Si un item tiene que descontarse de forma real en una receta, marcarlo como `required` en `RecipeItems.requirement`, no como `base`.
@@ -977,7 +982,7 @@ La lista anterior es guía para cuando se cargue el seed; no obliga a usar esas 
     }
     ```
   - Por tab:
-    - `Items`: catálogo base, listas `diet`/`taste`, booleans `base`/`active`, number `low`.
+    - `Items`: catálogo base, listas `market`/`diet`/`taste`, booleans `base`/`active`, number `low`.
     - `Inventory`: stock actual, `quantity`, `dueDate` opcional, `updatedAt` opcional, `active`.
     - `Recipes`: ficha de receta, `servings`/`time` opcionales, `meal`/`occasion`, `active`.
     - `RecipeItems`: vínculos receta-item, `quantity`, `unit`, `requirement`; validación decide después si `quantity` es obligatoria según `Items.kind`.
@@ -1178,7 +1183,7 @@ Responsabilidades de Apps Script:
 
 - Leer tabs de Google Sheets.
 - Normalizar filas.
-- Parsear comma-separated tags.
+- Parsear comma-separated de `market`, `diet` y `taste`.
 - Parsear booleans.
 - Parsear números.
 - Validar referencias entre tabs.
@@ -1848,6 +1853,8 @@ Estado después de esta actualización: la cola de implementación y validación
 
 - [ ] Implementación: `src/store/useStore.ts` y `src/screens/DebugScreen.tsx` ya leen `Items` e `Inventory` desde Apps Script con `foodApi.getItems()` y `foodApi.getInventory()`; el store usa loading flags por sección y `DebugScreen` muestra loading/error/empty/issues/tablas simples, sin conectar todavía `Recipes`, `RecipeItems` ni disponibilidad.
 - [ ] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
+- [ ] Decisión/implementación: `Items.market` pasa a ser lista comma-separated igual que `diet` y `taste`; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()`, `addItem` lo acepta como lista y `DebugScreen` lo muestra con `join(', ')`.
+- [ ] Decisión: `Items.base` se mantiene como marca/default de catálogo para básicos habituales, pero no cambia sola la lógica de una receta; el comportamiento "cuenta para disponibilidad pero no se descuenta al cocinar" vive en `RecipeItems.requirement=base`.
 
 ## Riesgos
 
@@ -2035,8 +2042,8 @@ Apps Script/API:
 - [ ] `Items.base` vacío equivale a `false`.
 - [ ] `Items.active`, `Inventory.active` y `Recipes.active` vacíos equivalen a `true`.
 - [ ] Valores boolean ambiguos como `x`, `ok`, `activo` o `-` se reportan como error de datos.
-- [ ] Tags comma-separated parsean correctamente.
-- [ ] Tags comma-separated descartan espacios y valores vacíos.
+- [ ] `market`, `diet` y `taste` comma-separated parsean correctamente.
+- [ ] `market`, `diet` y `taste` comma-separated descartan espacios y valores vacíos.
 - [ ] Numbers parsean correctamente.
 - [ ] Fracciones en texto como `1/2` se reportan como error de datos en el MVP.
 - [ ] `RecipeItems.requirement` vacío parsea como `required`.

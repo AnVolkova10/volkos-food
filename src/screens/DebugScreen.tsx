@@ -97,13 +97,14 @@ export function DebugScreen() {
 
           {items.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[820px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
                     <th className="py-2 pr-3 font-semibold">Item</th>
                     <th className="py-2 pr-3 font-semibold">Kind</th>
                     <th className="py-2 pr-3 font-semibold">Cat</th>
                     <th className="py-2 pr-3 font-semibold">Unit</th>
+                    <th className="py-2 pr-3 font-semibold">Market</th>
                     <th className="py-2 pr-3 font-semibold">Storage</th>
                     <th className="py-2 pr-3 font-semibold">Low</th>
                     <th className="py-2 pr-3 font-semibold">Active</th>
@@ -128,6 +129,9 @@ export function DebugScreen() {
                       <td className="py-3 pr-3 text-slate-700">{item.kind}</td>
                       <td className="py-3 pr-3 text-slate-700">{item.cat}</td>
                       <td className="py-3 pr-3 text-slate-700">{item.unit}</td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatList(item.market)}
+                      </td>
                       <td className="py-3 pr-3 text-slate-700">{item.storage || '-'}</td>
                       <td className="py-3 pr-3 text-slate-700">{item.low}</td>
                       <td className="py-3 pr-3 text-slate-700">
@@ -250,4 +254,8 @@ function formatDateTime(value: string) {
   }
 
   return date.toLocaleString('es-AR');
+}
+
+function formatList(values: string[]) {
+  return values.length > 0 ? values.join(', ') : '-';
 }

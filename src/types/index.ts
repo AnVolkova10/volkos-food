@@ -8,10 +8,11 @@ export type Item = {
   cat: string;
   unit: string;
   img: string;
-  market: string;
+  market: string[];
   storage: string;
   diet: string[];
   taste: string[];
+  // Marca/default de catálogo; la regla final por receta vive en RecipeItem.requirement.
   base: boolean;
   low: number;
   notes: string;
@@ -30,6 +31,7 @@ export type InventoryItem = {
 };
 
 // Tipos de recetas y relación técnica receta-item.
+// `base` bloquea disponibilidad si falta, pero no se descuenta al cocinar en el MVP.
 export type RecipeRequirement = 'required' | 'optional' | 'base';
 
 export type Recipe = {
