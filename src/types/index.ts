@@ -33,6 +33,7 @@ export type InventoryItem = {
 // Tipos de recetas y relación técnica receta-item.
 // `base` bloquea disponibilidad si falta, pero no se descuenta al cocinar en el MVP.
 export type RecipeRequirement = 'required' | 'optional' | 'base';
+export type RecipeItemGroupRule = 'one_of';
 
 export type Recipe = {
   id: string;
@@ -41,7 +42,7 @@ export type Recipe = {
   servings: number | null;
   time: number | null;
   difficulty: string;
-  meal: string;
+  meal: string[];
   occasion: string;
   instructions: string;
   img: string;
@@ -55,6 +56,8 @@ export type RecipeItem = {
   quantity: number | null;
   unit: string;
   requirement: RecipeRequirement;
+  groupId: string;
+  groupRule: RecipeItemGroupRule | '';
   notes: string;
 };
 
@@ -77,6 +80,14 @@ export type AvailabilityItem = {
   requirement: RecipeRequirement;
 };
 
+export type AvailabilityAlternativeGroup = {
+  groupId: string;
+  groupRule: RecipeItemGroupRule;
+  requirement: 'required';
+  availableOptions: AvailabilityItem[];
+  missingOptions: AvailabilityItem[];
+};
+
 export type AvailableRecipe = {
   recipe: Recipe;
   availabilityState: AvailabilityState;
@@ -86,6 +97,8 @@ export type AvailableRecipe = {
   missingTools: AvailabilityItem[];
   supplyWarnings: AvailabilityItem[];
   lowStockWarnings: AvailabilityItem[];
+  alternativeGroups: AvailabilityAlternativeGroup[];
+  missingAlternativeGroups: AvailabilityAlternativeGroup[];
   dataErrors: DataIssue[];
 };
 
@@ -130,20 +143,24 @@ export type ApiResponse<TData> = {
 export type StoreState = {
   items: Item[];
   inventory: InventoryItem[];
+  recipes: Recipe[];
   isLoading: boolean;
   isLoadingItems: boolean;
   isLoadingInventory: boolean;
+  isLoadingRecipes: boolean;
   isSaving: boolean;
   error: DataIssue | null;
   dataIssues: DataIssue[];
   lastUpdatedAt: string | null;
   hasLoadedItems: boolean;
   hasLoadedInventory: boolean;
+  hasLoadedRecipes: boolean;
 };
 
 export type StoreActions = {
   loadItems: () => Promise<void>;
   loadInventory: () => Promise<void>;
+  loadRecipes: () => Promise<void>;
   clearError: () => void;
 };
 

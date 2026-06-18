@@ -301,7 +301,7 @@ Reglas:
   - Headers MVP: `id`, `name`, `description`, `servings`, `time`, `difficulty`, `meal`, `occasion`, `instructions`, `img`, `notes`, `active`.
   - No usar `tags` genérico en `Recipes` para el MVP.
   - Los items usados por una receta no se duplican en `Recipes`; se derivan desde `RecipeItems`.
-  - `meal` define tipo de comida.
+  - `meal` define uno o más tipos de comida como lista comma-separated.
   - `occasion` define contexto de uso.
   - `img` representa imagen, emoji o asset del plato final.
   - `active=false` oculta la receta sin borrarla.
@@ -311,7 +311,7 @@ Reglas:
   - Una receta puede tener muchas filas en `RecipeItems`.
   - La app usa `RecipeItems` para calcular disponibilidad, faltantes, cantidades a descontar, tools necesarios y supplies.
   - No es la ficha legible principal para Ángela; la UI debe reconstruir una receta legible combinando `Recipes`, `RecipeItems` e `Items`.
-  - Headers MVP: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `notes`.
+  - Headers MVP: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule`, `notes`.
 - [x] Definir relación `RecipeItems.recipeId` -> `Recipes.id`.
   - `RecipeItems.recipeId` debe coincidir exactamente con un `Recipes.id` existente.
   - `RecipeItems` nunca define recetas nuevas; solo agrega items a recetas ya existentes.
@@ -338,6 +338,17 @@ Reglas:
   - Si `requirement` está vacío, default `required`.
   - Si `requirement` tiene un valor inválido, es error de datos.
   - `RecipeItems.requirement` tiene prioridad sobre `Items.base` para la lógica de esa receta puntual.
+- [x] Definir alternativas locales en `RecipeItems`.
+  - Para el MVP, una receta puede tener grupos alternativos simples usando `groupId` y `groupRule`.
+  - Si `groupId` está vacío, la fila funciona como un `RecipeItems` normal.
+  - Si varias filas de la misma receta comparten `groupId`, representan opciones para una misma decisión.
+  - `groupRule=one_of` significa que alcanza con 1 opción disponible dentro de ese grupo.
+  - Si `groupId` tiene valor y `groupRule` está vacío, Apps Script lo interpreta como `one_of`.
+  - Para el MVP, los grupos alternativos solo se usan con `requirement=required`.
+  - Una receta puede tener varios grupos distintos, por ejemplo `spread`, `drink` o `protein`.
+  - Un grupo puede tener 2, 3 o más opciones.
+  - Esto no es sustitución automática global: solo aplica dentro de la receta y grupo explícitos.
+  - Ejemplo: tostadas requiere `sliced_bread` y un grupo `spread` con `cream_cheese`, `butter` o `jam`.
 - [x] Definir comportamiento para `ingredient`, `prep`, `tool` y `supply` dentro de una receta.
   - `ingredient`: se compara contra `Inventory`; si es `required` o `base` y falta/no alcanza, sale de "qué puedo cocinar" y puede entrar en "me falta poco" según cantidad de faltantes; si es `optional`, no bloquea; al cocinar se descuenta solo si no está como `base`.
   - `prep`: se trata como ingredient preparado; se compara contra `Inventory`; si es `required` o `base` y falta/no alcanza, sale de "qué puedo cocinar" y puede entrar en "me falta poco" según cantidad de faltantes; al cocinar se descuenta solo si no está como `base`.
@@ -376,7 +387,8 @@ Reglas:
 
 - `instructions` puede empezar como texto simple con saltos de línea o separadores; no definir editor complejo en MVP.
 - No usar `tags` genérico en `Recipes` para el MVP.
-- `meal` define tipo de comida, por ejemplo `breakfast`, `lunch`, `dinner`, `snack`, `side` o `dessert`.
+- `meal` define tipo de comida como lista comma-separated, por ejemplo `breakfast`, `lunch`, `dinner`, `snack`, `side` o `dessert`.
+- Una receta puede tener más de un `meal`, por ejemplo `breakfast, snack`.
 - `occasion` define contexto de uso, por ejemplo `quick`, `lazy`, `meal_prep`, `leftovers`, `comfort`, `light`, `cheap` o `guests`.
 - Si una receta no tiene `img`, la UI puede usar más adelante imágenes de sus `RecipeItems` principales como fallback.
 - `active=false` oculta por defecto.
@@ -390,6 +402,8 @@ Headers propuestos:
 - `quantity`
 - `unit`
 - `requirement`
+- `groupId`
+- `groupRule`
 - `notes`
 
 Reglas iniciales:
@@ -411,6 +425,8 @@ Reglas iniciales:
 | `quantity` | Cantidad default usada por la receta. Acepta decimales; requerida para ingredientes/prep consumibles; opcional/default `1` para tools. |
 | `unit` | Unidad de la cantidad. Si está vacío, usar `Items.unit`. |
 | `requirement` | `required`, `optional` o `base`. Define cómo impacta en disponibilidad. |
+| `groupId` | Opcional. Agrupa alternativas dentro de una misma receta. |
+| `groupRule` | Opcional. Por ahora solo `one_of`; si hay `groupId` y queda vacío, default `one_of`. |
 | `notes` | Nota puntual de ese item en esa receta. |
 
 Requirement:
@@ -421,6 +437,15 @@ Requirement:
 - Default si está vacío: `required`.
 - Valor inválido: error de datos.
 - `RecipeItems.requirement` tiene prioridad sobre `Items.base` para esa receta.
+
+Alternativas locales:
+
+- `groupId` solo tiene sentido dentro de una receta; no crea sustituciones globales entre items.
+- `groupRule` solo acepta `one_of` en el MVP.
+- Para un grupo `one_of`, la disponibilidad alcanza si hay stock suficiente de al menos una opción del grupo.
+- Si no hay ninguna opción disponible, el grupo cuenta como 1 faltante directo para "me falta poco".
+- Si hay 2 o más opciones disponibles, `cookRecipe` debe recibir cuál se usa para no descontar alternativas incorrectas.
+- Si hay exactamente 1 opción disponible, `cookRecipe` puede usar esa opción automáticamente.
 
 Ejemplos de comportamiento a definir:
 
@@ -440,6 +465,7 @@ Ejemplos de comportamiento a definir:
   - `missing_few`: falta 1 ingrediente/prep `required`; no se puede cocinar ahora, pero entra en "me falta poco".
   - `blocked`: faltan 2 o más items `required`/`base`, o falta un tool required.
   - `unavailable`: receta inactiva, sin items, con referencias rotas o datos inválidos.
+  - `missing_few` también puede representar 1 grupo alternativo `one_of` sin ninguna opción disponible.
   - Supplies faltantes no bloquean en MVP; generan warning/candidato de compra.
   - Low stock no bloquea si la cantidad alcanza; genera warning.
   - `quantity=0` en inventario activo cuenta como faltante.
@@ -448,6 +474,7 @@ Ejemplos de comportamiento a definir:
   - Para el MVP, "qué puedo cocinar" es un pool estricto de recetas disponibles ahora.
   - Solo entran recetas activas con todos los ingredientes/preps `required` disponibles.
   - Los items `base` de la receta también deben estar disponibles para entrar en este pool.
+  - Cada grupo alternativo `one_of` debe tener al menos 1 opción disponible para entrar en este pool.
   - Los items `optional` pueden faltar y no bloquean.
   - Los tools `required` deben estar disponibles; si falta un tool required, la receta no entra.
   - Los supplies faltantes no bloquean en el MVP, pero generan warning/candidato de compra.
@@ -459,16 +486,18 @@ Ejemplos de comportamiento a definir:
 - [x] Definir lógica de "me falta poco".
   - Para el MVP, "me falta poco" muestra recetas activas que no entran en "qué puedo cocinar", pero se arreglan con 1 solo faltante directo.
   - El faltante puede ser un item `required` o `base` de tipo `ingredient`/`prep`.
+  - El faltante también puede ser 1 grupo alternativo `one_of` sin ninguna opción disponible.
   - Si falta exactamente 1 `required`, el estado principal es `missing_few`.
+  - Si falta exactamente 1 grupo alternativo, el estado principal es `missing_few`.
   - Si falta exactamente 1 `base` y no falta ningún `required`, el estado principal puede seguir siendo `missing_base_only`, pero la receta puede aparecer en la vista "me falta poco".
   - Los `optional` faltantes no cuentan para "me falta poco".
   - Los supplies faltantes no cuentan para "me falta poco"; generan warning/candidato de compra.
   - Si falta un tool `required`, no entra en "me falta poco"; queda bloqueada.
-  - Si faltan 2 o más items `required`/`base`, queda `blocked` para el MVP.
-  - Las alternativas tipo "crema o leche" no se modelan todavía; quedan como pregunta abierta/post-MVP.
+  - Si faltan 2 o más items/grupos `required`/`base`, queda `blocked` para el MVP.
+  - No hay sustituciones globales: las alternativas solo existen si la receta las declara con `groupId` + `groupRule`.
 - [x] Definir lógica de faltantes bloqueantes.
   - Para el MVP, una receta queda `blocked` cuando no entra en "qué puedo cocinar" ni en "me falta poco" por faltantes reales.
-  - Si faltan 2 o más items `required`/`base` de tipo `ingredient` o `prep`, queda `blocked`.
+  - Si faltan 2 o más items `required`/`base` de tipo `ingredient` o `prep`, o 2 o más grupos alternativos, queda `blocked`.
   - Si falta un tool `required`, queda `blocked` aunque sea un solo faltante.
   - Los `optional` faltantes no bloquean.
   - Los supplies faltantes no bloquean en el MVP; generan warning/candidato de compra.
@@ -529,7 +558,8 @@ Ejemplos de comportamiento a definir:
   - Si más adelante existe `History`, podría guardar receta original + ajustes usados, pero no es requisito del MVP.
 - [x] Definir limitaciones iniciales: sin sustituciones complejas y sin conversión avanzada de unidades.
   - El MVP no hace sustituciones automáticas: no decide que leche reemplaza crema, zucchini reemplaza berenjena, arroz reemplaza pasta, etc.
-  - El MVP no modela grupos alternativos tipo "crema o leche, alcanza con una"; queda post-MVP.
+  - El MVP sí modela alternativas locales explícitas con `RecipeItems.groupId` + `groupRule=one_of`.
+  - Las alternativas locales no son alias ni reemplazos globales; solo valen dentro de la receta donde fueron cargadas.
   - La disponibilidad usa matching exacto por `itemId`.
   - El MVP no hace conversión avanzada de unidades: no convierte `kg` a `g`, `l` a `ml`, cucharadas a gramos, etc.
   - Para comparar cantidades, `RecipeItems.unit` debe coincidir con la unidad efectiva de inventario.
@@ -562,7 +592,8 @@ Defaults recomendados para MVP:
 
 - Matching exacto por `itemId`.
 - Cantidades en la misma unidad.
-- Sin aliases ni sustituciones.
+- Sin aliases ni sustituciones automáticas globales.
+- Alternativas locales permitidas solo con `RecipeItems.groupId` + `groupRule=one_of`.
 - Sin conversión avanzada entre `g`, `kg`, `ml`, `l`, etc.
 - Low stock no bloquea si la cantidad alcanza; solo advierte y alimenta candidatos de compra.
 
@@ -579,7 +610,7 @@ Defaults recomendados para MVP:
   - `Items`: `id`, `name`, `kind`, `cat`, `unit`, `img`, `market`, `storage`, `diet`, `taste`, `base`, `low`, `notes`, `active`.
   - `Inventory`: `itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`.
   - `Recipes`: `id`, `name`, `description`, `servings`, `time`, `difficulty`, `meal`, `occasion`, `instructions`, `img`, `notes`, `active`.
-  - `RecipeItems`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `notes`.
+  - `RecipeItems`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule`, `notes`.
   - No agregar columnas derivadas como `itemName`, `recipeName`, `kind`, `cat`, `market`, `storage` o `low` en tabs que puedan leer esos datos desde `Items` o `Recipes`.
   - Cuando se implemente Apps Script, `ensureSchema()` debe agregar columnas faltantes sin borrar columnas manuales extra.
   - El parsing debe hacerse por headers normalizados, no por índices fijos.
@@ -600,8 +631,9 @@ Defaults recomendados para MVP:
   - En `Recipes`, no cambiar `id` si ya tiene filas en `RecipeItems`.
   - En `RecipeItems`, editar con cuidado o desde la app futura cuando exista.
   - En `RecipeItems`, `recipeId` debe existir en `Recipes.id` y `itemId` debe existir en `Items.id`.
-  - En `RecipeItems`, se pueden editar `quantity`, `unit`, `requirement` y `notes`.
+  - En `RecipeItems`, se pueden editar `quantity`, `unit`, `requirement`, `groupId`, `groupRule` y `notes`.
   - En `RecipeItems`, `requirement` solo puede ser `required`, `optional` o `base`.
+  - En `RecipeItems`, `groupRule` solo puede ser `one_of` para filas con `groupId`.
 - [x] Definir seed inicial.
   - No habrá seed file ni filas definitivas por ahora.
   - El seed real lo cargará Ángela manualmente cuando la Sheet/app base esté armada.
@@ -621,11 +653,17 @@ Defaults recomendados para MVP:
   - `Recipes.id` duplicado es error bloqueante de datos para esos ids.
   - Dos filas activas de `Inventory` para el mismo `itemId` son error de datos para ese item.
   - `RecipeItems` puede tener muchas filas para el mismo `recipeId`, pero repetir el mismo `recipeId + itemId` debe reportarse como warning/error de datos en el MVP.
+  - En `RecipeItems`, si `groupId` tiene valor y `groupRule` está vacío, default `one_of`.
+  - En `RecipeItems`, `groupRule` solo acepta `one_of` en el MVP.
+  - En `RecipeItems`, si `groupRule` tiene valor pero `groupId` está vacío, es error de datos.
+  - En `RecipeItems`, si `groupId` tiene valor, `requirement` debe ser `required` en el MVP.
 - [x] Definir cómo se leerán listas comma-separated.
   - Una celda con lista se escribe como texto separado por comas, por ejemplo `sin gluten, vegetariano, rápido`.
   - Al leerla, Apps Script hace split por coma, trim de espacios y descarta valores vacíos.
   - `sin gluten, vegetariano` se normaliza como `["sin gluten", "vegetariano"]`.
   - `sin gluten, , vegetariano` se normaliza como `["sin gluten", "vegetariano"]`.
+  - En el MVP esto aplica a `Items.market`, `Items.diet`, `Items.taste` y `Recipes.meal`.
+  - `Recipes.occasion` queda como string simple por ahora.
   - No usar JSON, punto y coma ni formatos anidados para listas simples en el MVP.
   - Si un valor necesita una coma interna, evitarla y escribirlo con otra frase para el MVP.
 - [x] Definir cómo se leerán booleans.
@@ -704,7 +742,7 @@ Recipes:
 
 RecipeItems:
 
-`recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `notes`
+`recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule`, `notes`
 
 ### Reglas de edición manual
 
@@ -857,6 +895,8 @@ La lista anterior es guía para cuando se cargue el seed; no obliga a usar esas 
       'quantity',
       'unit',
       'requirement',
+      'groupId',
+      'groupRule',
       'notes',
     ];
     ```
@@ -984,7 +1024,7 @@ La lista anterior es guía para cuando se cargue el seed; no obliga a usar esas 
   - Por tab:
     - `Items`: catálogo base, listas `market`/`diet`/`taste`, booleans `base`/`active`, number `low`.
     - `Inventory`: stock actual, `quantity`, `dueDate` opcional, `updatedAt` opcional, `active`.
-    - `Recipes`: ficha de receta, `servings`/`time` opcionales, `meal`/`occasion`, `active`.
+  - `Recipes`: ficha de receta, `servings`/`time` opcionales, lista `meal`, `occasion`, `active`.
     - `RecipeItems`: vínculos receta-item, `quantity`, `unit`, `requirement`; validación decide después si `quantity` es obligatoria según `Items.kind`.
 - [x] Definir validaciones.
   - Las validaciones corren después del parsing.
@@ -1183,7 +1223,7 @@ Responsabilidades de Apps Script:
 
 - Leer tabs de Google Sheets.
 - Normalizar filas.
-- Parsear comma-separated de `market`, `diet` y `taste`.
+- Parsear comma-separated de `market`, `diet`, `taste` y `Recipes.meal`.
 - Parsear booleans.
 - Parsear números.
 - Validar referencias entre tabs.
@@ -1610,7 +1650,15 @@ Estados de app sugeridos:
   - `DebugScreen` puede seguir cargando endpoints por separado para aislar fallas.
   - `getInitialData` puede servir para reducir requests en debug, arranque controlado o pantallas que realmente necesiten `Items`, `Inventory`, `Recipes`, `RecipeItems` y disponibilidad juntos.
   - El store puede mantener acciones separadas (`loadItems`, `loadInventory`, etc.) y sumar una acción batch (`loadInitialData`) sin ensuciar el diseño.
-- [ ] Cargar `Recipes`.
+- [x] Cargar `Recipes`.
+  - Se agregó `recipes` al store oficial.
+  - Se agregó `hasLoadedRecipes`.
+  - Se agregó `isLoadingRecipes` para mantener lectura separada.
+  - Se agregó `useStore.loadRecipes()`, que llama a `foodApi.getRecipes()`.
+  - `DebugScreen` carga `Recipes` al montar.
+  - `DebugScreen` muestra loading, empty state y tabla simple de `Recipes`.
+  - Se verificará con la receta manual inicial `toast` / `Tostadas` cargada en la Sheet real.
+  - No se conectó todavía `RecipeItems` ni disponibilidad.
 - [ ] Cargar `RecipeItems`.
 - [ ] Validar referencias básicas.
 - [ ] Calcular recetas disponibles.
@@ -1708,8 +1756,8 @@ Estados de app sugeridos:
 - Para el MVP, "me falta poco" incluye recetas que se arreglan con 1 solo faltante directo `required` o `base` de tipo `ingredient`/`prep`.
 - Para el MVP, `blocked` aplica a recetas con 2 o más faltantes `required`/`base` de tipo `ingredient`/`prep`, o con un tool required faltante.
 - `unavailable` queda reservado para receta inactiva, sin items, referencias rotas o datos inválidos.
-- Las alternativas tipo "crema o leche" no se modelan todavía; quedan como pregunta abierta/post-MVP.
-- El MVP no hace sustituciones automáticas ni grupos alternativos; usa matching exacto por `itemId`.
+- Las alternativas locales explícitas se modelan con `RecipeItems.groupId` + `groupRule=one_of`.
+- El MVP no hace sustituciones automáticas globales; usa matching exacto por `itemId`.
 - El MVP no hace conversión avanzada de unidades; compara cantidades solo con unidades efectivas iguales y reporta warning/error si no coinciden.
 - Para items difíciles de contar, usar `Inventory.quantity` binario numérico: `1` hay / `0` no hay; no usar boolean en `quantity`.
 - `RecipeItems` no duplica `recipeName`, `itemName`, `kind`, `cat` ni datos derivados de `Recipes` o `Items`.
@@ -1735,7 +1783,7 @@ Estados de app sugeridos:
   - `Items`: `id`, `name`, `kind`, `cat`, `unit`, `img`, `market`, `storage`, `diet`, `taste`, `base`, `low`, `notes`, `active`.
   - `Inventory`: `itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`.
   - `Recipes`: `id`, `name`, `description`, `servings`, `time`, `difficulty`, `meal`, `occasion`, `instructions`, `img`, `notes`, `active`.
-  - `RecipeItems`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `notes`.
+  - `RecipeItems`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule`, `notes`.
 - Constantes futuras de Apps Script: `ITEMS_SHEET_NAME`, `INVENTORY_SHEET_NAME`, `RECIPES_SHEET_NAME`, `RECIPE_ITEMS_SHEET_NAME`, `ITEMS_HEADERS`, `INVENTORY_HEADERS`, `RECIPES_HEADERS` y `RECIPE_ITEMS_HEADERS`.
 - Apps Script debe leer por headers normalizados y `ensureSchema()` debe agregar columnas faltantes sin borrar columnas manuales extra.
 - `ensureSchema()` crea solo tabs MVP faltantes, agrega headers MVP faltantes al final y nunca borra, renombra ni reordena datos/columnas existentes.
@@ -1751,6 +1799,7 @@ Estados de app sugeridos:
 - El deploy de Apps Script será manual tipo Armaduki: copiar `Code.gs`, mantener ID real solo en remoto, crear nueva versión y probar acciones por URL.
 - Frontend MVP: scaffold/deploy base de Armaduki, criterio de simplicidad de Mastercard, YPF solo como referencia menor; store Zustand simple sin slices ni abstracciones excesivas al inicio.
 - Las listas comma-separated se leen con split por coma, trim y descarte de valores vacíos; no se usan JSON, punto y coma ni listas anidadas en el MVP.
+- `Recipes.meal` es lista comma-separated; `Recipes.occasion` sigue siendo string simple en el MVP.
 - Los booleans se leen desde `TRUE`/`FALSE` reales de Sheets o texto normalizado (`true`, `sí`, `si`, `yes`, `1`, `false`, `no`, `0`); valores ambiguos son error de datos.
 - Los campos numéricos aceptan enteros y decimales `>= 0`; como texto, el formato esperado usa punto decimal (`0.5`), no fracciones como `1/2`.
 - Las filas totalmente vacías se ignoran; las filas parciales o mal formadas se reportan con tab, fila, campo, código y mensaje, sin romper toda la app.
@@ -1765,7 +1814,6 @@ Estados de app sugeridos:
 
 ## Preguntas abiertas
 
-- ¿Cómo modelar alternativas tipo "crema o leche", donde hay varios items posibles pero alcanza con uno?
 - ¿La lógica de disponibilidad vive en Apps Script, frontend o una combinación con tipos compartidos?
 - ¿La primera planilla se crea manualmente o con una acción `migrateSchema`?
 - ¿Se guardará historial desde MVP o quedará post-MVP?
@@ -1851,10 +1899,12 @@ Estado después de esta actualización: las decisiones de frontend del Paso 8 qu
 
 Estado después de esta actualización: la cola de implementación y validación de Apps Script/frontend quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
 
-- [ ] Implementación: `src/store/useStore.ts` y `src/screens/DebugScreen.tsx` ya leen `Items` e `Inventory` desde Apps Script con `foodApi.getItems()` y `foodApi.getInventory()`; el store usa loading flags por sección y `DebugScreen` muestra loading/error/empty/issues/tablas simples, sin conectar todavía `Recipes`, `RecipeItems` ni disponibilidad.
+- [ ] Implementación: `src/store/useStore.ts` y `src/screens/DebugScreen.tsx` ya leen `Items`, `Inventory` y `Recipes` desde Apps Script con `foodApi.getItems()`, `foodApi.getInventory()` y `foodApi.getRecipes()`; el store usa loading flags por sección y `DebugScreen` muestra loading/error/empty/issues/tablas simples, sin conectar todavía `RecipeItems` ni disponibilidad.
 - [ ] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
 - [ ] Decisión/implementación: `Items.market` pasa a ser lista comma-separated igual que `diet` y `taste`; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()`, `addItem` lo acepta como lista y `DebugScreen` lo muestra con `join(', ')`.
 - [ ] Decisión: `Items.base` se mantiene como marca/default de catálogo para básicos habituales, pero no cambia sola la lógica de una receta; el comportamiento "cuenta para disponibilidad pero no se descuenta al cocinar" vive en `RecipeItems.requirement=base`.
+- [ ] Decisión/implementación: las alternativas locales pasan al MVP con `RecipeItems.groupId` y `groupRule=one_of`; `apps-script/Code.gs` agrega esos headers, valida el grupo, calcula disponibilidad por grupo y evita descuentos ambiguos en `cookRecipe`.
+- [ ] Decisión/implementación: `Recipes.meal` pasa a ser lista comma-separated; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()` y `addRecipe` lo acepta como lista. `Recipes.occasion` queda string simple por ahora.
 
 ## Riesgos
 
@@ -1875,13 +1925,14 @@ Sheets/schema:
 - [x] `Items` tiene exactamente los headers MVP definidos.
 - [x] `Inventory` tiene exactamente los headers MVP definidos.
 - [x] `Recipes` tiene exactamente los headers MVP definidos.
-- [x] `RecipeItems` tiene exactamente los headers MVP definidos.
+- [ ] `RecipeItems` tiene exactamente los headers MVP definidos, incluyendo `groupId` y `groupRule`.
 - [ ] Las constantes de tabs apuntan a `Items`, `Inventory`, `Recipes` y `RecipeItems`.
 - [ ] Las constantes de headers coinciden con los headers MVP definidos.
 - [x] `ensureSchema()` crea tabs MVP faltantes.
 - [x] `ensureSchema()` no crea tabs post-MVP.
 - [x] `ensureSchema()` agrega headers faltantes sin borrar columnas manuales extra.
 - [x] `ensureSchema()` agrega headers faltantes al final.
+- [ ] `migrateSchema` agrega `groupId` y `groupRule` a `RecipeItems` en la planilla real.
 - [ ] `ensureSchema()` no borra, renombra ni reordena columnas existentes.
 - [ ] `ensureSchema()` reporta headers duplicados o ambiguos como error de schema.
 - [ ] `ensureSchema()` devuelve shape consistente con `ok`, `createdTabs`, `addedHeaders` y `errors`.
@@ -1924,6 +1975,9 @@ Inventory:
 Recipes:
 
 - [ ] Receta parsea correctamente.
+- [ ] `Recipes.meal` comma-separated parsea como lista.
+- [ ] `Recipes.meal` descarta espacios y valores vacíos.
+- [ ] `Recipes.occasion` parsea como string simple.
 - [ ] Receta inactiva se oculta por defecto.
 - [ ] Receta sin items se reporta.
 - [ ] Receta referenciada por `RecipeItems` se oculta con `active=false` sin romper la app.
@@ -1942,6 +1996,11 @@ RecipeItems:
 - [ ] `RecipeItems.requirement` tiene prioridad sobre `Items.base`.
 - [ ] `RecipeItems.requirement` vacío se interpreta como `required`.
 - [ ] `RecipeItems.quantity=0.5` parsea como decimal válido.
+- [ ] `RecipeItems.groupId` agrupa alternativas dentro de una misma receta.
+- [ ] `RecipeItems.groupRule` vacío con `groupId` se interpreta como `one_of`.
+- [ ] `RecipeItems.groupRule` distinto de `one_of` se reporta como error de datos.
+- [ ] `RecipeItems.groupRule` con `groupId` vacío se reporta como error de datos.
+- [ ] Grupo alternativo con `requirement` distinto de `required` se reporta como error de datos en el MVP.
 - [ ] Required faltante bloquea.
 - [ ] Base faltante no aparece en "qué puedo cocinar" estricto.
 - [ ] Optional faltante no bloquea.
@@ -1963,6 +2022,9 @@ Availability:
 - [ ] Receta con solo base faltante queda `missing_base_only` y no aparece en "qué puedo cocinar" estricto.
 - [ ] Receta con solo opcional faltante aparece cocinable.
 - [ ] Receta con un requerido faltante aparece en "me falta poco".
+- [ ] Receta con un grupo `one_of` y una opción disponible aparece como disponible.
+- [ ] Receta con un grupo `one_of` sin opciones disponibles queda `missing_few` si es el único faltante.
+- [ ] Receta con dos grupos `one_of` sin opciones disponibles queda `blocked`.
 - [ ] Receta con un base faltante aparece en "me falta poco" pero no en "qué puedo cocinar" estricto.
 - [ ] Receta con dos o más required/base faltantes queda `blocked`.
 - [ ] Receta con tool required no disponible queda `blocked`.
@@ -1977,6 +2039,9 @@ Cooking flow:
 
 - [ ] Cocinar una receta descuenta ingredientes requeridos.
 - [ ] Antes de confirmar `cookRecipe`, la UI permite ajustar consumos puntuales.
+- [ ] `cookRecipe` con grupo `one_of` y una sola opción disponible descuenta esa opción.
+- [ ] `cookRecipe` con grupo `one_of` y varias opciones disponibles exige selección explícita.
+- [ ] `cookRecipe` con selección de más de una opción del mismo grupo falla sin descontar.
 - [ ] Ajustar una receta de `1` morrón a `0.5` morrón descuenta `0.5` y no modifica `RecipeItems`.
 - [ ] Ajuste puntual `0` no descuenta ese item en esa cocinada.
 - [ ] Base items no se descuentan automáticamente al cocinar en MVP.
@@ -2042,8 +2107,8 @@ Apps Script/API:
 - [ ] `Items.base` vacío equivale a `false`.
 - [ ] `Items.active`, `Inventory.active` y `Recipes.active` vacíos equivalen a `true`.
 - [ ] Valores boolean ambiguos como `x`, `ok`, `activo` o `-` se reportan como error de datos.
-- [ ] `market`, `diet` y `taste` comma-separated parsean correctamente.
-- [ ] `market`, `diet` y `taste` comma-separated descartan espacios y valores vacíos.
+- [ ] `market`, `diet`, `taste` y `Recipes.meal` comma-separated parsean correctamente.
+- [ ] `market`, `diet`, `taste` y `Recipes.meal` comma-separated descartan espacios y valores vacíos.
 - [ ] Numbers parsean correctamente.
 - [ ] Fracciones en texto como `1/2` se reportan como error de datos en el MVP.
 - [ ] `RecipeItems.requirement` vacío parsea como `required`.

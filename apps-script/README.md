@@ -144,6 +144,8 @@ Esperado:
 - Valida antes de escribir.
 - Si falta stock requerido, no descuenta nada.
 - Si hay unidades incompatibles, no descuenta nada.
+- Si una receta tiene un grupo alternativo `one_of` con varias opciones disponibles, el payload debe elegir una con `consumptionOverrides`.
+- Si un grupo alternativo `one_of` tiene una sola opción disponible, puede descontar esa opción automáticamente.
 - Si todo está bien, descuenta ingredientes/preps correspondientes.
 - No descuenta `base`, tools ni supplies automáticamente en el MVP.
 
@@ -208,11 +210,15 @@ itemId, quantity, unit, storage, dueDate, notes, updatedAt, active
 id, name, description, servings, time, difficulty, meal, occasion, instructions, img, notes, active
 ```
 
+`meal` acepta lista comma-separated, por ejemplo `breakfast, snack`. `occasion` queda como texto simple en el MVP.
+
 ### RecipeItems
 
 ```txt
-recipeId, itemId, quantity, unit, requirement, notes
+recipeId, itemId, quantity, unit, requirement, groupId, groupRule, notes
 ```
+
+`groupId` y `groupRule` son opcionales. Para alternativas locales dentro de una receta, usar el mismo `groupId` en varias filas y `groupRule=one_of`.
 
 ## Notas de seguridad y mantenimiento
 
@@ -222,4 +228,3 @@ recipeId, itemId, quantity, unit, requirement, notes
 - `PropertiesService` queda post-MVP.
 - Si se crea un deployment nuevo y cambia la URL `/exec`, actualizar `VITE_APPS_SCRIPT_URL`.
 - Si el script crece mucho, recién ahí evaluar separar archivos o adoptar `clasp`.
-

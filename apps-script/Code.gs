@@ -55,6 +55,8 @@ const RECIPE_ITEMS_HEADERS = [
   'quantity',
   'unit',
   'requirement',
+  'groupId',
+  'groupRule',
   'notes',
 ];
 
@@ -67,6 +69,7 @@ const SHEET_SCHEMAS = [
 
 const ITEM_KINDS = ['ingredient', 'tool', 'supply', 'prep'];
 const REQUIREMENTS = ['required', 'optional', 'base'];
+const GROUP_RULES = ['one_of'];
 
 function doGet(e) {
   return routeRequest('GET', e);
@@ -599,7 +602,7 @@ function readRecipes(spreadsheet) {
       servings: parseNumber(rawRow.servings, null, RECIPES_SHEET_NAME, rowNumber, 'servings', rowErrors),
       time: parseNumber(rawRow.time, null, RECIPES_SHEET_NAME, rowNumber, 'time', rowErrors),
       difficulty: parseString(rawRow.difficulty),
-      meal: parseString(rawRow.meal),
+      meal: parseList(rawRow.meal),
       occasion: parseString(rawRow.occasion),
       instructions: parseString(rawRow.instructions),
       img: parseString(rawRow.img),
@@ -625,8 +628,14 @@ function readRecipeItems(spreadsheet) {
       quantity: parseNumber(rawRow.quantity, null, RECIPE_ITEMS_SHEET_NAME, rowNumber, 'quantity', rowErrors),
       unit: parseString(rawRow.unit),
       requirement: parseString(rawRow.requirement) || 'required',
+      groupId: parseString(rawRow.groupId),
+      groupRule: parseString(rawRow.groupRule),
       notes: parseString(rawRow.notes),
     };
+
+    if (recipeItem.groupId && !recipeItem.groupRule) {
+      recipeItem.groupRule = 'one_of';
+    }
 
     requireFields(recipeItem, ['recipeId', 'itemId'], RECIPE_ITEMS_SHEET_NAME, rowNumber, rowErrors);
 
@@ -639,6 +648,42 @@ function readRecipeItems(spreadsheet) {
         severity: 'error',
         code: 'invalid_enum',
         message: 'requirement debe ser required, optional o base.',
+      }));
+    }
+
+    if (recipeItem.groupRule && GROUP_RULES.indexOf(recipeItem.groupRule) === -1) {
+      rowErrors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        row: rowNumber,
+        id: recipeItem.recipeId + ':' + recipeItem.itemId,
+        field: 'groupRule',
+        severity: 'error',
+        code: 'invalid_enum',
+        message: 'groupRule debe ser one_of.',
+      }));
+    }
+
+    if (!recipeItem.groupId && recipeItem.groupRule) {
+      rowErrors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        row: rowNumber,
+        id: recipeItem.recipeId + ':' + recipeItem.itemId,
+        field: 'groupId',
+        severity: 'error',
+        code: 'missing_required_field',
+        message: 'groupId es requerido cuando groupRule tiene valor.',
+      }));
+    }
+
+    if (recipeItem.groupId && recipeItem.requirement !== 'required') {
+      rowErrors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        row: rowNumber,
+        id: recipeItem.recipeId + ':' + recipeItem.itemId,
+        field: 'requirement',
+        severity: 'error',
+        code: 'invalid_group_requirement',
+        message: 'Para el MVP, los grupos alternativos solo aceptan requirement=required.',
       }));
     }
 
@@ -702,6 +747,7 @@ function validateModel(model) {
   const recipeIds = {};
   const activeInventoryIds = {};
   const recipeItemKeys = {};
+  const recipeItemGroupCounts = {};
 
   model.items.forEach(function (item) {
     if (itemIds[item.id]) {
@@ -827,6 +873,24 @@ function validateModel(model) {
     }
 
     recipeItemKeys[key] = true;
+
+    if (recipeItem.groupId) {
+      const groupKey = recipeItem.recipeId + '::' + recipeItem.groupId;
+      recipeItemGroupCounts[groupKey] = (recipeItemGroupCounts[groupKey] || 0) + 1;
+    }
+  });
+
+  Object.keys(recipeItemGroupCounts).forEach(function (groupKey) {
+    if (recipeItemGroupCounts[groupKey] < 2) {
+      errors.push(createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: groupKey,
+        field: 'groupId',
+        severity: 'warning',
+        code: 'alternative_group_single_option',
+        message: 'El grupo alternativo ' + groupKey + ' tiene una sola opcion.',
+      }));
+    }
   });
 
   return errors;
@@ -857,11 +921,25 @@ function buildAvailableRecipes(model) {
       missingTools: [],
       supplyWarnings: [],
       lowStockWarnings: [],
+      alternativeGroups: [],
+      missingAlternativeGroups: [],
       dataErrors: [],
     };
 
-    recipeItems.forEach(function (recipeItem) {
+    const splitRecipeItems = splitRecipeItemsByGroup(recipeItems);
+
+    splitRecipeItems.ungrouped.forEach(function (recipeItem) {
       applyRecipeItemAvailability(recipeItem, itemById, inventoryByItemId, result);
+    });
+
+    Object.keys(splitRecipeItems.grouped).forEach(function (groupId) {
+      applyAlternativeGroupAvailability(
+        groupId,
+        splitRecipeItems.grouped[groupId],
+        itemById,
+        inventoryByItemId,
+        result
+      );
     });
 
     result.availabilityState = resolveAvailabilityState(result);
@@ -870,19 +948,121 @@ function buildAvailableRecipes(model) {
   });
 }
 
+function splitRecipeItemsByGroup(recipeItems) {
+  const ungrouped = [];
+  const grouped = {};
+
+  recipeItems.forEach(function (recipeItem) {
+    if (!recipeItem.groupId) {
+      ungrouped.push(recipeItem);
+      return;
+    }
+
+    if (!grouped[recipeItem.groupId]) {
+      grouped[recipeItem.groupId] = [];
+    }
+
+    grouped[recipeItem.groupId].push(recipeItem);
+  });
+
+  return {
+    ungrouped: ungrouped,
+    grouped: grouped,
+  };
+}
+
 function applyRecipeItemAvailability(recipeItem, itemById, inventoryByItemId, result) {
+  const evaluation = evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId);
+
+  if (evaluation.dataError) {
+    result.dataErrors.push(evaluation.dataError);
+    return;
+  }
+
+  if (evaluation.lowStockWarning) {
+    result.lowStockWarnings.push(evaluation.lowStockWarning);
+  }
+
+  const availabilityItem = evaluation.availabilityItem;
+  const itemKind = availabilityItem.kind;
+
+  if (itemKind === 'supply') {
+    if (!evaluation.isAvailable) {
+      result.supplyWarnings.push(availabilityItem);
+    }
+    return;
+  }
+
+  if (itemKind === 'tool') {
+    if (recipeItem.requirement === 'required' && !evaluation.isAvailable) {
+      result.missingTools.push(availabilityItem);
+    } else if (recipeItem.requirement !== 'required' && !evaluation.isAvailable) {
+      result.missingOptionalItems.push(availabilityItem);
+    }
+    return;
+  }
+
+  if (!evaluation.isAvailable) {
+    if (recipeItem.requirement === 'optional') {
+      result.missingOptionalItems.push(availabilityItem);
+    } else if (recipeItem.requirement === 'base') {
+      result.missingBaseItems.push(availabilityItem);
+    } else {
+      result.missingRequiredItems.push(availabilityItem);
+    }
+  }
+}
+
+function applyAlternativeGroupAvailability(groupId, recipeItems, itemById, inventoryByItemId, result) {
+  const groupResult = {
+    groupId: groupId,
+    groupRule: 'one_of',
+    requirement: 'required',
+    availableOptions: [],
+    missingOptions: [],
+  };
+
+  recipeItems.forEach(function (recipeItem) {
+    const evaluation = evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId);
+
+    if (evaluation.dataError) {
+      result.dataErrors.push(evaluation.dataError);
+      return;
+    }
+
+    if (evaluation.lowStockWarning) {
+      result.lowStockWarnings.push(evaluation.lowStockWarning);
+    }
+
+    if (evaluation.isAvailable) {
+      groupResult.availableOptions.push(evaluation.availabilityItem);
+    } else {
+      groupResult.missingOptions.push(evaluation.availabilityItem);
+    }
+  });
+
+  if (groupResult.availableOptions.length > 0) {
+    result.alternativeGroups.push(groupResult);
+    return;
+  }
+
+  result.missingAlternativeGroups.push(groupResult);
+}
+
+function evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId) {
   const item = itemById[recipeItem.itemId];
 
   if (!item || !item.active) {
-    result.dataErrors.push(createIssue({
-      tab: RECIPE_ITEMS_SHEET_NAME,
-      id: recipeItem.recipeId + ':' + recipeItem.itemId,
-      field: 'itemId',
-      severity: 'error',
-      code: 'broken_reference',
-      message: 'La receta referencia un item inexistente o inactivo: ' + recipeItem.itemId + '.',
-    }));
-    return;
+    return {
+      dataError: createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: recipeItem.recipeId + ':' + recipeItem.itemId,
+        field: 'itemId',
+        severity: 'error',
+        code: 'broken_reference',
+        message: 'La receta referencia un item inexistente o inactivo: ' + recipeItem.itemId + '.',
+      }),
+    };
   }
 
   const inventoryItem = inventoryByItemId[item.id];
@@ -902,46 +1082,44 @@ function applyRecipeItemAvailability(recipeItem, itemById, inventoryByItemId, re
   };
 
   if ((item.kind === 'ingredient' || item.kind === 'prep') && recipeUnit !== inventoryUnit && inventoryItem) {
-    result.dataErrors.push(createIssue({
-      tab: RECIPE_ITEMS_SHEET_NAME,
-      id: recipeItem.recipeId + ':' + recipeItem.itemId,
-      field: 'unit',
-      severity: 'error',
-      code: 'unit_mismatch',
-      message: 'La unidad de receta no coincide con la unidad de inventario para ' + item.name + '.',
-    }));
-    return;
+    return {
+      availabilityItem: availabilityItem,
+      dataError: createIssue({
+        tab: RECIPE_ITEMS_SHEET_NAME,
+        id: recipeItem.recipeId + ':' + recipeItem.itemId,
+        field: 'unit',
+        severity: 'error',
+        code: 'unit_mismatch',
+        message: 'La unidad de receta no coincide con la unidad de inventario para ' + item.name + '.',
+      }),
+    };
   }
 
-  if (inventoryItem && typeof item.low === 'number' && inventoryItem.quantity <= item.low) {
-    result.lowStockWarnings.push(availabilityItem);
-  }
+  const lowStockWarning = inventoryItem && typeof item.low === 'number' && inventoryItem.quantity <= item.low
+    ? availabilityItem
+    : null;
 
   if (item.kind === 'supply') {
-    if (!inventoryItem || availableQuantity < requiredQuantity) {
-      result.supplyWarnings.push(availabilityItem);
-    }
-    return;
+    return {
+      availabilityItem: availabilityItem,
+      lowStockWarning: lowStockWarning,
+      isAvailable: Boolean(inventoryItem && availableQuantity >= requiredQuantity),
+    };
   }
 
   if (item.kind === 'tool') {
-    if (recipeItem.requirement === 'required' && (!inventoryItem || availableQuantity < 1)) {
-      result.missingTools.push(availabilityItem);
-    } else if (recipeItem.requirement !== 'required' && (!inventoryItem || availableQuantity < 1)) {
-      result.missingOptionalItems.push(availabilityItem);
-    }
-    return;
+    return {
+      availabilityItem: availabilityItem,
+      lowStockWarning: lowStockWarning,
+      isAvailable: Boolean(inventoryItem && availableQuantity >= 1),
+    };
   }
 
-  if (!inventoryItem || availableQuantity < requiredQuantity) {
-    if (recipeItem.requirement === 'optional') {
-      result.missingOptionalItems.push(availabilityItem);
-    } else if (recipeItem.requirement === 'base') {
-      result.missingBaseItems.push(availabilityItem);
-    } else {
-      result.missingRequiredItems.push(availabilityItem);
-    }
-  }
+  return {
+    availabilityItem: availabilityItem,
+    lowStockWarning: lowStockWarning,
+    isAvailable: Boolean(inventoryItem && availableQuantity >= requiredQuantity),
+  };
 }
 
 function resolveAvailabilityState(result) {
@@ -953,7 +1131,9 @@ function resolveAvailabilityState(result) {
     return 'blocked';
   }
 
-  const missingBlockingCount = result.missingRequiredItems.length + result.missingBaseItems.length;
+  const missingBlockingCount = result.missingRequiredItems.length
+    + result.missingBaseItems.length
+    + result.missingAlternativeGroups.length;
 
   if (missingBlockingCount === 0 && result.missingOptionalItems.length > 0) {
     return 'missing_optional_only';
@@ -963,12 +1143,28 @@ function resolveAvailabilityState(result) {
     return 'available';
   }
 
-  if (result.missingRequiredItems.length === 1 && result.missingBaseItems.length === 0) {
+  if (
+    result.missingRequiredItems.length === 1
+    && result.missingBaseItems.length === 0
+    && result.missingAlternativeGroups.length === 0
+  ) {
     return 'missing_few';
   }
 
-  if (result.missingRequiredItems.length === 0 && result.missingBaseItems.length === 1) {
+  if (
+    result.missingRequiredItems.length === 0
+    && result.missingBaseItems.length === 1
+    && result.missingAlternativeGroups.length === 0
+  ) {
     return 'missing_base_only';
+  }
+
+  if (
+    result.missingRequiredItems.length === 0
+    && result.missingBaseItems.length === 0
+    && result.missingAlternativeGroups.length === 1
+  ) {
+    return 'missing_few';
   }
 
   return 'blocked';
@@ -984,6 +1180,8 @@ function createUnavailableRecipe(recipe, code, message) {
     missingTools: [],
     supplyWarnings: [],
     lowStockWarnings: [],
+    alternativeGroups: [],
+    missingAlternativeGroups: [],
     dataErrors: [createIssue({
       severity: 'error',
       code: code,
@@ -1016,6 +1214,7 @@ function buildShoppingListCandidates(model, availableRecipes) {
       .concat(availableRecipe.missingRequiredItems)
       .concat(availableRecipe.missingBaseItems)
       .concat(availableRecipe.supplyWarnings)
+      .concat(flattenAlternativeGroupOptions(availableRecipe.missingAlternativeGroups))
       .forEach(function (missingItem) {
         if (!candidatesById[missingItem.itemId]) {
           candidatesById[missingItem.itemId] = {
@@ -1032,6 +1231,16 @@ function buildShoppingListCandidates(model, availableRecipes) {
   return Object.keys(candidatesById).map(function (itemId) {
     return candidatesById[itemId];
   });
+}
+
+function flattenAlternativeGroupOptions(groups) {
+  let options = [];
+
+  (groups || []).forEach(function (group) {
+    options = options.concat(group.missingOptions || []);
+  });
+
+  return options;
 }
 
 function updateInventoryItem(spreadsheet, payload, action) {
@@ -1137,8 +1346,9 @@ function cookRecipe(spreadsheet, payload, action) {
     };
   }), 'itemId');
   const consumptions = [];
+  const splitRecipeItems = splitRecipeItemsByGroup(recipeItems);
 
-  recipeItems.forEach(function (recipeItem) {
+  splitRecipeItems.ungrouped.forEach(function (recipeItem) {
     const item = itemById[recipeItem.itemId];
     if (!item || !item.active) return;
     if (item.kind !== 'ingredient' && item.kind !== 'prep') return;
@@ -1168,6 +1378,19 @@ function cookRecipe(spreadsheet, payload, action) {
       quantity: quantity,
       unit: unit,
     });
+  });
+
+  Object.keys(splitRecipeItems.grouped).forEach(function (groupId) {
+    addConsumptionForAlternativeGroup(
+      groupId,
+      splitRecipeItems.grouped[groupId],
+      itemById,
+      activeInventoryById,
+      overrideByItemId,
+      errors,
+      consumptions,
+      recipeId
+    );
   });
 
   consumptions.forEach(function (consumption) {
@@ -1255,6 +1478,100 @@ function cookRecipe(spreadsheet, payload, action) {
   }, [], { action });
 }
 
+function addConsumptionForAlternativeGroup(
+  groupId,
+  recipeItems,
+  itemById,
+  activeInventoryById,
+  overrideByItemId,
+  errors,
+  consumptions,
+  recipeId
+) {
+  const selectedByOverride = recipeItems.filter(function (recipeItem) {
+    return Boolean(overrideByItemId[recipeItem.itemId]);
+  });
+
+  if (selectedByOverride.length > 1) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeId + ':' + groupId,
+      field: 'groupId',
+      severity: 'error',
+      code: 'multiple_alternative_selection',
+      message: 'Elegi una sola opcion para el grupo alternativo ' + groupId + '.',
+    }));
+    return;
+  }
+
+  if (selectedByOverride.length === 1) {
+    addSelectedRecipeItemConsumption(selectedByOverride[0], itemById, overrideByItemId, errors, consumptions, recipeId);
+    return;
+  }
+
+  const availableOptions = recipeItems.filter(function (recipeItem) {
+    const evaluation = evaluateRecipeItemAvailability(recipeItem, itemById, activeInventoryById);
+    return Boolean(evaluation && !evaluation.dataError && evaluation.isAvailable);
+  });
+
+  if (availableOptions.length === 1) {
+    addSelectedRecipeItemConsumption(availableOptions[0], itemById, overrideByItemId, errors, consumptions, recipeId);
+    return;
+  }
+
+  if (availableOptions.length > 1) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeId + ':' + groupId,
+      field: 'groupId',
+      severity: 'error',
+      code: 'missing_alternative_selection',
+      message: 'Hay mas de una opcion disponible para ' + groupId + '; elegi cual usar antes de cocinar.',
+    }));
+    return;
+  }
+
+  errors.push(createIssue({
+    tab: RECIPE_ITEMS_SHEET_NAME,
+    id: recipeId + ':' + groupId,
+    field: 'groupId',
+    severity: 'error',
+    code: 'missing_alternative_stock',
+    message: 'No hay ninguna opcion disponible para el grupo alternativo ' + groupId + '.',
+  }));
+}
+
+function addSelectedRecipeItemConsumption(recipeItem, itemById, overrideByItemId, errors, consumptions, recipeId) {
+  const item = itemById[recipeItem.itemId];
+  if (!item || !item.active) return;
+  if (item.kind !== 'ingredient' && item.kind !== 'prep') return;
+  if (recipeItem.requirement === 'base') return;
+
+  const override = overrideByItemId[item.id];
+  const quantity = override ? parseNumber(override.quantity, null, RECIPE_ITEMS_SHEET_NAME, null, 'quantity', errors) : recipeItem.quantity;
+  const unit = override && override.unit ? override.unit : recipeItem.unit || item.unit;
+
+  if (quantity === null || quantity < 0) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeId + ':' + item.id,
+      field: 'quantity',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'La cantidad a descontar debe ser un numero mayor o igual a 0.',
+    }));
+    return;
+  }
+
+  if (quantity === 0) return;
+
+  consumptions.push({
+    item: item,
+    quantity: quantity,
+    unit: unit,
+  });
+}
+
 function addItem(spreadsheet, payload, action) {
   const item = {
     id: parseString(payload.id),
@@ -1316,7 +1633,7 @@ function addRecipe(spreadsheet, payload, action) {
     servings: typeof payload.servings === 'number' ? payload.servings : null,
     time: typeof payload.time === 'number' ? payload.time : null,
     difficulty: parseString(payload.difficulty),
-    meal: parseString(payload.meal),
+    meal: parseList(payload.meal),
     occasion: parseString(payload.occasion),
     instructions: parseString(payload.instructions),
     img: parseString(payload.img),
@@ -1352,8 +1669,15 @@ function addRecipeItem(spreadsheet, payload, action) {
     quantity: typeof payload.quantity === 'number' ? payload.quantity : null,
     unit: parseString(payload.unit),
     requirement: parseString(payload.requirement) || 'required',
+    groupId: parseString(payload.groupId),
+    groupRule: parseString(payload.groupRule),
     notes: parseString(payload.notes),
   };
+
+  if (recipeItem.groupId && !recipeItem.groupRule) {
+    recipeItem.groupRule = 'one_of';
+  }
+
   const errors = [];
   requireFields(recipeItem, ['recipeId', 'itemId'], RECIPE_ITEMS_SHEET_NAME, null, errors);
 
@@ -1365,6 +1689,39 @@ function addRecipeItem(spreadsheet, payload, action) {
       severity: 'error',
       code: 'invalid_enum',
       message: 'requirement debe ser required, optional o base.',
+    }));
+  }
+
+  if (recipeItem.groupRule && GROUP_RULES.indexOf(recipeItem.groupRule) === -1) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'groupRule',
+      severity: 'error',
+      code: 'invalid_enum',
+      message: 'groupRule debe ser one_of.',
+    }));
+  }
+
+  if (!recipeItem.groupId && recipeItem.groupRule) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'groupId',
+      severity: 'error',
+      code: 'missing_required_field',
+      message: 'groupId es requerido cuando groupRule tiene valor.',
+    }));
+  }
+
+  if (recipeItem.groupId && recipeItem.requirement !== 'required') {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'requirement',
+      severity: 'error',
+      code: 'invalid_group_requirement',
+      message: 'Para el MVP, los grupos alternativos solo aceptan requirement=required.',
     }));
   }
 

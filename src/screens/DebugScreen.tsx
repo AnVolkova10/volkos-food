@@ -4,15 +4,19 @@ import { useStore } from '@/store/useStore';
 export function DebugScreen() {
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
+  const recipes = useStore((state) => state.recipes);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
   const isLoadingInventory = useStore((state) => state.isLoadingInventory);
+  const isLoadingRecipes = useStore((state) => state.isLoadingRecipes);
   const error = useStore((state) => state.error);
   const dataIssues = useStore((state) => state.dataIssues);
   const lastUpdatedAt = useStore((state) => state.lastUpdatedAt);
   const hasLoadedItems = useStore((state) => state.hasLoadedItems);
   const hasLoadedInventory = useStore((state) => state.hasLoadedInventory);
+  const hasLoadedRecipes = useStore((state) => state.hasLoadedRecipes);
   const loadItems = useStore((state) => state.loadItems);
   const loadInventory = useStore((state) => state.loadInventory);
+  const loadRecipes = useStore((state) => state.loadRecipes);
 
   useEffect(() => {
     if (!hasLoadedItems) {
@@ -25,6 +29,12 @@ export function DebugScreen() {
       void loadInventory();
     }
   }, [hasLoadedInventory, loadInventory]);
+
+  useEffect(() => {
+    if (!hasLoadedRecipes) {
+      void loadRecipes();
+    }
+  }, [hasLoadedRecipes, loadRecipes]);
 
   return (
     <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-950 sm:px-6">
@@ -116,7 +126,7 @@ export function DebugScreen() {
                       <td className="py-3 pr-3">
                         <div className="flex items-center gap-2">
                           <span className="grid size-8 place-items-center rounded-md bg-slate-100 text-lg">
-                            {item.img || '·'}
+                            {item.img || '-'}
                           </span>
                           <div>
                             <p className="m-0 font-semibold text-slate-900">
@@ -225,6 +235,92 @@ export function DebugScreen() {
             </div>
           ) : null}
         </section>
+
+        <section className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="m-0 text-xl font-semibold">Recipes</h2>
+              <p className="m-0 text-sm text-slate-500">
+                {formatStatus(isLoadingRecipes, recipes.length, hasLoadedRecipes)}
+              </p>
+            </div>
+            <button
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              onClick={() => void loadRecipes()}
+              disabled={isLoadingRecipes}
+            >
+              {isLoadingRecipes ? 'Cargando' : 'Recargar'}
+            </button>
+          </div>
+
+          {isLoadingRecipes && !hasLoadedRecipes ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Leyendo Recipes...
+            </div>
+          ) : null}
+
+          {!isLoadingRecipes && hasLoadedRecipes && !error && recipes.length === 0 ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              No hay recipes cargadas.
+            </div>
+          ) : null}
+
+          {recipes.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[900px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="py-2 pr-3 font-semibold">Recipe</th>
+                    <th className="py-2 pr-3 font-semibold">Meal</th>
+                    <th className="py-2 pr-3 font-semibold">Occasion</th>
+                    <th className="py-2 pr-3 font-semibold">Servings</th>
+                    <th className="py-2 pr-3 font-semibold">Time</th>
+                    <th className="py-2 pr-3 font-semibold">Difficulty</th>
+                    <th className="py-2 pr-3 font-semibold">Active</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recipes.map((recipe) => (
+                    <tr key={recipe.id} className="border-b border-slate-100">
+                      <td className="py-3 pr-3">
+                        <div className="flex items-center gap-2">
+                          <span className="grid size-8 place-items-center rounded-md bg-slate-100 text-lg">
+                            {recipe.img || '-'}
+                          </span>
+                          <div>
+                            <p className="m-0 font-semibold text-slate-900">
+                              {recipe.name}
+                            </p>
+                            <p className="m-0 text-xs text-slate-500">{recipe.id}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatList(recipe.meal)}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipe.occasion || '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipe.servings ?? '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipe.time ?? '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipe.difficulty || '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipe.active ? 'true' : 'false'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
       </section>
     </main>
   );
@@ -256,6 +352,10 @@ function formatDateTime(value: string) {
   return date.toLocaleString('es-AR');
 }
 
-function formatList(values: string[]) {
-  return values.length > 0 ? values.join(', ') : '-';
+function formatList(values: string[] | string) {
+  if (Array.isArray(values)) {
+    return values.length > 0 ? values.join(', ') : '-';
+  }
+
+  return values || '-';
 }

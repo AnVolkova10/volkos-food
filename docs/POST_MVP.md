@@ -40,7 +40,7 @@ Regla de uso:
 ### Recetas Y Disponibilidad
 
 - Sustituciones automáticas de ingredientes.
-- Grupos alternativos tipo "crema o leche, alcanza con una".
+- Sustituciones inteligentes fuera de grupos explícitos, por ejemplo proponer reemplazos aunque la receta no los haya cargado.
 - Alias o sinónimos de items.
 - Conversión avanzada de unidades, por ejemplo `kg` a `g`, `l` a `ml`, cucharadas a gramos.
 - Reglas dietarias avanzadas.
@@ -59,7 +59,6 @@ Regla de uso:
 
 Estas no están decididas como feature segura; solo quedaron identificadas como posibles mejoras si el uso real las pide.
 
-- Modelar alternativas en `RecipeItems` con columnas futuras como `groupId` y `groupRule`.
 - Definir si `healthy` vive como tag/regla de recetas.
 - Definir si `diet_limit` vive en `Rules`.
 - Revisar si algún día hace falta modelar origen de `prep` o sobras.
@@ -72,7 +71,7 @@ Estas no están decididas como feature segura; solo quedaron identificadas como 
 En el MVP:
 
 - No hay sustituciones automáticas.
-- No hay grupos alternativos.
+- Los grupos alternativos simples `one_of` ya pertenecen al MVP; lo post-MVP son sustituciones inteligentes no declaradas.
 - No hay conversión avanzada de unidades.
 - No hay AI como core.
 - No hay DB real.
