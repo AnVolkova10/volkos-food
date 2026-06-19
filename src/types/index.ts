@@ -169,6 +169,7 @@ export type StoreActions = {
   loadRecipes: () => Promise<void>;
   loadRecipeItems: () => Promise<void>;
   loadAvailableRecipes: () => Promise<void>;
+  addItem: (payload: AddItemPayload) => Promise<Item | null>;
   updateInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
   clearError: () => void;
 };
@@ -222,6 +223,10 @@ export type UpdateInventoryItemResponseData = {
   inventoryItem: InventoryItem | null;
 };
 
+export type AddItemResponseData = {
+  item: Item | null;
+};
+
 export type CookRecipeResponseData = {
   recipeId: string;
   inventory: InventoryItem[];
@@ -229,6 +234,23 @@ export type CookRecipeResponseData = {
 };
 
 // Payloads de escritura: no modifican la receta original salvo que una acción futura lo diga.
+export type AddItemPayload = {
+  id: string;
+  name: string;
+  kind: ItemKind;
+  cat: string;
+  unit: string;
+  img?: string;
+  market?: string[];
+  storage?: string;
+  diet?: string[];
+  taste?: string[];
+  base?: boolean;
+  low?: number;
+  notes?: string;
+  active?: boolean;
+};
+
 export type UpdateInventoryItemPayload = {
   itemId: string;
   quantity: number;

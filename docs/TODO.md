@@ -1732,7 +1732,14 @@ Estados de app sugeridos:
   - Se creó `src/screens/InventoryScreen.tsx` para listar todos los items activos y actualizar stock aunque no estén en faltantes.
   - `App.tsx` agrega la vista temporal `Inventario`.
   - No se modificó `apps-script/Code.gs`; se reutiliza la acción existente `updateInventoryItem`.
-- [ ] Crear vista/formulario para agregar item.
+- [x] Crear vista/formulario para agregar item.
+  - Se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`.
+  - La pantalla usa Tailwind y permite cargar un item nuevo en `Items`.
+  - El formulario autogenera `id` desde `name`, pero permite editarlo manualmente.
+  - Permite cargar stock inicial en `Inventory` en el mismo flujo mediante `updateInventoryItem`.
+  - El stock inicial usa automáticamente `Items.unit` y `Items.storage`; no se exponen overrides en el alta rápida para evitar carga duplicada.
+  - Después de guardar, queda en la misma pantalla y resetea el formulario para cargar otro item.
+  - No se modificó `apps-script/Code.gs`; se reutiliza la acción existente `addItem`.
 - [ ] Mostrar revisión editable de consumos antes de confirmar una cocinada.
 - [ ] Cocinar receta y descontar inventario.
 - [ ] Calcular low stock.
@@ -1982,6 +1989,7 @@ Estado después de esta actualización: la cola actual quedó volcada a `docs/PR
 
 - [ ] Implementación: se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal `Faltantes`, basada en `Items + Inventory`, sin tocar Apps Script. Muestra low stock por inventario (`Inventory.quantity <= Items.low`) agrupado por `Items.market`; la lista de compras final por recetas/alternativas queda fuera de este paso.
 - [ ] Implementación: se agregó edición manual de inventario desde `ShoppingListScreen` y `InventoryScreen` usando `useStore.updateInventoryItem()` y `src/components/InventoryQuantityEditor.tsx`; `InventoryScreen` lista todos los items activos para actualizar stock aunque no estén en faltantes.
+- [ ] Implementación: se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`; usa `foodApi.addItem()` y `useStore.addItem()` para alta de catálogo, permite stock inicial opcional con `updateInventoryItem()`, reutiliza `Items.unit`/`Items.storage` para no duplicar carga y resetea el formulario para cargar otro item sin tocar `apps-script/Code.gs`.
 
 ## Riesgos
 

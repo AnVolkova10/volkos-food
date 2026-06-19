@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { foodApi } from '@/services/foodApi';
-import type { DataIssue, InventoryItem, Store } from '@/types';
+import type { DataIssue, InventoryItem, Item, Store } from '@/types';
 
 export const useStore = create<Store>((set, get) => ({
   items: [],
@@ -220,6 +220,55 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  addItem: async (payload) => {
+    if (get().isSaving) {
+      return null;
+    }
+
+    set({
+      isSaving: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.addItem(payload);
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+      const createdItem = response.data.item;
+
+      set((state) => ({
+        items: response.ok && createdItem
+          ? upsertItem(state.items, createdItem)
+          : state.items,
+        isSaving: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedItems: true,
+      }));
+
+      if (response.ok && createdItem && get().hasLoadedAvailableRecipes) {
+        void get().loadAvailableRecipes();
+      }
+
+      return response.ok ? createdItem : null;
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo agregar el item por un error inesperado del frontend.',
+      };
+
+      set({
+        isSaving: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+      });
+
+      return null;
+    }
+  },
+
   updateInventoryItem: async (payload) => {
     if (get().isSaving) {
       return;
@@ -271,6 +320,18 @@ export const useStore = create<Store>((set, get) => ({
     });
   },
 }));
+
+function upsertItem(items: Item[], createdItem: Item) {
+  const existingIndex = items.findIndex((item) => item.id === createdItem.id);
+
+  if (existingIndex === -1) {
+    return [...items, createdItem];
+  }
+
+  return items.map((item, index) =>
+    index === existingIndex ? createdItem : item,
+  );
+}
 
 function upsertInventoryItem(
   inventory: InventoryItem[],
