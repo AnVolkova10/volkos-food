@@ -5,6 +5,7 @@ import type {
   CookRecipePayload,
   CookRecipeResponseData,
   InventoryResponseData,
+  ItemPricesResponseData,
   ItemsResponseData,
   RecipeItemsResponseData,
   RecipesResponseData,
@@ -24,6 +25,13 @@ export function getInventory() {
   return requestAppsScript<InventoryResponseData>({
     action: 'getInventory',
     fallbackData: { inventory: [] },
+  });
+}
+
+export function getItemPrices() {
+  return requestAppsScript<ItemPricesResponseData>({
+    action: 'getItemPrices',
+    fallbackData: { itemPrices: [] },
   });
 }
 
@@ -85,6 +93,7 @@ export function cookRecipe(payload: CookRecipePayload) {
 export const foodApi = {
   getItems,
   getInventory,
+  getItemPrices,
   getRecipes,
   getRecipeItems,
   getAvailableRecipes,

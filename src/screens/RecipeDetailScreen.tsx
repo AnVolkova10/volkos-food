@@ -575,7 +575,7 @@ function formatInventoryQuantity(row: RecipeDetailRow) {
     return 'Sin stock activo';
   }
 
-  const unit = row.inventoryItem.unit || row.item?.unit || '';
+  const unit = row.item?.unit || '';
 
   return `${row.inventoryItem.quantity} ${unit}`.trim();
 }

@@ -21,6 +21,7 @@ type ItemFormValues = {
   active: boolean;
   addInitialStock: boolean;
   inventoryQuantity: string;
+  inventoryDueDate: string;
   inventoryNotes: string;
 };
 
@@ -41,6 +42,7 @@ const INITIAL_FORM_VALUES: ItemFormValues = {
   active: true,
   addInitialStock: true,
   inventoryQuantity: '1',
+  inventoryDueDate: '',
   inventoryNotes: '',
 };
 
@@ -123,8 +125,7 @@ export function AddItemScreen() {
       await updateInventoryItem({
         itemId: createdItem.id,
         quantity: parseDecimal(form.inventoryQuantity) ?? 0,
-        unit: createdItem.unit,
-        storage: createdItem.storage,
+        dueDate: form.inventoryDueDate.trim(),
         notes: form.inventoryNotes.trim(),
         active: true,
       });
@@ -313,40 +314,27 @@ export function AddItemScreen() {
             />
 
             {form.addInitialStock ? (
-              <div className="grid gap-3">
-                <div className="rounded-md bg-slate-50 p-3 text-sm text-slate-600">
-                  Se va a guardar con unidad{' '}
-                  <span className="font-semibold text-slate-800">
-                    {form.unit.trim() || 'unit'}
-                  </span>
-                  {form.storage.trim() ? (
-                    <>
-                      {' '}
-                      y storage{' '}
-                      <span className="font-semibold text-slate-800">
-                        {form.storage.trim()}
-                      </span>
-                    </>
-                  ) : null}
-                  .
-                </div>
-
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <TextField
-                    label="Cantidad"
-                    value={form.inventoryQuantity}
-                    onChange={(value) => updateField('inventoryQuantity', value)}
-                    inputMode="decimal"
-                    placeholder="1"
-                    required
-                  />
-                  <TextField
-                    label="Notas de stock"
-                    value={form.inventoryNotes}
-                    onChange={(value) => updateField('inventoryNotes', value)}
-                    placeholder="Opcional"
-                  />
-                </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <TextField
+                  label="Cantidad"
+                  value={form.inventoryQuantity}
+                  onChange={(value) => updateField('inventoryQuantity', value)}
+                  inputMode="decimal"
+                  placeholder="1"
+                  required
+                />
+                <TextField
+                  label="Vencimiento opcional"
+                  value={form.inventoryDueDate}
+                  onChange={(value) => updateField('inventoryDueDate', value)}
+                  type="date"
+                />
+                <TextField
+                  label="Notas de stock"
+                  value={form.inventoryNotes}
+                  onChange={(value) => updateField('inventoryNotes', value)}
+                  placeholder="Opcional"
+                />
               </div>
             ) : null}
           </section>
@@ -394,6 +382,7 @@ type TextFieldProps = {
   onChange: (value: string) => void;
   placeholder?: string;
   inputMode?: 'decimal' | 'text';
+  type?: 'date' | 'text';
   required?: boolean;
 };
 
@@ -403,6 +392,7 @@ function TextField({
   onChange,
   placeholder,
   inputMode = 'text',
+  type = 'text',
   required = false,
 }: TextFieldProps) {
   return (
@@ -414,6 +404,7 @@ function TextField({
       <input
         className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900"
         inputMode={inputMode}
+        type={type}
         value={value}
         placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}

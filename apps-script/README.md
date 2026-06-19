@@ -18,6 +18,7 @@ const SPREADSHEET_ID = 'PASTE_SPREADSHEET_ID_HERE';
 - Confirmar que la planilla tenga o pueda crear estas tabs MVP:
   - `Items`
   - `Inventory`
+  - `ItemPrices`
   - `Recipes`
   - `RecipeItems`
 
@@ -78,6 +79,7 @@ Abrir:
 ```txt
 WEB_APP_URL?action=getItems
 WEB_APP_URL?action=getInventory
+WEB_APP_URL?action=getItemPrices
 WEB_APP_URL?action=getRecipes
 WEB_APP_URL?action=getRecipeItems
 WEB_APP_URL?action=getAvailableRecipes
@@ -158,6 +160,7 @@ GET:
 - `migrateSchema`
 - `getItems`
 - `getInventory`
+- `getItemPrices`
 - `getRecipes`
 - `getRecipeItems`
 - `getAvailableRecipes`
@@ -203,7 +206,15 @@ id, name, kind, cat, unit, img, market, storage, diet, taste, base, low, notes, 
 ### Inventory
 
 ```txt
-itemId, quantity, unit, storage, dueDate, notes, updatedAt, active
+itemId, quantity, dueDate, notes, updatedAt, active
+```
+
+`Inventory` ya no guarda `unit` ni `storage`: esos defaults se leen desde `Items.unit` y `Items.storage`. Si la planilla todavía tiene columnas viejas `unit`/`storage`, Apps Script las preserva como columnas extra, pero no las usa.
+
+### ItemPrices
+
+```txt
+itemId, market, price, currency, quantity, unit, updatedAt, notes, active
 ```
 
 ### Recipes

@@ -1,15 +1,18 @@
 import { useEffect } from 'react';
 import { useStore } from '@/store/useStore';
 import type { AvailabilityAlternativeGroup, AvailabilityItem } from '@/types';
+import { formatMoney, formatUnitPrice } from '@/utils/prices';
 
 export function DebugScreen() {
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
+  const itemPrices = useStore((state) => state.itemPrices);
   const recipes = useStore((state) => state.recipes);
   const recipeItems = useStore((state) => state.recipeItems);
   const availableRecipes = useStore((state) => state.availableRecipes);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
   const isLoadingInventory = useStore((state) => state.isLoadingInventory);
+  const isLoadingItemPrices = useStore((state) => state.isLoadingItemPrices);
   const isLoadingRecipes = useStore((state) => state.isLoadingRecipes);
   const isLoadingRecipeItems = useStore((state) => state.isLoadingRecipeItems);
   const isLoadingAvailableRecipes = useStore(
@@ -20,6 +23,7 @@ export function DebugScreen() {
   const lastUpdatedAt = useStore((state) => state.lastUpdatedAt);
   const hasLoadedItems = useStore((state) => state.hasLoadedItems);
   const hasLoadedInventory = useStore((state) => state.hasLoadedInventory);
+  const hasLoadedItemPrices = useStore((state) => state.hasLoadedItemPrices);
   const hasLoadedRecipes = useStore((state) => state.hasLoadedRecipes);
   const hasLoadedRecipeItems = useStore((state) => state.hasLoadedRecipeItems);
   const hasLoadedAvailableRecipes = useStore(
@@ -27,6 +31,7 @@ export function DebugScreen() {
   );
   const loadItems = useStore((state) => state.loadItems);
   const loadInventory = useStore((state) => state.loadInventory);
+  const loadItemPrices = useStore((state) => state.loadItemPrices);
   const loadRecipes = useStore((state) => state.loadRecipes);
   const loadRecipeItems = useStore((state) => state.loadRecipeItems);
   const loadAvailableRecipes = useStore((state) => state.loadAvailableRecipes);
@@ -42,6 +47,12 @@ export function DebugScreen() {
       void loadInventory();
     }
   }, [hasLoadedInventory, loadInventory]);
+
+  useEffect(() => {
+    if (!hasLoadedItemPrices) {
+      void loadItemPrices();
+    }
+  }, [hasLoadedItemPrices, loadItemPrices]);
 
   useEffect(() => {
     if (!hasLoadedRecipes) {
@@ -212,13 +223,11 @@ export function DebugScreen() {
 
           {inventory.length > 0 ? (
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+              <table className="w-full min-w-[620px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
                     <th className="py-2 pr-3 font-semibold">Item ID</th>
                     <th className="py-2 pr-3 font-semibold">Quantity</th>
-                    <th className="py-2 pr-3 font-semibold">Unit</th>
-                    <th className="py-2 pr-3 font-semibold">Storage</th>
                     <th className="py-2 pr-3 font-semibold">Due</th>
                     <th className="py-2 pr-3 font-semibold">Updated</th>
                     <th className="py-2 pr-3 font-semibold">Active</th>
@@ -237,12 +246,6 @@ export function DebugScreen() {
                         {inventoryItem.quantity}
                       </td>
                       <td className="py-3 pr-3 text-slate-700">
-                        {inventoryItem.unit || '-'}
-                      </td>
-                      <td className="py-3 pr-3 text-slate-700">
-                        {inventoryItem.storage || '-'}
-                      </td>
-                      <td className="py-3 pr-3 text-slate-700">
                         {inventoryItem.dueDate || '-'}
                       </td>
                       <td className="py-3 pr-3 text-slate-700">
@@ -252,6 +255,97 @@ export function DebugScreen() {
                       </td>
                       <td className="py-3 pr-3 text-slate-700">
                         {inventoryItem.active ? 'true' : 'false'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="m-0 text-xl font-semibold">ItemPrices</h2>
+              <p className="m-0 text-sm text-slate-500">
+                {formatStatus(
+                  isLoadingItemPrices,
+                  itemPrices.length,
+                  hasLoadedItemPrices,
+                  'precio',
+                  'precios',
+                )}
+              </p>
+            </div>
+            <button
+              className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              onClick={() => void loadItemPrices()}
+              disabled={isLoadingItemPrices}
+            >
+              {isLoadingItemPrices ? 'Cargando' : 'Recargar'}
+            </button>
+          </div>
+
+          {isLoadingItemPrices && !hasLoadedItemPrices ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Leyendo ItemPrices...
+            </div>
+          ) : null}
+
+          {!isLoadingItemPrices && hasLoadedItemPrices && !error && itemPrices.length === 0 ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              No hay precios cargados.
+            </div>
+          ) : null}
+
+          {itemPrices.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[860px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="py-2 pr-3 font-semibold">Item ID</th>
+                    <th className="py-2 pr-3 font-semibold">Market</th>
+                    <th className="py-2 pr-3 font-semibold">Price</th>
+                    <th className="py-2 pr-3 font-semibold">Quantity</th>
+                    <th className="py-2 pr-3 font-semibold">Unit</th>
+                    <th className="py-2 pr-3 font-semibold">Unit price</th>
+                    <th className="py-2 pr-3 font-semibold">Updated</th>
+                    <th className="py-2 pr-3 font-semibold">Active</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {itemPrices.map((itemPrice, index) => (
+                    <tr
+                      key={`${itemPrice.itemId}-${itemPrice.market}-${index}`}
+                      className="border-b border-slate-100"
+                    >
+                      <td className="py-3 pr-3 font-semibold text-slate-900">
+                        {itemPrice.itemId}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {itemPrice.market}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatMoney(itemPrice.price, itemPrice.currency)}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {itemPrice.quantity}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {itemPrice.unit || '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatUnitPrice(itemPrice)}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {itemPrice.updatedAt
+                          ? formatDateTime(itemPrice.updatedAt)
+                          : '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {itemPrice.active ? 'true' : 'false'}
                       </td>
                     </tr>
                   ))}

@@ -22,11 +22,21 @@ export type Item = {
 export type InventoryItem = {
   itemId: string;
   quantity: number;
-  unit: string;
-  storage: string;
   dueDate: string;
   notes: string;
   updatedAt: string;
+  active: boolean;
+};
+
+export type ItemPrice = {
+  itemId: string;
+  market: string;
+  price: number | null;
+  currency: string;
+  quantity: number;
+  unit: string;
+  updatedAt: string;
+  notes: string;
   active: boolean;
 };
 
@@ -144,11 +154,13 @@ export type ApiResponse<TData> = {
 export type StoreState = {
   items: Item[];
   inventory: InventoryItem[];
+  itemPrices: ItemPrice[];
   recipes: Recipe[];
   recipeItems: RecipeItem[];
   availableRecipes: AvailableRecipe[];
   isLoadingItems: boolean;
   isLoadingInventory: boolean;
+  isLoadingItemPrices: boolean;
   isLoadingRecipes: boolean;
   isLoadingRecipeItems: boolean;
   isLoadingAvailableRecipes: boolean;
@@ -158,6 +170,7 @@ export type StoreState = {
   lastUpdatedAt: string | null;
   hasLoadedItems: boolean;
   hasLoadedInventory: boolean;
+  hasLoadedItemPrices: boolean;
   hasLoadedRecipes: boolean;
   hasLoadedRecipeItems: boolean;
   hasLoadedAvailableRecipes: boolean;
@@ -166,6 +179,7 @@ export type StoreState = {
 export type StoreActions = {
   loadItems: () => Promise<void>;
   loadInventory: () => Promise<void>;
+  loadItemPrices: () => Promise<void>;
   loadRecipes: () => Promise<void>;
   loadRecipeItems: () => Promise<void>;
   loadAvailableRecipes: () => Promise<void>;
@@ -180,6 +194,7 @@ export type AppsScriptAction =
   | 'migrateSchema'
   | 'getItems'
   | 'getInventory'
+  | 'getItemPrices'
   | 'getRecipes'
   | 'getRecipeItems'
   | 'getAvailableRecipes'
@@ -205,6 +220,10 @@ export type ItemsResponseData = {
 
 export type InventoryResponseData = {
   inventory: InventoryItem[];
+};
+
+export type ItemPricesResponseData = {
+  itemPrices: ItemPrice[];
 };
 
 export type RecipesResponseData = {
@@ -254,8 +273,6 @@ export type AddItemPayload = {
 export type UpdateInventoryItemPayload = {
   itemId: string;
   quantity: number;
-  unit?: string;
-  storage?: string;
   dueDate?: string;
   notes?: string;
   active?: boolean;

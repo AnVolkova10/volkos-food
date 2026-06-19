@@ -236,8 +236,8 @@ function buildInventoryRows(items: Item[], inventory: InventoryItem[]) {
       return {
         item,
         inventoryItem,
-        unit: inventoryItem?.unit || item.unit,
-        storage: inventoryItem?.storage || item.storage,
+        unit: item.unit,
+        storage: item.storage,
       };
     })
     .sort((leftRow, rightRow) =>

@@ -210,8 +210,8 @@ Regla de `low`:
   - Solo debe haber una fila activa por `itemId` en el MVP.
   - Si un item existe en `Items` pero no tiene fila activa en `Inventory`, se considera sin stock para disponibilidad de recetas; no entra automáticamente a low stock ni a compras.
   - `quantity` representa la cantidad disponible actual.
-  - `unit` usa `Items.unit` por defecto, pero puede sobrescribirse si hace falta.
-  - `storage` usa `Items.storage` por defecto, pero puede sobrescribirse.
+  - La unidad se lee siempre desde `Items.unit`.
+  - El lugar habitual de guardado se lee siempre desde `Items.storage`.
   - `dueDate` es opcional y no obligatorio para el MVP.
   - `notes` guarda aclaraciones de stock, no notas generales del item.
   - `updatedAt` se actualiza cuando cambia la fila.
@@ -225,18 +225,18 @@ Regla de `low`:
   - La UI puede buscar por `Items.name`, `cat`, `market`, `storage`, `diet`, `taste` o tags futuros.
   - El buscador no cambia la relación técnica: al seleccionar un item, se guarda su `id`.
   - Para el MVP no hay aliases ni resolución automática de nombres parecidos como relación de datos.
-- [x] Definir headers exactos: `itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`.
+- [x] Definir headers exactos: `itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`.
 - [x] Definir que `quantity` representa cantidad disponible actual.
   - Es el stock actual de ese `itemId` en casa.
   - Debe ser número decimal mayor o igual a `0`.
   - Puede representar unidades enteras o fraccionadas, por ejemplo `1`, `0.5`, `1.5`.
   - Si una fila activa tiene `quantity=0`, se considera faltante/candidato de compra.
-- [x] Definir que `unit` puede repetir o ajustar `Items.unit`.
-  - Si está vacío, usar `Items.unit`.
-  - Si tiene valor, sobrescribe la unidad para esa fila de inventario.
-- [x] Definir que `storage` puede sobrescribir `Items.storage`.
-  - Si está vacío, usar `Items.storage`.
-  - Si tiene valor, indica dónde está guardado ese stock puntual.
+- [x] Definir que `Inventory` no duplica `Items.unit`.
+  - Decisión actual: el MVP usa siempre `Items.unit`.
+  - Si más adelante hace falta sobrescribir unidad por stock puntual, se reabre el contrato.
+- [x] Definir que `Inventory` no duplica `Items.storage`.
+  - Decisión actual: el MVP usa siempre `Items.storage`.
+  - Si más adelante hace falta modelar ubicaciones múltiples, se reabre el contrato.
 - [x] Definir que `dueDate` es opcional y no debe ser obligatorio para el MVP.
   - Puede quedar vacío.
   - Sirve solo para vencimiento o consumo preferente cuando Ángela quiera cargarlo.
@@ -567,9 +567,8 @@ Ejemplos de comportamiento a definir:
   - Las alternativas locales no son alias ni reemplazos globales; solo valen dentro de la receta donde fueron cargadas.
   - La disponibilidad usa matching exacto por `itemId`.
   - El MVP no hace conversión avanzada de unidades: no convierte `kg` a `g`, `l` a `ml`, cucharadas a gramos, etc.
-  - Para comparar cantidades, `RecipeItems.unit` debe coincidir con la unidad efectiva de inventario.
+  - Para comparar cantidades, `RecipeItems.unit` debe coincidir con `Items.unit`.
   - Si `RecipeItems.unit` está vacío, se usa `Items.unit`.
-  - Si `Inventory.unit` está vacío, se usa `Items.unit`.
   - Si las unidades efectivas no coinciden, no se intenta adivinar; se reporta warning/error de datos y la receta no entra en disponibilidad estricta.
   - El seed inicial debe usar unidades consistentes para evitar conversiones tempranas.
 
@@ -604,16 +603,17 @@ Defaults recomendados para MVP:
 
 ## Paso 6 - Plan de Google Sheets
 
-- [x] Definir tabs MVP: `Items`, `Inventory`, `Recipes`, `RecipeItems`.
-  - Estas cuatro tabs son suficientes para el core loop del MVP: catálogo, stock, recetas y relación receta-item.
-  - `ensureSchema()` del MVP debe crear solo estas cuatro tabs.
+- [x] Definir tabs MVP: `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems`.
+  - Estas cinco tabs son suficientes para el core loop del MVP: catálogo, stock, precios por market, recetas y relación receta-item.
+  - `ensureSchema()` del MVP debe crear solo estas cinco tabs.
 - [x] Definir tabs post-MVP: `ShoppingList`, `History`, `Rules`, `Settings`.
   - Quedan definidas como tabs futuras, no se crean en la primera planilla del MVP.
   - Están documentadas en `docs/POST_MVP.md`.
 - [x] Definir headers exactos de cada tab antes de crear la planilla.
-  - Solo se definen headers para las 4 tabs MVP.
+  - Solo se definen headers para las 5 tabs MVP.
   - `Items`: `id`, `name`, `kind`, `cat`, `unit`, `img`, `market`, `storage`, `diet`, `taste`, `base`, `low`, `notes`, `active`.
-  - `Inventory`: `itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`.
+  - `Inventory`: `itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`.
+  - `ItemPrices`: `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`.
   - `Recipes`: `id`, `name`, `description`, `servings`, `time`, `difficulty`, `meal`, `occasion`, `instructions`, `img`, `notes`, `active`.
   - `RecipeItems`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule`, `notes`.
   - No agregar columnas derivadas como `itemName`, `recipeName`, `kind`, `cat`, `market`, `storage` o `low` en tabs que puedan leer esos datos desde `Items` o `Recipes`.
@@ -629,9 +629,14 @@ Defaults recomendados para MVP:
   - En `Items`, mantener `id` estable, único y en `snake_case`.
   - En `Items`, se pueden editar `name`, `cat`, `market`, `storage`, `notes`, `img`, `diet`, `taste`, `base`, `low` y `active`.
   - No borrar items usados por recetas; desactivarlos con `active=false`.
-  - En `Inventory`, se pueden editar `quantity`, `unit`, `storage`, `dueDate`, `notes` y `active`.
+  - En `Inventory`, se pueden editar `quantity`, `dueDate`, `notes` y `active`.
   - En `Inventory`, `quantity=0` significa faltante/candidato de compra.
   - En `Inventory`, no crear `itemId` que no exista en `Items`.
+  - En `ItemPrices`, se pueden editar `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes` y `active`.
+  - En `ItemPrices`, cada fila representa el último precio conocido de un item en un market.
+  - El precio unitario se calcula como dato derivado y no se guarda como columna editable.
+  - Para `g`/`kg`, el unitario se normaliza a precio por `kg`; para `ml`/`l`, a precio por `l`.
+  - En `ItemPrices`, no crear `itemId` que no exista en `Items`.
   - En `Recipes`, se pueden editar `name`, `description`, `servings`, `time`, `difficulty`, `meal`, `occasion`, `instructions`, `img`, `notes` y `active`.
   - En `Recipes`, no cambiar `id` si ya tiene filas en `RecipeItems`.
   - En `RecipeItems`, editar con cuidado o desde la app futura cuando exista.
@@ -739,7 +744,11 @@ Items:
 
 Inventory:
 
-`itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`
+`itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`
+
+ItemPrices:
+
+`itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`
 
 Recipes:
 
@@ -871,11 +880,21 @@ La lista anterior es guía para cuando se cargue el seed; no obliga a usar esas 
     const INVENTORY_HEADERS = [
       'itemId',
       'quantity',
-      'unit',
-      'storage',
       'dueDate',
       'notes',
       'updatedAt',
+      'active',
+    ];
+
+    const ITEM_PRICES_HEADERS = [
+      'itemId',
+      'market',
+      'price',
+      'currency',
+      'quantity',
+      'unit',
+      'updatedAt',
+      'notes',
       'active',
     ];
 
@@ -912,7 +931,7 @@ La lista anterior es guía para cuando se cargue el seed; no obliga a usar esas 
   - Columnas extra manuales se preservan e ignoran si la app no las conoce.
 - [x] Definir `ensureSchema()` para crear tabs faltantes y agregar columnas faltantes sin borrar datos.
   - `ensureSchema()` se ejecuta al iniciar acciones importantes de Apps Script.
-  - Crea solo las tabs MVP si faltan: `Items`, `Inventory`, `Recipes` y `RecipeItems`.
+  - Crea solo las tabs MVP si faltan: `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
   - No crea tabs post-MVP como `ShoppingList`, `History`, `Rules` o `Settings`.
   - Si una tab existe pero le faltan headers MVP, agrega esas columnas al final.
   - No borra datos.
@@ -1266,7 +1285,7 @@ Responsabilidades del frontend:
   - Tailwind solo si se trabaja flujo/estructura UX.
   - No usar Next.js ni backend propio en el MVP.
   - No usar React Router al inicio; navegación interna simple.
-  - Vite + React + TypeScript es consistente con Armaduki, Mastercard y YPF, deploya bien en Vercel y ayuda a tipar `Items`, `Inventory`, `Recipes`, `RecipeItems` y estados de disponibilidad.
+  - Vite + React + TypeScript es consistente con Armaduki, Mastercard y YPF, deploya bien en Vercel y ayuda a tipar `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems` y estados de disponibilidad.
 - [x] Configurar `base: './'` cuando se cree Vite.
   - `base: './'` es obligatorio en el scaffold.
   - En `vite.config.ts` futuro:
@@ -1400,7 +1419,7 @@ Responsabilidades del frontend:
     - detecta errores de red o JSON inválido.
     - devuelve `ApiResponse<T>`.
   - `foodApi.ts`:
-    - expone funciones de dominio: `getItems`, `getInventory`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `updateInventoryItem` y `cookRecipe`.
+    - expone funciones de dominio: `getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `updateInventoryItem` y `cookRecipe`.
     - no conoce detalles de UI.
     - no parsea Sheets crudo; Apps Script ya normaliza.
   - Regla clave: `services` es el límite entre frontend y Apps Script. Store y componentes consumen `foodApi`, nunca `fetch` directo.
@@ -1611,7 +1630,7 @@ Estados de app sugeridos:
   - `appsScriptClient.ts` arma requests `POST` con `{ action, payload }` en body JSON.
   - `appsScriptClient.ts` usa `Content-Type: text/plain;charset=utf-8` para evitar preflight innecesario con Apps Script.
   - `appsScriptClient.ts` normaliza errores de URL faltante, URL inválida, HTTP, JSON inválido, response shape inválido, timeout y red.
-  - `foodApi.ts` expone `getItems`, `getInventory`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `updateInventoryItem` y `cookRecipe`.
+  - `foodApi.ts` expone `getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `updateInventoryItem` y `cookRecipe`.
   - El cliente no calcula disponibilidad, no parsea Sheets crudo y no toca UI.
   - Se agregó tipado explícito de `VITE_APPS_SCRIPT_URL` en `src/vite-env.d.ts`.
 - [x] Crear `apps-script/Code.gs` MVP.
@@ -1619,7 +1638,7 @@ Estados de app sugeridos:
   - Mantiene `SPREADSHEET_ID = 'PASTE_SPREADSHEET_ID_HERE'`.
   - Define constantes de tabs y headers MVP.
   - Implementa `doGet(e)` y `doPost(e)` con acciones por `action`.
-  - Implementa `migrateSchema`, `getItems`, `getInventory`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `getShoppingListCandidates`, `updateInventoryItem`, `cookRecipe`, `addItem`, `addRecipe` y `addRecipeItem`.
+  - Implementa `migrateSchema`, `getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `getShoppingListCandidates`, `updateInventoryItem`, `cookRecipe`, `addItem`, `addRecipe` y `addRecipeItem`.
   - Implementa `ensureSchema()` sin borrar, renombrar ni reordenar datos.
   - Lee Sheets por headers normalizados.
   - Parsea strings, listas comma-separated, booleans, números y fechas simples.
@@ -1635,7 +1654,7 @@ Estados de app sugeridos:
   - Documenta configuración esperada del web app.
   - Documenta pruebas manuales para `migrateSchema`, lecturas, `updateInventoryItem` y `cookRecipe`.
   - Lista actions disponibles y shape `{ ok, data, errors, meta }`.
-  - Documenta schema MVP de `Items`, `Inventory`, `Recipes` y `RecipeItems`.
+  - Documenta schema MVP de `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
   - Deja `clasp` y `PropertiesService` como post-MVP.
 - [x] Leer `Items` desde Apps Script en el frontend.
   - Se instaló Zustand para el store MVP.
@@ -1661,7 +1680,7 @@ Estados de app sugeridos:
   - En la app real, cada pantalla debe cargar lo que necesita.
   - Home debería traer solo lo necesario para su flujo, no todo el modelo por defecto.
   - `DebugScreen` puede seguir cargando endpoints por separado para aislar fallas.
-  - `getInitialData` puede servir para reducir requests en debug, arranque controlado o pantallas que realmente necesiten `Items`, `Inventory`, `Recipes`, `RecipeItems` y disponibilidad juntos.
+  - `getInitialData` puede servir para reducir requests en debug, arranque controlado o pantallas que realmente necesiten `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems` y disponibilidad juntos.
   - El store puede mantener acciones separadas (`loadItems`, `loadInventory`, etc.) y sumar una acción batch (`loadInitialData`) sin ensuciar el diseño.
 - [x] Cargar `Recipes`.
   - Se agregó `recipes` al store oficial.
@@ -1737,7 +1756,9 @@ Estados de app sugeridos:
   - La pantalla usa Tailwind y permite cargar un item nuevo en `Items`.
   - El formulario autogenera `id` desde `name`, pero permite editarlo manualmente.
   - Permite cargar stock inicial en `Inventory` en el mismo flujo mediante `updateInventoryItem`.
+  - Stock inicial expone `quantity`, `dueDate` opcional y `notes`.
   - El stock inicial usa automáticamente `Items.unit` y `Items.storage`; no se exponen overrides en el alta rápida para evitar carga duplicada.
+  - No se muestra `unit` ni `storage` como dato editable de `Inventory` en el alta rápida.
   - Después de guardar, queda en la misma pantalla y resetea el formulario para cargar otro item.
   - No se modificó `apps-script/Code.gs`; se reutiliza la acción existente `addItem`.
 - [ ] Mostrar revisión editable de consumos antes de confirmar una cocinada.
@@ -1802,11 +1823,16 @@ Estados de app sugeridos:
 - `Inventory` es separado y representa stock actual.
 - En el MVP, `Inventory` permite una sola fila activa por `itemId`; si un item no tiene fila activa, se considera sin stock para disponibilidad de recetas, pero no entra automáticamente a low stock ni a compras.
 - `Inventory.itemId` debe referenciar exactamente un `Items.id`; el buscador puede usar `Items.name`, pero la relación interna siempre se guarda por `id`.
-- Headers exactos de `Inventory`: `itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`.
+- Headers exactos de `Inventory`: `itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`.
+- Headers exactos de `ItemPrices`: `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`.
 - `Inventory.quantity` representa cantidad disponible actual; acepta decimales `>= 0`; `quantity=0` en una fila activa significa faltante/candidato de compra.
 - En `Inventory`, `quantity` vacío, negativo, mal formateado o no numérico es error de datos en filas activas; las filas inactivas se ignoran.
-- `Inventory.unit` y `Inventory.storage` pueden sobrescribir `Items.unit` y `Items.storage`; si están vacíos, se usan los defaults de `Items`.
+- `Inventory` no guarda `unit` ni `storage`; la app usa siempre `Items.unit` y `Items.storage` como fuente única del MVP.
 - `Inventory.dueDate` es opcional y `Inventory.updatedAt` puede completarlo Apps Script al escribir.
+- `ItemPrices` guarda precios por `itemId` + `market`; permite un precio activo por item/market en el MVP.
+- `ItemPrices.price` representa el precio total de una presentación; `quantity` y `unit` indican para cuánta cantidad aplica ese precio.
+- El precio unitario es derivado: `ItemPrices.price / ItemPrices.quantity`.
+- En UI, el precio unitario de `g`/`kg` se normaliza a `kg`; el de `ml`/`l` se normaliza a `l`.
 - Low stock se calcula como `Inventory.quantity <= Items.low`, solo sobre filas activas de `Inventory`.
 - Low stock cuenta como disponible si la cantidad alcanza para cocinar; solo genera `lowStockWarnings` y candidatos de compra/reposición.
 - `Recipes` es la ficha legible del plato y no duplica ingredientes/items; la app reconstruye la receta completa con `Recipes` + `RecipeItems` + `Items`.
@@ -1860,10 +1886,11 @@ Estados de app sugeridos:
 - El MVP será mobile-first, pero responsive para desktop desde el inicio.
 - Headers exactos MVP:
   - `Items`: `id`, `name`, `kind`, `cat`, `unit`, `img`, `market`, `storage`, `diet`, `taste`, `base`, `low`, `notes`, `active`.
-  - `Inventory`: `itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`.
+  - `Inventory`: `itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`.
+  - `ItemPrices`: `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`.
   - `Recipes`: `id`, `name`, `description`, `servings`, `time`, `difficulty`, `meal`, `occasion`, `instructions`, `img`, `notes`, `active`.
   - `RecipeItems`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule`, `notes`.
-- Constantes futuras de Apps Script: `ITEMS_SHEET_NAME`, `INVENTORY_SHEET_NAME`, `RECIPES_SHEET_NAME`, `RECIPE_ITEMS_SHEET_NAME`, `ITEMS_HEADERS`, `INVENTORY_HEADERS`, `RECIPES_HEADERS` y `RECIPE_ITEMS_HEADERS`.
+- Constantes futuras de Apps Script: `ITEMS_SHEET_NAME`, `INVENTORY_SHEET_NAME`, `ITEM_PRICES_SHEET_NAME`, `RECIPES_SHEET_NAME`, `RECIPE_ITEMS_SHEET_NAME`, `ITEMS_HEADERS`, `INVENTORY_HEADERS`, `ITEM_PRICES_HEADERS`, `RECIPES_HEADERS` y `RECIPE_ITEMS_HEADERS`.
 - Apps Script debe leer por headers normalizados y `ensureSchema()` debe agregar columnas faltantes sin borrar columnas manuales extra.
 - `ensureSchema()` crea solo tabs MVP faltantes, agrega headers MVP faltantes al final y nunca borra, renombra ni reordena datos/columnas existentes.
 - Apps Script seguirá flujo manual tipo Armaduki para el MVP: `Code.gs` versionado, copia manual en Apps Script, nueva versión de deploy y pruebas por URL.
@@ -1928,8 +1955,8 @@ Estado después de esa actualización: la cola anterior quedó volcada.
 
 Nuevas decisiones pendientes:
 
-- [x] Decisión: el MVP crea solo las tabs `Items`, `Inventory`, `Recipes` y `RecipeItems`; `ShoppingList`, `History`, `Rules` y `Settings` quedan documentadas como tabs post-MVP en `docs/POST_MVP.md`.
-- [x] Decisión: headers exactos de las tabs MVP quedan definidos para `Items`, `Inventory`, `Recipes` y `RecipeItems`; Apps Script debe leer por headers normalizados y `ensureSchema()` debe preservar columnas manuales extra.
+- [x] Decisión: el MVP crea las tabs `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`; `ShoppingList`, `History`, `Rules` y `Settings` quedan documentadas como tabs post-MVP en `docs/POST_MVP.md`.
+- [x] Decisión: headers exactos de las tabs MVP quedan definidos para `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`; Apps Script debe leer por headers normalizados y `ensureSchema()` debe preservar columnas manuales extra.
 - [x] Decisión: Ángela puede editar Sheets manualmente, pero no debe renombrar tabs MVP, borrar/renombrar headers ni cambiar ids ya usados salvo corrección consciente; `Inventory` será la tab principal de edición diaria y `RecipeItems` queda como tab técnica.
 - [x] Decisión: no habrá seed file ni filas definitivas por ahora; Ángela cargará el seed real manualmente cuando la Sheet/app base esté armada, usando la lista de recetas candidatas solo como guía de prueba.
 - [x] Decisión: `Inventory.quantity`, `RecipeItems.quantity` y ajustes de `cookRecipe` aceptan decimales `>= 0`; antes de confirmar una cocinada, Ángela puede ajustar consumos puntuales sin modificar la receta original.
@@ -1939,7 +1966,7 @@ Nuevas decisiones pendientes:
 - [x] Decisión: filas totalmente vacías se ignoran; filas parcialmente cargadas o mal formadas se reportan como errores de datos con tab, fila, campo, código y mensaje, usando el resto de filas válidas cuando sea posible.
 - [x] Decisión: para Apps Script se toma Armaduki como referencia operativa, pero Volko's Food usará estructura más explícita de schema, parsing, validación, disponibilidad, writes, router y respuestas JSON `{ ok, data, errors, meta }`; `clasp` queda post-MVP/opcional.
 - [x] Decisión: cuando empiece implementación, `apps-script/Code.gs` será la fuente versionada y Ángela copiará su contenido manualmente a Apps Script remoto; el `SPREADSHEET_ID` real no va en el repo, se reemplaza manualmente en remoto como en Armaduki; `PropertiesService` queda post-MVP/opcional.
-- [x] Decisión: las constantes futuras de Apps Script para tabs y headers quedan definidas con nombres exactos `ITEMS_SHEET_NAME`, `INVENTORY_SHEET_NAME`, `RECIPES_SHEET_NAME`, `RECIPE_ITEMS_SHEET_NAME`, `ITEMS_HEADERS`, `INVENTORY_HEADERS`, `RECIPES_HEADERS` y `RECIPE_ITEMS_HEADERS`.
+- [x] Decisión: las constantes futuras de Apps Script para tabs y headers quedan definidas con nombres exactos `ITEMS_SHEET_NAME`, `INVENTORY_SHEET_NAME`, `ITEM_PRICES_SHEET_NAME`, `RECIPES_SHEET_NAME`, `RECIPE_ITEMS_SHEET_NAME`, `ITEMS_HEADERS`, `INVENTORY_HEADERS`, `ITEM_PRICES_HEADERS`, `RECIPES_HEADERS` y `RECIPE_ITEMS_HEADERS`.
 - [x] Decisión: `ensureSchema()` crea solo tabs MVP faltantes y agrega headers MVP faltantes al final; no borra, renombra ni reordena columnas/datos, preserva columnas manuales extra y reporta headers duplicados/ambiguos como error de schema.
 - [x] Decisión: la lectura de Sheets se hace por `headerMap` con headers normalizados (`trim`, minúsculas y sin espacios), no por índices fijos; headers duplicados tras normalizar son error de schema y no hay aliases/traducciones como `producto` -> `itemId`.
 - [x] Decisión: Apps Script arranca en un solo `Code.gs` organizado por bloques y funciones simples; no se crean clases/repositorios formales en el MVP, y solo se reorganiza si hay funciones de 80-100 líneas, duplicación o lógica de disponibilidad/cooking difícil de seguir.
@@ -1979,6 +2006,7 @@ Estado después de esta actualización: las decisiones de frontend del Paso 8 qu
 Estado después de esta actualización: la cola de implementación y validación de Apps Script/frontend quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
 
 - [x] Implementación: `src/store/useStore.ts`, `src/screens/DebugScreen.tsx` y `src/screens/CookableRecipesScreen.tsx` ya leen `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes` desde Apps Script con acciones separadas de `foodApi`; el store usa loading flags por sección, `DebugScreen` muestra tablas técnicas y `CookableRecipesScreen` muestra la primera pantalla oficial de "qué puedo cocinar".
+  - Después se agregó lectura separada de `ItemPrices` en `foodApi`, store y `DebugScreen`.
 - [x] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
 - [x] Decisión/implementación: `Items.market` pasa a ser lista comma-separated igual que `diet` y `taste`; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()`, `addItem` lo acepta como lista y `DebugScreen` lo muestra con `join(', ')`.
 - [x] Decisión: `Items.base=true` significa que el item no se descuenta al cocinar; puede generar low-stock para reposición manual. `RecipeItems.requirement` define si bloquea (`required`/`base`) o si puede faltar (`optional`).
@@ -1989,7 +2017,10 @@ Estado después de esta actualización: la cola actual quedó volcada a `docs/PR
 
 - [ ] Implementación: se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal `Faltantes`, basada en `Items + Inventory`, sin tocar Apps Script. Muestra low stock por inventario (`Inventory.quantity <= Items.low`) agrupado por `Items.market`; la lista de compras final por recetas/alternativas queda fuera de este paso.
 - [ ] Implementación: se agregó edición manual de inventario desde `ShoppingListScreen` y `InventoryScreen` usando `useStore.updateInventoryItem()` y `src/components/InventoryQuantityEditor.tsx`; `InventoryScreen` lista todos los items activos para actualizar stock aunque no estén en faltantes.
-- [ ] Implementación: se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`; usa `foodApi.addItem()` y `useStore.addItem()` para alta de catálogo, permite stock inicial opcional con `updateInventoryItem()`, reutiliza `Items.unit`/`Items.storage` para no duplicar carga y resetea el formulario para cargar otro item sin tocar `apps-script/Code.gs`.
+- [ ] Implementación: se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`; usa `foodApi.addItem()` y `useStore.addItem()` para alta de catálogo, permite stock inicial opcional con `updateInventoryItem()`, carga `quantity`, `dueDate` opcional y `notes`, reutiliza `Items.unit`/`Items.storage` para no duplicar carga y resetea el formulario para cargar otro item sin tocar `apps-script/Code.gs`.
+- [ ] Decisión/implementación: `Inventory` queda simplificado como stock puro (`itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`); `Items.unit` y `Items.storage` pasan a ser la única fuente de unidad y guardado en el MVP.
+- [ ] Decisión/implementación: se agregó `ItemPrices` como tab MVP para precios por market con headers `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`; frontend/store/debug ya tienen lectura `getItemPrices`, `DebugScreen` y `ShoppingListScreen` calculan precio unitario como dato derivado, normalizando `g`/`kg` a `kg` y `ml`/`l` a `l`, pero todavía no hay UI final para editar precios.
+- [ ] Nota de migración: después de copiar `apps-script/Code.gs` remoto y correr `migrateSchema`, `ensureSchema()` preservará columnas viejas `unit`/`storage` de `Inventory` como extras; si la prueba sale bien, se pueden borrar manualmente de la Sheet.
 
 ## Riesgos
 
@@ -2008,16 +2039,19 @@ Estado después de esta actualización: la cola actual quedó volcada a `docs/PR
 Sheets/schema:
 
 - [x] `Items` tiene exactamente los headers MVP definidos.
-- [x] `Inventory` tiene exactamente los headers MVP definidos.
+- [ ] `Inventory` tiene exactamente los headers MVP definidos sin `unit` ni `storage`.
+- [ ] `ItemPrices` tiene exactamente los headers MVP definidos.
 - [x] `Recipes` tiene exactamente los headers MVP definidos.
 - [ ] `RecipeItems` tiene exactamente los headers MVP definidos, incluyendo `groupId` y `groupRule`.
-- [ ] Las constantes de tabs apuntan a `Items`, `Inventory`, `Recipes` y `RecipeItems`.
+- [ ] Las constantes de tabs apuntan a `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
 - [ ] Las constantes de headers coinciden con los headers MVP definidos.
 - [x] `ensureSchema()` crea tabs MVP faltantes.
 - [x] `ensureSchema()` no crea tabs post-MVP.
 - [x] `ensureSchema()` agrega headers faltantes sin borrar columnas manuales extra.
 - [x] `ensureSchema()` agrega headers faltantes al final.
 - [ ] `migrateSchema` agrega `groupId` y `groupRule` a `RecipeItems` en la planilla real.
+- [ ] `migrateSchema` crea `ItemPrices` en la planilla real.
+- [ ] `migrateSchema` deja de exigir `unit` y `storage` en `Inventory` sin borrar columnas extra si todavía existen.
 - [ ] `ensureSchema()` no borra, renombra ni reordena columnas existentes.
 - [ ] `ensureSchema()` reporta headers duplicados o ambiguos como error de schema.
 - [ ] `ensureSchema()` devuelve shape consistente con `ok`, `createdTabs`, `addedHeaders` y `errors`.
@@ -2164,7 +2198,7 @@ Apps Script/API:
 - [x] `VITE_APPS_SCRIPT_URL` se completa recién cuando exista web app `/exec`.
 - [x] Deploy manual usa nueva versión del web app.
 - [x] `?action=migrateSchema` responde JSON con `{ ok, data, errors, meta }` o shape de schema acordado.
-- [ ] `?action=getItems`, `getInventory`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes` responden JSON.
+- [ ] `?action=getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes` responden JSON.
 - [ ] `updateInventoryItem` se prueba por `POST` antes de probar `cookRecipe`.
 - [ ] Si cambia la URL `/exec`, se actualiza `VITE_APPS_SCRIPT_URL` en `.env`.
 - [ ] No se usa `clasp` ni deploy automático en el MVP.

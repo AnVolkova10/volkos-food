@@ -24,8 +24,6 @@ export function InventoryQuantityEditor({
 
   const parsedQuantity = parseQuantity(quantityValue);
   const hasInvalidQuantity = parsedQuantity === null;
-  const unit = inventoryItem?.unit || item.unit;
-  const storage = inventoryItem?.storage || item.storage;
 
   const saveQuantity = async () => {
     if (parsedQuantity === null) {
@@ -35,8 +33,6 @@ export function InventoryQuantityEditor({
     await onSave({
       itemId: item.id,
       quantity: parsedQuantity,
-      unit,
-      storage,
       dueDate: inventoryItem?.dueDate ?? '',
       notes: inventoryItem?.notes ?? '',
       active: true,
@@ -66,7 +62,7 @@ export function InventoryQuantityEditor({
         >
           {isSaving ? 'Guardando' : 'Guardar'}
         </button>
-        <span className="text-sm text-slate-500">{unit || item.unit}</span>
+        <span className="text-sm text-slate-500">{item.unit}</span>
       </div>
 
       {hasInvalidQuantity ? (

@@ -3,6 +3,7 @@ const DEBUG_MODE = false;
 
 const ITEMS_SHEET_NAME = 'Items';
 const INVENTORY_SHEET_NAME = 'Inventory';
+const ITEM_PRICES_SHEET_NAME = 'ItemPrices';
 const RECIPES_SHEET_NAME = 'Recipes';
 const RECIPE_ITEMS_SHEET_NAME = 'RecipeItems';
 
@@ -26,11 +27,21 @@ const ITEMS_HEADERS = [
 const INVENTORY_HEADERS = [
   'itemId',
   'quantity',
-  'unit',
-  'storage',
   'dueDate',
   'notes',
   'updatedAt',
+  'active',
+];
+
+const ITEM_PRICES_HEADERS = [
+  'itemId',
+  'market',
+  'price',
+  'currency',
+  'quantity',
+  'unit',
+  'updatedAt',
+  'notes',
   'active',
 ];
 
@@ -63,6 +74,7 @@ const RECIPE_ITEMS_HEADERS = [
 const SHEET_SCHEMAS = [
   { name: ITEMS_SHEET_NAME, headers: ITEMS_HEADERS },
   { name: INVENTORY_SHEET_NAME, headers: INVENTORY_HEADERS },
+  { name: ITEM_PRICES_SHEET_NAME, headers: ITEM_PRICES_HEADERS },
   { name: RECIPES_SHEET_NAME, headers: RECIPES_HEADERS },
   { name: RECIPE_ITEMS_SHEET_NAME, headers: RECIPE_ITEMS_HEADERS },
 ];
@@ -122,6 +134,7 @@ function handleAction(method, action, payload) {
     'migrateSchema',
     'getItems',
     'getInventory',
+    'getItemPrices',
     'getRecipes',
     'getRecipeItems',
     'getAvailableRecipes',
@@ -183,6 +196,17 @@ function handleAction(method, action, payload) {
 
   if (action === 'addRecipeItem') {
     return addRecipeItem(spreadsheet, payload, action);
+  }
+
+  if (action === 'getItemPrices') {
+    const itemsResult = readItems(spreadsheet);
+    const itemPricesResult = readItemPrices(spreadsheet);
+    const errors = []
+      .concat(itemsResult.errors)
+      .concat(itemPricesResult.errors)
+      .concat(validateItemPrices(itemPricesResult.rows, itemsResult.rows));
+
+    return jsonResponse(true, { itemPrices: itemPricesResult.rows }, errors, { action });
   }
 
   const model = readModel(spreadsheet);
@@ -551,8 +575,6 @@ function readInventory(spreadsheet) {
     const inventoryItem = {
       itemId: parseString(rawRow.itemId),
       quantity: parseNumber(rawRow.quantity, null, INVENTORY_SHEET_NAME, rowNumber, 'quantity', rowErrors),
-      unit: parseString(rawRow.unit),
-      storage: parseString(rawRow.storage),
       dueDate: parseDateString(rawRow.dueDate),
       notes: parseString(rawRow.notes),
       updatedAt: parseDateString(rawRow.updatedAt),
@@ -586,6 +608,66 @@ function readInventory(spreadsheet) {
     }
 
     return { row: inventoryItem, errors: rowErrors };
+  });
+}
+
+function readItemPrices(spreadsheet) {
+  const context = getSheetContext(spreadsheet, ITEM_PRICES_SHEET_NAME, ITEM_PRICES_HEADERS);
+  if (context.errors.length > 0 || !context.sheet) return { rows: [], errors: context.errors };
+
+  return readRows(context, ITEM_PRICES_HEADERS, function (rawRow, rowNumber) {
+    const rowErrors = [];
+    const itemPrice = {
+      itemId: parseString(rawRow.itemId),
+      market: parseString(rawRow.market),
+      price: parseNumber(rawRow.price, null, ITEM_PRICES_SHEET_NAME, rowNumber, 'price', rowErrors),
+      currency: parseString(rawRow.currency) || 'ARS',
+      quantity: parseNumber(rawRow.quantity, 1, ITEM_PRICES_SHEET_NAME, rowNumber, 'quantity', rowErrors),
+      unit: parseString(rawRow.unit),
+      updatedAt: parseDateString(rawRow.updatedAt),
+      notes: parseString(rawRow.notes),
+      active: parseBoolean(rawRow.active, true, ITEM_PRICES_SHEET_NAME, rowNumber, 'active', rowErrors),
+    };
+
+    requireFields(itemPrice, ['itemId', 'market'], ITEM_PRICES_SHEET_NAME, rowNumber, rowErrors);
+
+    if (itemPrice.active && itemPrice.price === null) {
+      rowErrors.push(createIssue({
+        tab: ITEM_PRICES_SHEET_NAME,
+        row: rowNumber,
+        id: itemPrice.itemId + ':' + itemPrice.market,
+        field: 'price',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'price debe ser un número mayor o igual a 0.',
+      }));
+    }
+
+    if (typeof itemPrice.price === 'number' && itemPrice.price < 0) {
+      rowErrors.push(createIssue({
+        tab: ITEM_PRICES_SHEET_NAME,
+        row: rowNumber,
+        id: itemPrice.itemId + ':' + itemPrice.market,
+        field: 'price',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'price no puede ser negativo.',
+      }));
+    }
+
+    if (typeof itemPrice.quantity === 'number' && itemPrice.quantity <= 0) {
+      rowErrors.push(createIssue({
+        tab: ITEM_PRICES_SHEET_NAME,
+        row: rowNumber,
+        id: itemPrice.itemId + ':' + itemPrice.market,
+        field: 'quantity',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'quantity debe ser mayor a 0.',
+      }));
+    }
+
+    return { row: itemPrice, errors: rowErrors };
   });
 }
 
@@ -739,6 +821,61 @@ function readRows(context, headers, mapper) {
   });
 
   return { rows: rows, errors: errors };
+}
+
+function validateItemPrices(itemPrices, items) {
+  let errors = [];
+  const itemIds = {};
+  const activeItemPriceKeys = {};
+
+  items.forEach(function (item) {
+    itemIds[item.id] = item;
+  });
+
+  itemPrices.forEach(function (itemPrice) {
+    const item = itemIds[itemPrice.itemId];
+    const key = itemPrice.itemId + '::' + itemPrice.market;
+
+    if (!item) {
+      errors.push(createIssue({
+        tab: ITEM_PRICES_SHEET_NAME,
+        id: itemPrice.itemId,
+        field: 'itemId',
+        severity: 'error',
+        code: 'broken_reference',
+        message: 'ItemPrices.itemId no existe en Items: ' + itemPrice.itemId + '.',
+      }));
+      return;
+    }
+
+    if (itemPrice.active && activeItemPriceKeys[key]) {
+      errors.push(createIssue({
+        tab: ITEM_PRICES_SHEET_NAME,
+        id: key,
+        field: 'market',
+        severity: 'error',
+        code: 'duplicate_id',
+        message: 'Hay más de un precio activo para ' + itemPrice.itemId + ' en ' + itemPrice.market + '.',
+      }));
+    }
+
+    if (itemPrice.active) {
+      activeItemPriceKeys[key] = itemPrice;
+    }
+
+    if (!item.active) {
+      errors.push(createIssue({
+        tab: ITEM_PRICES_SHEET_NAME,
+        id: key,
+        field: 'itemId',
+        severity: 'warning',
+        code: 'inactive_reference',
+        message: 'ItemPrices referencia un item inactivo: ' + itemPrice.itemId + '.',
+      }));
+    }
+  });
+
+  return errors;
 }
 
 function validateModel(model) {
@@ -1068,8 +1205,7 @@ function evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId)
   const inventoryItem = inventoryByItemId[item.id];
   const requiredQuantity = recipeItem.quantity === null ? defaultQuantityForItem(item) : recipeItem.quantity;
   const availableQuantity = inventoryItem ? inventoryItem.quantity : 0;
-  const unit = recipeItem.unit || inventoryItem && inventoryItem.unit || item.unit;
-  const inventoryUnit = inventoryItem && inventoryItem.unit ? inventoryItem.unit : item.unit;
+  const unit = recipeItem.unit || item.unit;
   const recipeUnit = recipeItem.unit || item.unit;
   const availabilityItem = {
     itemId: item.id,
@@ -1082,7 +1218,7 @@ function evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId)
     base: item.base,
   };
 
-  if ((item.kind === 'ingredient' || item.kind === 'prep') && recipeUnit !== inventoryUnit && inventoryItem) {
+  if ((item.kind === 'ingredient' || item.kind === 'prep') && recipeUnit !== item.unit && inventoryItem) {
     return {
       availabilityItem: availabilityItem,
       dataError: createIssue({
@@ -1091,7 +1227,7 @@ function evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId)
         field: 'unit',
         severity: 'error',
         code: 'unit_mismatch',
-        message: 'La unidad de receta no coincide con la unidad de inventario para ' + item.name + '.',
+        message: 'La unidad de receta no coincide con la unidad del item para ' + item.name + '.',
       }),
     };
   }
@@ -1205,7 +1341,7 @@ function buildShoppingListCandidates(model, availableRecipes) {
         name: item.name,
         reason: inventoryItem.quantity === 0 ? 'missing' : 'low_stock',
         quantity: inventoryItem.quantity,
-        unit: inventoryItem.unit || item.unit,
+        unit: item.unit,
       };
     }
   });
@@ -1277,7 +1413,6 @@ function updateInventoryItem(spreadsheet, payload, action) {
     return jsonResponse(false, { inventoryItem: null }, errors, { action });
   }
 
-  const item = itemById[itemId];
   const sheet = spreadsheet.getSheetByName(INVENTORY_SHEET_NAME);
   const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
   const activeRows = findInventoryRows(sheet, context.headerMap, itemId, true);
@@ -1295,8 +1430,6 @@ function updateInventoryItem(spreadsheet, payload, action) {
   const inventoryItem = {
     itemId: itemId,
     quantity: quantity,
-    unit: parseString(payload.unit) || item.unit,
-    storage: parseString(payload.storage) || item.storage,
     dueDate: parseString(payload.dueDate),
     notes: parseString(payload.notes),
     updatedAt: new Date().toISOString(),
@@ -1375,7 +1508,7 @@ function cookRecipe(spreadsheet, payload, action) {
 
     if (recipeItem.requirement === 'optional' && !override) {
       const inventoryItem = activeInventoryById[item.id];
-      const inventoryUnit = inventoryItem && inventoryItem.unit ? inventoryItem.unit : item.unit;
+      const inventoryUnit = item.unit;
 
       if (!inventoryItem || inventoryUnit !== unit || inventoryItem.quantity < quantity) {
         return;
@@ -1404,7 +1537,7 @@ function cookRecipe(spreadsheet, payload, action) {
 
   consumptions.forEach(function (consumption) {
     const inventoryItem = activeInventoryById[consumption.item.id];
-    const inventoryUnit = inventoryItem && inventoryItem.unit ? inventoryItem.unit : consumption.item.unit;
+    const inventoryUnit = consumption.item.unit;
 
     if (!inventoryItem) {
       errors.push(createIssue({
@@ -1475,7 +1608,7 @@ function cookRecipe(spreadsheet, payload, action) {
         kind: item.kind,
         requiredQuantity: null,
         availableQuantity: inventoryItem.quantity,
-        unit: inventoryItem.unit || item.unit,
+        unit: item.unit,
         requirement: 'required',
         base: item.base,
       };

@@ -1,11 +1,18 @@
 import { useEffect } from 'react';
 import { InventoryQuantityEditor } from '@/components/InventoryQuantityEditor';
 import { useStore } from '@/store/useStore';
-import type { InventoryItem, Item, UpdateInventoryItemPayload } from '@/types';
+import type {
+  InventoryItem,
+  Item,
+  ItemPrice,
+  UpdateInventoryItemPayload,
+} from '@/types';
+import { formatPricePresentation, formatUnitPrice } from '@/utils/prices';
 
 type LowStockShoppingItem = {
   item: Item;
   inventoryItem: InventoryItem;
+  itemPrice: ItemPrice | null;
   market: string;
   unit: string;
   storage: string;
@@ -14,15 +21,19 @@ type LowStockShoppingItem = {
 export function ShoppingListScreen() {
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
+  const itemPrices = useStore((state) => state.itemPrices);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
   const isLoadingInventory = useStore((state) => state.isLoadingInventory);
+  const isLoadingItemPrices = useStore((state) => state.isLoadingItemPrices);
   const isSaving = useStore((state) => state.isSaving);
   const hasLoadedItems = useStore((state) => state.hasLoadedItems);
   const hasLoadedInventory = useStore((state) => state.hasLoadedInventory);
+  const hasLoadedItemPrices = useStore((state) => state.hasLoadedItemPrices);
   const error = useStore((state) => state.error);
   const dataIssues = useStore((state) => state.dataIssues);
   const loadItems = useStore((state) => state.loadItems);
   const loadInventory = useStore((state) => state.loadInventory);
+  const loadItemPrices = useStore((state) => state.loadItemPrices);
   const updateInventoryItem = useStore((state) => state.updateInventoryItem);
 
   useEffect(() => {
@@ -33,11 +44,27 @@ export function ShoppingListScreen() {
     if (!hasLoadedInventory) {
       void loadInventory();
     }
-  }, [hasLoadedItems, hasLoadedInventory, loadItems, loadInventory]);
+
+    if (!hasLoadedItemPrices) {
+      void loadItemPrices();
+    }
+  }, [
+    hasLoadedItems,
+    hasLoadedInventory,
+    hasLoadedItemPrices,
+    loadItems,
+    loadInventory,
+    loadItemPrices,
+  ]);
 
   const isLoading = isLoadingItems || isLoadingInventory;
+  const isLoadingPrices = isLoadingItemPrices && !hasLoadedItemPrices;
   const hasLoaded = hasLoadedItems && hasLoadedInventory;
-  const shoppingItems = buildLowStockShoppingItems(items, inventory);
+  const shoppingItems = buildLowStockShoppingItems(
+    items,
+    inventory,
+    itemPrices,
+  );
   const itemsByMarket = groupShoppingItemsByMarket(shoppingItems);
   const uniqueItemCount = new Set(shoppingItems.map((entry) => entry.item.id))
     .size;
@@ -45,6 +72,7 @@ export function ShoppingListScreen() {
   const refreshData = () => {
     void loadItems();
     void loadInventory();
+    void loadItemPrices();
   };
 
   return (
@@ -92,6 +120,12 @@ export function ShoppingListScreen() {
             <p className="m-0 font-semibold">
               Hay issues de datos para revisar.
             </p>
+          </div>
+        ) : null}
+
+        {isLoadingPrices ? (
+          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+            Cargando precios...
           </div>
         ) : null}
 
@@ -208,6 +242,23 @@ function ShoppingItemCard({
             </p>
           ) : null}
 
+          <div className="grid gap-1 rounded-md bg-slate-50 p-3 text-sm text-slate-700 sm:grid-cols-2">
+            {entry.itemPrice ? (
+              <>
+                <p className="m-0">
+                  Precio: {formatPricePresentation(entry.itemPrice)}
+                </p>
+                <p className="m-0 font-semibold text-slate-900">
+                  Unitario: {formatUnitPrice(entry.itemPrice)}
+                </p>
+              </>
+            ) : (
+              <p className="m-0 text-slate-500">
+                Sin precio cargado para este market.
+              </p>
+            )}
+          </div>
+
           <InventoryQuantityEditor
             inventoryItem={entry.inventoryItem}
             isSaving={isSaving}
@@ -223,10 +274,12 @@ function ShoppingItemCard({
 function buildLowStockShoppingItems(
   items: Item[],
   inventory: InventoryItem[],
+  itemPrices: ItemPrice[],
 ) {
   const itemById = new Map(
     items.filter((item) => item.active).map((item) => [item.id, item]),
   );
+  const itemPriceByItemAndMarket = buildItemPriceByItemAndMarket(itemPrices);
   const shoppingItems: LowStockShoppingItem[] = [];
 
   inventory
@@ -242,9 +295,12 @@ function buildLowStockShoppingItems(
         shoppingItems.push({
           item,
           inventoryItem,
+          itemPrice:
+            itemPriceByItemAndMarket.get(createItemPriceKey(item.id, market)) ??
+            null,
           market,
-          unit: inventoryItem.unit || item.unit,
-          storage: inventoryItem.storage || item.storage,
+          unit: item.unit,
+          storage: item.storage,
         });
       });
     });
@@ -252,6 +308,25 @@ function buildLowStockShoppingItems(
   return shoppingItems.sort((leftEntry, rightEntry) =>
     leftEntry.item.name.localeCompare(rightEntry.item.name, 'es'),
   );
+}
+
+function buildItemPriceByItemAndMarket(itemPrices: ItemPrice[]) {
+  const activeItemPrices = new Map<string, ItemPrice>();
+
+  itemPrices
+    .filter((itemPrice) => itemPrice.active)
+    .forEach((itemPrice) => {
+      activeItemPrices.set(
+        createItemPriceKey(itemPrice.itemId, itemPrice.market),
+        itemPrice,
+      );
+    });
+
+  return activeItemPrices;
+}
+
+function createItemPriceKey(itemId: string, market: string) {
+  return `${itemId.trim().toLowerCase()}::${market.trim().toLowerCase()}`;
 }
 
 function groupShoppingItemsByMarket(entries: LowStockShoppingItem[]) {

@@ -5,11 +5,13 @@ import type { DataIssue, InventoryItem, Item, Store } from '@/types';
 export const useStore = create<Store>((set, get) => ({
   items: [],
   inventory: [],
+  itemPrices: [],
   recipes: [],
   recipeItems: [],
   availableRecipes: [],
   isLoadingItems: false,
   isLoadingInventory: false,
+  isLoadingItemPrices: false,
   isLoadingRecipes: false,
   isLoadingRecipeItems: false,
   isLoadingAvailableRecipes: false,
@@ -19,6 +21,7 @@ export const useStore = create<Store>((set, get) => ({
   lastUpdatedAt: null,
   hasLoadedItems: false,
   hasLoadedInventory: false,
+  hasLoadedItemPrices: false,
   hasLoadedRecipes: false,
   hasLoadedRecipeItems: false,
   hasLoadedAvailableRecipes: false,
@@ -97,6 +100,45 @@ export const useStore = create<Store>((set, get) => ({
         dataIssues: [unexpectedError],
         lastUpdatedAt: new Date().toISOString(),
         hasLoadedInventory: true,
+      });
+    }
+  },
+
+  loadItemPrices: async () => {
+    if (get().isLoadingItemPrices) {
+      return;
+    }
+
+    set({
+      isLoadingItemPrices: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.getItemPrices();
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+
+      set((state) => ({
+        itemPrices: response.ok ? response.data.itemPrices : state.itemPrices,
+        isLoadingItemPrices: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedItemPrices: true,
+      }));
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo cargar ItemPrices por un error inesperado del frontend.',
+      };
+
+      set({
+        isLoadingItemPrices: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+        hasLoadedItemPrices: true,
       });
     }
   },
