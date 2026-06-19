@@ -1,22 +1,35 @@
 import { useEffect } from 'react';
 import { useStore } from '@/store/useStore';
+import type { AvailabilityAlternativeGroup, AvailabilityItem } from '@/types';
 
 export function DebugScreen() {
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
   const recipes = useStore((state) => state.recipes);
+  const recipeItems = useStore((state) => state.recipeItems);
+  const availableRecipes = useStore((state) => state.availableRecipes);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
   const isLoadingInventory = useStore((state) => state.isLoadingInventory);
   const isLoadingRecipes = useStore((state) => state.isLoadingRecipes);
+  const isLoadingRecipeItems = useStore((state) => state.isLoadingRecipeItems);
+  const isLoadingAvailableRecipes = useStore(
+    (state) => state.isLoadingAvailableRecipes,
+  );
   const error = useStore((state) => state.error);
   const dataIssues = useStore((state) => state.dataIssues);
   const lastUpdatedAt = useStore((state) => state.lastUpdatedAt);
   const hasLoadedItems = useStore((state) => state.hasLoadedItems);
   const hasLoadedInventory = useStore((state) => state.hasLoadedInventory);
   const hasLoadedRecipes = useStore((state) => state.hasLoadedRecipes);
+  const hasLoadedRecipeItems = useStore((state) => state.hasLoadedRecipeItems);
+  const hasLoadedAvailableRecipes = useStore(
+    (state) => state.hasLoadedAvailableRecipes,
+  );
   const loadItems = useStore((state) => state.loadItems);
   const loadInventory = useStore((state) => state.loadInventory);
   const loadRecipes = useStore((state) => state.loadRecipes);
+  const loadRecipeItems = useStore((state) => state.loadRecipeItems);
+  const loadAvailableRecipes = useStore((state) => state.loadAvailableRecipes);
 
   useEffect(() => {
     if (!hasLoadedItems) {
@@ -35,6 +48,18 @@ export function DebugScreen() {
       void loadRecipes();
     }
   }, [hasLoadedRecipes, loadRecipes]);
+
+  useEffect(() => {
+    if (!hasLoadedRecipeItems) {
+      void loadRecipeItems();
+    }
+  }, [hasLoadedRecipeItems, loadRecipeItems]);
+
+  useEffect(() => {
+    if (!hasLoadedAvailableRecipes) {
+      void loadAvailableRecipes();
+    }
+  }, [hasLoadedAvailableRecipes, loadAvailableRecipes]);
 
   return (
     <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-950 sm:px-6">
@@ -241,7 +266,13 @@ export function DebugScreen() {
             <div>
               <h2 className="m-0 text-xl font-semibold">Recipes</h2>
               <p className="m-0 text-sm text-slate-500">
-                {formatStatus(isLoadingRecipes, recipes.length, hasLoadedRecipes)}
+                {formatStatus(
+                  isLoadingRecipes,
+                  recipes.length,
+                  hasLoadedRecipes,
+                  'receta',
+                  'recetas',
+                )}
               </p>
             </div>
             <button
@@ -321,6 +352,208 @@ export function DebugScreen() {
             </div>
           ) : null}
         </section>
+
+        <section className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="m-0 text-xl font-semibold">RecipeItems</h2>
+              <p className="m-0 text-sm text-slate-500">
+                {formatStatus(
+                  isLoadingRecipeItems,
+                  recipeItems.length,
+                  hasLoadedRecipeItems,
+                  'fila',
+                  'filas',
+                )}
+              </p>
+            </div>
+            <button
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              onClick={() => void loadRecipeItems()}
+              disabled={isLoadingRecipeItems}
+            >
+              {isLoadingRecipeItems ? 'Cargando' : 'Recargar'}
+            </button>
+          </div>
+
+          {isLoadingRecipeItems && !hasLoadedRecipeItems ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Leyendo RecipeItems...
+            </div>
+          ) : null}
+
+          {!isLoadingRecipeItems && hasLoadedRecipeItems && !error && recipeItems.length === 0 ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              No hay recipe items cargados.
+            </div>
+          ) : null}
+
+          {recipeItems.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[920px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="py-2 pr-3 font-semibold">Recipe ID</th>
+                    <th className="py-2 pr-3 font-semibold">Item ID</th>
+                    <th className="py-2 pr-3 font-semibold">Quantity</th>
+                    <th className="py-2 pr-3 font-semibold">Unit</th>
+                    <th className="py-2 pr-3 font-semibold">Requirement</th>
+                    <th className="py-2 pr-3 font-semibold">Group</th>
+                    <th className="py-2 pr-3 font-semibold">Rule</th>
+                    <th className="py-2 pr-3 font-semibold">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {recipeItems.map((recipeItem, index) => (
+                    <tr
+                      key={`${recipeItem.recipeId}-${recipeItem.itemId}-${recipeItem.groupId}-${index}`}
+                      className="border-b border-slate-100"
+                    >
+                      <td className="py-3 pr-3 font-semibold text-slate-900">
+                        {recipeItem.recipeId}
+                      </td>
+                      <td className="py-3 pr-3 font-semibold text-slate-900">
+                        {recipeItem.itemId}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipeItem.quantity ?? '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipeItem.unit || '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipeItem.requirement}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipeItem.groupId || '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipeItem.groupRule || '-'}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {recipeItem.notes || '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
+
+        <section className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="m-0 text-xl font-semibold">AvailableRecipes</h2>
+              <p className="m-0 text-sm text-slate-500">
+                {formatStatus(
+                  isLoadingAvailableRecipes,
+                  availableRecipes.length,
+                  hasLoadedAvailableRecipes,
+                  'receta evaluada',
+                  'recetas evaluadas',
+                )}
+              </p>
+            </div>
+            <button
+              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              type="button"
+              onClick={() => void loadAvailableRecipes()}
+              disabled={isLoadingAvailableRecipes}
+            >
+              {isLoadingAvailableRecipes ? 'Calculando' : 'Recalcular'}
+            </button>
+          </div>
+
+          {isLoadingAvailableRecipes && !hasLoadedAvailableRecipes ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              Calculando disponibilidad...
+            </div>
+          ) : null}
+
+          {!isLoadingAvailableRecipes
+          && hasLoadedAvailableRecipes
+          && !error
+          && availableRecipes.length === 0 ? (
+            <div className="rounded-md border border-slate-200 bg-slate-50 p-4 text-sm text-slate-600">
+              No hay recetas evaluadas.
+            </div>
+          ) : null}
+
+          {availableRecipes.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[1120px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200 text-xs uppercase text-slate-500">
+                    <th className="py-2 pr-3 font-semibold">Recipe</th>
+                    <th className="py-2 pr-3 font-semibold">State</th>
+                    <th className="py-2 pr-3 font-semibold">Required</th>
+                    <th className="py-2 pr-3 font-semibold">Base</th>
+                    <th className="py-2 pr-3 font-semibold">Tools</th>
+                    <th className="py-2 pr-3 font-semibold">Alternatives</th>
+                    <th className="py-2 pr-3 font-semibold">Optional</th>
+                    <th className="py-2 pr-3 font-semibold">Warnings</th>
+                    <th className="py-2 pr-3 font-semibold">Errors</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {availableRecipes.map((availableRecipe) => (
+                    <tr
+                      key={availableRecipe.recipe.id}
+                      className="border-b border-slate-100"
+                    >
+                      <td className="py-3 pr-3">
+                        <p className="m-0 font-semibold text-slate-900">
+                          {availableRecipe.recipe.name}
+                        </p>
+                        <p className="m-0 text-xs text-slate-500">
+                          {availableRecipe.recipe.id}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-3 font-semibold text-slate-900">
+                        {availableRecipe.availabilityState}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatAvailabilityItems(
+                          availableRecipe.missingRequiredItems,
+                        )}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatAvailabilityItems(availableRecipe.missingBaseItems)}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatAvailabilityItems(availableRecipe.missingTools)}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatAlternativeGroups(
+                          availableRecipe.missingAlternativeGroups,
+                        )}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatAvailabilityItems(availableRecipe.missingOptionalItems)}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {formatAvailabilityItems(
+                          availableRecipe.supplyWarnings.concat(
+                            availableRecipe.lowStockWarnings,
+                          ),
+                        )}
+                      </td>
+                      <td className="py-3 pr-3 text-slate-700">
+                        {availableRecipe.dataErrors.length > 0
+                          ? availableRecipe.dataErrors
+                              .map((issue) => `${issue.code}: ${issue.message}`)
+                              .join(' | ')
+                          : '-'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+        </section>
       </section>
     </main>
   );
@@ -329,17 +562,19 @@ export function DebugScreen() {
 function formatStatus(
   isLoading: boolean,
   count: number,
-  hasLoadedItems: boolean,
+  hasLoaded: boolean,
+  singular = 'item',
+  plural = 'items',
 ) {
   if (isLoading) {
     return 'Leyendo desde Apps Script';
   }
 
-  if (!hasLoadedItems) {
+  if (!hasLoaded) {
     return 'Pendiente de lectura';
   }
 
-  return `${count} item${count === 1 ? '' : 's'}`;
+  return `${count} ${count === 1 ? singular : plural}`;
 }
 
 function formatDateTime(value: string) {
@@ -358,4 +593,31 @@ function formatList(values: string[] | string) {
   }
 
   return values || '-';
+}
+
+function formatAvailabilityItems(items: AvailabilityItem[]) {
+  if (items.length === 0) {
+    return '-';
+  }
+
+  return items
+    .map((item) => {
+      const requiredQuantity = item.requiredQuantity ?? '-';
+
+      return `${item.name} (${item.availableQuantity}/${requiredQuantity} ${item.unit})`;
+    })
+    .join(', ');
+}
+
+function formatAlternativeGroups(groups: AvailabilityAlternativeGroup[]) {
+  if (groups.length === 0) {
+    return '-';
+  }
+
+  return groups
+    .map(
+      (group) =>
+        `${group.groupId}: ${formatAvailabilityItems(group.missingOptions)}`,
+    )
+    .join(' | ');
 }

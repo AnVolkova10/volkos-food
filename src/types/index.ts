@@ -144,10 +144,13 @@ export type StoreState = {
   items: Item[];
   inventory: InventoryItem[];
   recipes: Recipe[];
-  isLoading: boolean;
+  recipeItems: RecipeItem[];
+  availableRecipes: AvailableRecipe[];
   isLoadingItems: boolean;
   isLoadingInventory: boolean;
   isLoadingRecipes: boolean;
+  isLoadingRecipeItems: boolean;
+  isLoadingAvailableRecipes: boolean;
   isSaving: boolean;
   error: DataIssue | null;
   dataIssues: DataIssue[];
@@ -155,12 +158,16 @@ export type StoreState = {
   hasLoadedItems: boolean;
   hasLoadedInventory: boolean;
   hasLoadedRecipes: boolean;
+  hasLoadedRecipeItems: boolean;
+  hasLoadedAvailableRecipes: boolean;
 };
 
 export type StoreActions = {
   loadItems: () => Promise<void>;
   loadInventory: () => Promise<void>;
   loadRecipes: () => Promise<void>;
+  loadRecipeItems: () => Promise<void>;
+  loadAvailableRecipes: () => Promise<void>;
   clearError: () => void;
 };
 

@@ -6,10 +6,13 @@ export const useStore = create<Store>((set, get) => ({
   items: [],
   inventory: [],
   recipes: [],
-  isLoading: false,
+  recipeItems: [],
+  availableRecipes: [],
   isLoadingItems: false,
   isLoadingInventory: false,
   isLoadingRecipes: false,
+  isLoadingRecipeItems: false,
+  isLoadingAvailableRecipes: false,
   isSaving: false,
   error: null,
   dataIssues: [],
@@ -17,6 +20,8 @@ export const useStore = create<Store>((set, get) => ({
   hasLoadedItems: false,
   hasLoadedInventory: false,
   hasLoadedRecipes: false,
+  hasLoadedRecipeItems: false,
+  hasLoadedAvailableRecipes: false,
 
   loadItems: async () => {
     if (get().isLoadingItems) {
@@ -24,7 +29,6 @@ export const useStore = create<Store>((set, get) => ({
     }
 
     set({
-      isLoading: true,
       isLoadingItems: true,
       error: null,
     });
@@ -35,7 +39,6 @@ export const useStore = create<Store>((set, get) => ({
 
       set((state) => ({
         items: response.ok ? response.data.items : state.items,
-        isLoading: state.isLoadingInventory || state.isLoadingRecipes,
         isLoadingItems: false,
         error: response.ok ? null : firstError,
         dataIssues: response.errors,
@@ -50,7 +53,6 @@ export const useStore = create<Store>((set, get) => ({
       };
 
       set({
-        isLoading: get().isLoadingInventory || get().isLoadingRecipes,
         isLoadingItems: false,
         error: unexpectedError,
         dataIssues: [unexpectedError],
@@ -66,7 +68,6 @@ export const useStore = create<Store>((set, get) => ({
     }
 
     set({
-      isLoading: true,
       isLoadingInventory: true,
       error: null,
     });
@@ -77,7 +78,6 @@ export const useStore = create<Store>((set, get) => ({
 
       set((state) => ({
         inventory: response.ok ? response.data.inventory : state.inventory,
-        isLoading: state.isLoadingItems || state.isLoadingRecipes,
         isLoadingInventory: false,
         error: response.ok ? null : firstError,
         dataIssues: response.errors,
@@ -92,7 +92,6 @@ export const useStore = create<Store>((set, get) => ({
       };
 
       set({
-        isLoading: get().isLoadingItems || get().isLoadingRecipes,
         isLoadingInventory: false,
         error: unexpectedError,
         dataIssues: [unexpectedError],
@@ -108,7 +107,6 @@ export const useStore = create<Store>((set, get) => ({
     }
 
     set({
-      isLoading: true,
       isLoadingRecipes: true,
       error: null,
     });
@@ -119,7 +117,6 @@ export const useStore = create<Store>((set, get) => ({
 
       set((state) => ({
         recipes: response.ok ? response.data.recipes : state.recipes,
-        isLoading: state.isLoadingItems || state.isLoadingInventory,
         isLoadingRecipes: false,
         error: response.ok ? null : firstError,
         dataIssues: response.errors,
@@ -134,12 +131,91 @@ export const useStore = create<Store>((set, get) => ({
       };
 
       set({
-        isLoading: get().isLoadingItems || get().isLoadingInventory,
         isLoadingRecipes: false,
         error: unexpectedError,
         dataIssues: [unexpectedError],
         lastUpdatedAt: new Date().toISOString(),
         hasLoadedRecipes: true,
+      });
+    }
+  },
+
+  loadRecipeItems: async () => {
+    if (get().isLoadingRecipeItems) {
+      return;
+    }
+
+    set({
+      isLoadingRecipeItems: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.getRecipeItems();
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+
+      set((state) => ({
+        recipeItems: response.ok ? response.data.recipeItems : state.recipeItems,
+        isLoadingRecipeItems: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedRecipeItems: true,
+      }));
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo cargar RecipeItems por un error inesperado del frontend.',
+      };
+
+      set({
+        isLoadingRecipeItems: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+        hasLoadedRecipeItems: true,
+      });
+    }
+  },
+
+  loadAvailableRecipes: async () => {
+    if (get().isLoadingAvailableRecipes) {
+      return;
+    }
+
+    set({
+      isLoadingAvailableRecipes: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.getAvailableRecipes();
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+
+      set((state) => ({
+        availableRecipes: response.ok
+          ? response.data.availableRecipes
+          : state.availableRecipes,
+        isLoadingAvailableRecipes: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedAvailableRecipes: true,
+      }));
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo calcular recetas disponibles por un error inesperado del frontend.',
+      };
+
+      set({
+        isLoadingAvailableRecipes: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+        hasLoadedAvailableRecipes: true,
       });
     }
   },

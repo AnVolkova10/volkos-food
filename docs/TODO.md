@@ -1417,7 +1417,11 @@ Responsabilidades del frontend:
       recipeItems: RecipeItem[];
       availableRecipes: AvailableRecipe[];
 
-      isLoading: boolean;
+      isLoadingItems: boolean;
+      isLoadingInventory: boolean;
+      isLoadingRecipes: boolean;
+      isLoadingRecipeItems: boolean;
+      isLoadingAvailableRecipes: boolean;
       isSaving: boolean;
       error: DataIssue | null;
     };
@@ -1445,14 +1449,18 @@ Responsabilidades del frontend:
   - Estados mínimos del store:
     ```ts
     type AppStatusState = {
-      isLoading: boolean;
+      isLoadingItems: boolean;
+      isLoadingInventory: boolean;
+      isLoadingRecipes: boolean;
+      isLoadingRecipeItems: boolean;
+      isLoadingAvailableRecipes: boolean;
       isSaving: boolean;
       error: string | null;
       dataIssues: DataIssue[];
       lastUpdatedAt: string | null;
     };
     ```
-  - `isLoading`: carga inicial o recarga general de datos.
+  - Los loading flags son por sección; no se guarda un `isLoading` global para evitar acoplar todas las acciones entre sí.
   - `isSaving`: actualización de stock, confirmación de cocinada u otra escritura.
   - `error`: error técnico o bloqueante, por ejemplo API caída, respuesta inválida, tab obligatoria faltante o header obligatorio faltante.
   - `dataIssues`: errores o warnings localizados de datos, por ejemplo filas mal formadas, referencias rotas o valores ambiguos.
@@ -1548,7 +1556,7 @@ Store MVP sugerido:
 - `recipes`.
 - `availableRecipes`.
 - `selectedRecipeId`.
-- `isLoading`.
+- Loading flags por sección, por ejemplo `isLoadingItems`, `isLoadingInventory` e `isLoadingAvailableRecipes`.
 - `error`.
 - Acciones simples: `loadInitialData`, `setView`, `selectRecipe`, `updateInventoryItem`, `cookRecipe`.
 
@@ -1631,9 +1639,9 @@ Estados de app sugeridos:
   - `DebugScreen` usa Tailwind porque es flujo/debug, no UI final.
   - `App.tsx` monta `DebugScreen`.
   - `useStore.loadItems()` llama a `foodApi.getItems()`.
-  - El store guarda `items`, `isLoading`, `error`, `dataIssues`, `lastUpdatedAt` y `hasLoadedItems`.
+  - El store guarda `items`, `isLoadingItems`, `error`, `dataIssues`, `lastUpdatedAt` y `hasLoadedItems`.
   - La pantalla muestra loading, error, empty state, issues de datos y tabla simple de items.
-  - No se conectó todavía `Inventory`, `Recipes`, `RecipeItems` ni disponibilidad.
+  - En este paso solo se conectó `Items`; el resto del modelo se conectó en pasos posteriores.
 - [x] Cargar `Inventory`.
   - Se agregó `inventory` al store oficial.
   - Se agregó `hasLoadedInventory`.
@@ -1658,11 +1666,37 @@ Estados de app sugeridos:
   - `DebugScreen` carga `Recipes` al montar.
   - `DebugScreen` muestra loading, empty state y tabla simple de `Recipes`.
   - Se verificará con la receta manual inicial `toast` / `Tostadas` cargada en la Sheet real.
-  - No se conectó todavía `RecipeItems` ni disponibilidad.
-- [ ] Cargar `RecipeItems`.
-- [ ] Validar referencias básicas.
-- [ ] Calcular recetas disponibles.
-- [ ] Mostrar "qué puedo cocinar".
+  - La disponibilidad se conecta después como dato derivado oficial en `availableRecipes`.
+- [x] Cargar `RecipeItems`.
+  - Se agregó `recipeItems` al store oficial.
+  - Se agregó `hasLoadedRecipeItems`.
+  - Se agregó `isLoadingRecipeItems` para mantener lectura separada.
+  - Se agregó `useStore.loadRecipeItems()`, que llama a `foodApi.getRecipeItems()`.
+  - `DebugScreen` carga `RecipeItems` al montar.
+  - `DebugScreen` muestra loading, empty state y tabla técnica de `RecipeItems`.
+  - La tabla muestra `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule` y `notes`.
+  - La disponibilidad se conecta después como dato derivado oficial en `availableRecipes`.
+- [x] Validar referencias básicas.
+  - Apps Script ya valida referencias con `validateModel()`.
+  - `DebugScreen` muestra errores de referencias rotas dentro de "Issues de datos".
+  - Prueba real: se cargó temporalmente `RecipeItems.itemId=fake_item` y Debug mostró `broken_reference: RecipeItems.itemId no existe en Items: fake_item`.
+  - Queda validado el circuito Sheets -> Apps Script -> frontend para errores básicos de referencia.
+- [x] Calcular recetas disponibles.
+  - Se agregó `availableRecipes` al store oficial.
+  - Se agregó `hasLoadedAvailableRecipes`.
+  - Se agregó `isLoadingAvailableRecipes`.
+  - Se agregó `useStore.loadAvailableRecipes()`, que llama a `foodApi.getAvailableRecipes()`.
+  - `DebugScreen` recalcula disponibilidad al montar y permite recalcular manualmente.
+  - `DebugScreen` muestra una tabla técnica de disponibilidad con estado, faltantes, grupos alternativos, warnings y errores.
+  - Esto no implementa todavía la UI final de "qué puedo cocinar"; deja listo el dato oficial para usarlo en esa pantalla.
+- [x] Mostrar "qué puedo cocinar".
+  - Se creó `src/screens/CookableRecipesScreen.tsx` como primera pantalla oficial.
+  - La pantalla usa el dato oficial `availableRecipes` del store y llama a `useStore.loadAvailableRecipes()`.
+  - Se consideran cocinables los estados `available` y `missing_optional_only`.
+  - Se agregaron constantes `COOKABLE_AVAILABILITY_STATES` y `AVAILABILITY_STATE_LABELS` en `src/consts/index.ts`.
+  - `App.tsx` abre "qué puedo cocinar" por defecto y mantiene `DebugScreen` accesible desde un selector temporal.
+  - La pantalla muestra lista mobile-first de recetas listas, opcionales faltantes y warnings de supplies/low stock.
+  - No se implementó todavía detalle de receta, faltantes completos, random ni cooking flow.
 - [ ] Mostrar "me falta poco".
 - [ ] Mostrar detalle de receta.
 - [ ] Mostrar faltantes.
@@ -1680,7 +1714,9 @@ Estados de app sugeridos:
 - [ ] Testear `Inventory`.
 - [ ] Testear `Recipes`.
 - [ ] Testear `RecipeItems`.
-- [ ] Testear disponibilidad.
+- [x] Testear disponibilidad.
+  - Probado manualmente en la Sheet real y Debug: `available`, `missing_few`, `blocked`, blocked por tool y grupos alternativos con 1 opción, 2 opciones y 0 opciones disponibles.
+  - Resultado reportado por Ángela: funcionó correctamente.
 - [ ] Testear cooking flow.
 - [ ] Testear low stock.
 - [ ] Testear errores de Apps Script.
@@ -1883,7 +1919,7 @@ Estado después de esta actualización: la cola anterior quedó volcada a `docs/
 - [x] Decisión: tipos y constantes compartidos deben centralizarse en `src/types/` y `src/consts/`, agrupados por dominio, con comentarios breves donde aclaren reglas; evitar tipos sueltos en componentes/stores/services salvo justificación muy puntual.
 - [x] Decisión: `src/services/` será la frontera con Apps Script; `appsScriptClient.ts` maneja transporte/JSON/errores de red, `foodApi.ts` expone funciones de dominio, y store/componentes no hacen `fetch` directo.
 - [x] Decisión: usar un único store Zustand `src/store/useStore.ts` para el MVP, sin slices; el store llama a `foodApi`, no hace `fetch` directo, y solo se evalúan slices si crece demasiado o mezcla dominios.
-- [x] Decisión: loading/error/empty states quedan separados; `isLoading`, `isSaving`, `error`, `dataIssues` y `lastUpdatedAt` viven en el store, los estados vacíos no se tratan como errores y los problemas localizados de datos se muestran como advertencias cuando todavía hay datos útiles.
+- [x] Decisión: loading/error/empty states quedan separados; los loading flags viven por sección en el store junto con `isSaving`, `error`, `dataIssues` y `lastUpdatedAt`; no se usa `isLoading` global para evitar acoplamiento manual entre acciones.
 - [x] Decisión: Tailwind queda para estructura, flujo, layout base y prototipos UX; CSS Modules queda para UI visual/final, componentes definitivos, estados interactivos y detalles de estilo.
 
 Estado después de esta actualización: las decisiones de frontend del Paso 8 quedaron volcadas a `docs/PROJECT_CONTEXT.md` el 2026-06-17.
@@ -1899,7 +1935,7 @@ Estado después de esta actualización: las decisiones de frontend del Paso 8 qu
 
 Estado después de esta actualización: la cola de implementación y validación de Apps Script/frontend quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
 
-- [ ] Implementación: `src/store/useStore.ts` y `src/screens/DebugScreen.tsx` ya leen `Items`, `Inventory` y `Recipes` desde Apps Script con `foodApi.getItems()`, `foodApi.getInventory()` y `foodApi.getRecipes()`; el store usa loading flags por sección y `DebugScreen` muestra loading/error/empty/issues/tablas simples, sin conectar todavía `RecipeItems` ni disponibilidad.
+- [ ] Implementación: `src/store/useStore.ts`, `src/screens/DebugScreen.tsx` y `src/screens/CookableRecipesScreen.tsx` ya leen `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes` desde Apps Script con acciones separadas de `foodApi`; el store usa loading flags por sección, `DebugScreen` muestra tablas técnicas y `CookableRecipesScreen` muestra la primera pantalla oficial de "qué puedo cocinar".
 - [ ] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
 - [ ] Decisión/implementación: `Items.market` pasa a ser lista comma-separated igual que `diet` y `taste`; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()`, `addItem` lo acepta como lista y `DebugScreen` lo muestra con `join(', ')`.
 - [ ] Decisión: `Items.base` se mantiene como marca/default de catálogo para básicos habituales, pero no cambia sola la lógica de una receta; el comportamiento "cuenta para disponibilidad pero no se descuenta al cocinar" vive en `RecipeItems.requirement=base`.
