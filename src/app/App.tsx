@@ -1,10 +1,16 @@
 import { useState } from 'react';
 import { CookableRecipesScreen } from '@/screens/CookableRecipesScreen';
 import { DebugScreen } from '@/screens/DebugScreen';
+import { InventoryScreen } from '@/screens/InventoryScreen';
 import { RecipeDetailScreen } from '@/screens/RecipeDetailScreen';
 import { ShoppingListScreen } from '@/screens/ShoppingListScreen';
 
-type ActiveScreen = 'cookable' | 'shoppingList' | 'debug' | 'recipeDetail';
+type ActiveScreen =
+  | 'cookable'
+  | 'shoppingList'
+  | 'inventory'
+  | 'debug'
+  | 'recipeDetail';
 
 export function App() {
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('cookable');
@@ -22,7 +28,7 @@ export function App() {
   return (
     <div className="min-h-dvh bg-slate-50">
       <nav className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 py-2 backdrop-blur sm:px-6">
-        <div className="mx-auto flex w-full max-w-3xl gap-2">
+        <div className="mx-auto flex w-full max-w-3xl flex-wrap gap-2">
           <button
             className={getNavButtonClass(activeScreen === 'cookable')}
             type="button"
@@ -36,6 +42,13 @@ export function App() {
             onClick={() => setActiveScreen('shoppingList')}
           >
             Faltantes
+          </button>
+          <button
+            className={getNavButtonClass(activeScreen === 'inventory')}
+            type="button"
+            onClick={() => setActiveScreen('inventory')}
+          >
+            Inventario
           </button>
           <button
             className={getNavButtonClass(activeScreen === 'debug')}
@@ -52,6 +65,7 @@ export function App() {
         <CookableRecipesScreen onOpenRecipe={openRecipeDetail} />
       ) : null}
       {activeScreen === 'shoppingList' ? <ShoppingListScreen /> : null}
+      {activeScreen === 'inventory' ? <InventoryScreen /> : null}
       {activeScreen === 'recipeDetail' && selectedRecipeId ? (
         <RecipeDetailScreen
           recipeId={selectedRecipeId}

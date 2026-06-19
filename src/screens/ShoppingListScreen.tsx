@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
+import { InventoryQuantityEditor } from '@/components/InventoryQuantityEditor';
 import { useStore } from '@/store/useStore';
-import type { InventoryItem, Item } from '@/types';
+import type { InventoryItem, Item, UpdateInventoryItemPayload } from '@/types';
 
 type LowStockShoppingItem = {
   item: Item;
@@ -15,12 +16,14 @@ export function ShoppingListScreen() {
   const inventory = useStore((state) => state.inventory);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
   const isLoadingInventory = useStore((state) => state.isLoadingInventory);
+  const isSaving = useStore((state) => state.isSaving);
   const hasLoadedItems = useStore((state) => state.hasLoadedItems);
   const hasLoadedInventory = useStore((state) => state.hasLoadedInventory);
   const error = useStore((state) => state.error);
   const dataIssues = useStore((state) => state.dataIssues);
   const loadItems = useStore((state) => state.loadItems);
   const loadInventory = useStore((state) => state.loadInventory);
+  const updateInventoryItem = useStore((state) => state.updateInventoryItem);
 
   useEffect(() => {
     if (!hasLoadedItems) {
@@ -107,7 +110,13 @@ export function ShoppingListScreen() {
         {shoppingItems.length > 0 ? (
           <div className="grid gap-4">
             {Array.from(itemsByMarket.entries()).map(([market, entries]) => (
-              <MarketSection entries={entries} key={market} market={market} />
+              <MarketSection
+                entries={entries}
+                isSaving={isSaving}
+                key={market}
+                market={market}
+                onSaveInventoryItem={updateInventoryItem}
+              />
             ))}
           </div>
         ) : null}
@@ -119,13 +128,22 @@ export function ShoppingListScreen() {
 type MarketSectionProps = {
   market: string;
   entries: LowStockShoppingItem[];
+  isSaving: boolean;
+  onSaveInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
 };
 
-function MarketSection({ market, entries }: MarketSectionProps) {
+function MarketSection({
+  market,
+  entries,
+  isSaving,
+  onSaveInventoryItem,
+}: MarketSectionProps) {
   return (
     <section className="grid gap-3">
       <div className="flex items-end justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold">{market}</h2>
+        <h2 className="m-0 text-lg font-semibold">
+          {capitalizeFirstLetter(market)}
+        </h2>
         <p className="m-0 text-sm text-slate-500">
           {entries.length} item{entries.length === 1 ? '' : 's'}
         </p>
@@ -135,7 +153,9 @@ function MarketSection({ market, entries }: MarketSectionProps) {
         {entries.map((entry) => (
           <ShoppingItemCard
             entry={entry}
+            isSaving={isSaving}
             key={`${entry.market}:${entry.item.id}`}
+            onSaveInventoryItem={onSaveInventoryItem}
           />
         ))}
       </div>
@@ -145,9 +165,15 @@ function MarketSection({ market, entries }: MarketSectionProps) {
 
 type ShoppingItemCardProps = {
   entry: LowStockShoppingItem;
+  isSaving: boolean;
+  onSaveInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
 };
 
-function ShoppingItemCard({ entry }: ShoppingItemCardProps) {
+function ShoppingItemCard({
+  entry,
+  isSaving,
+  onSaveInventoryItem,
+}: ShoppingItemCardProps) {
   return (
     <article className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
       <div className="flex items-start gap-3">
@@ -181,6 +207,13 @@ function ShoppingItemCard({ entry }: ShoppingItemCardProps) {
               {entry.inventoryItem.notes || entry.item.notes}
             </p>
           ) : null}
+
+          <InventoryQuantityEditor
+            inventoryItem={entry.inventoryItem}
+            isSaving={isSaving}
+            item={entry.item}
+            onSave={onSaveInventoryItem}
+          />
         </div>
       </div>
     </article>
@@ -241,6 +274,16 @@ function getMarkets(item: Item) {
   const markets = item.market.map((market) => market.trim()).filter(Boolean);
 
   return markets.length > 0 ? markets : ['Sin mercado'];
+}
+
+function capitalizeFirstLetter(value: string) {
+  const trimmedValue = value.trim();
+
+  if (!trimmedValue) {
+    return value;
+  }
+
+  return `${trimmedValue.charAt(0).toLocaleUpperCase('es')}${trimmedValue.slice(1)}`;
 }
 
 function formatShoppingSummary(

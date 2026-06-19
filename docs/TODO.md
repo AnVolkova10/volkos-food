@@ -1724,7 +1724,14 @@ Estados de app sugeridos:
   - Agrupa por `Items.market`; si un item tiene varios markets, aparece en cada grupo; si no tiene market, va a `Sin mercado`.
   - Muestra cantidad actual, low, unidad, lugar de guardado y notas.
   - Esta pantalla no resuelve faltantes por receta, alternativas ni lista de compras final; eso queda para `ShoppingList` post-MVP o `getShoppingListCandidates`.
-- [ ] Actualizar inventario manualmente.
+- [x] Actualizar inventario manualmente.
+  - Se agregó `useStore.updateInventoryItem()`, que usa `foodApi.updateInventoryItem()`.
+  - La acción maneja `isSaving`, errores normalizados, actualiza `inventory` local y refresca `availableRecipes` si ya estaba cargado.
+  - Se creó `src/components/InventoryQuantityEditor.tsx` para editar cantidad con soporte de coma o punto decimal.
+  - `ShoppingListScreen` permite actualizar cantidad desde cada faltante.
+  - Se creó `src/screens/InventoryScreen.tsx` para listar todos los items activos y actualizar stock aunque no estén en faltantes.
+  - `App.tsx` agrega la vista temporal `Inventario`.
+  - No se modificó `apps-script/Code.gs`; se reutiliza la acción existente `updateInventoryItem`.
 - [ ] Crear vista/formulario para agregar item.
 - [ ] Mostrar revisión editable de consumos antes de confirmar una cocinada.
 - [ ] Cocinar receta y descontar inventario.
@@ -1974,6 +1981,7 @@ Estado después de esta actualización: la cola de implementación y validación
 Estado después de esta actualización: la cola actual quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
 
 - [ ] Implementación: se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal `Faltantes`, basada en `Items + Inventory`, sin tocar Apps Script. Muestra low stock por inventario (`Inventory.quantity <= Items.low`) agrupado por `Items.market`; la lista de compras final por recetas/alternativas queda fuera de este paso.
+- [ ] Implementación: se agregó edición manual de inventario desde `ShoppingListScreen` y `InventoryScreen` usando `useStore.updateInventoryItem()` y `src/components/InventoryQuantityEditor.tsx`; `InventoryScreen` lista todos los items activos para actualizar stock aunque no estén en faltantes.
 
 ## Riesgos
 

@@ -169,6 +169,7 @@ export type StoreActions = {
   loadRecipes: () => Promise<void>;
   loadRecipeItems: () => Promise<void>;
   loadAvailableRecipes: () => Promise<void>;
+  updateInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
   clearError: () => void;
 };
 

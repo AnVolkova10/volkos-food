@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { foodApi } from '@/services/foodApi';
-import type { DataIssue, Store } from '@/types';
+import type { DataIssue, InventoryItem, Store } from '@/types';
 
 export const useStore = create<Store>((set, get) => ({
   items: [],
@@ -220,9 +220,72 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  updateInventoryItem: async (payload) => {
+    if (get().isSaving) {
+      return;
+    }
+
+    set({
+      isSaving: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.updateInventoryItem(payload);
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+      const updatedInventoryItem = response.data.inventoryItem;
+
+      set((state) => ({
+        inventory: response.ok && updatedInventoryItem
+          ? upsertInventoryItem(state.inventory, updatedInventoryItem)
+          : state.inventory,
+        isSaving: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedInventory: true,
+      }));
+
+      if (response.ok && get().hasLoadedAvailableRecipes) {
+        void get().loadAvailableRecipes();
+      }
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo actualizar Inventory por un error inesperado del frontend.',
+      };
+
+      set({
+        isSaving: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+      });
+    }
+  },
+
   clearError: () => {
     set({
       error: null,
     });
   },
 }));
+
+function upsertInventoryItem(
+  inventory: InventoryItem[],
+  updatedInventoryItem: InventoryItem,
+) {
+  const existingIndex = inventory.findIndex(
+    (inventoryItem) => inventoryItem.itemId === updatedInventoryItem.itemId
+      && inventoryItem.active,
+  );
+
+  if (existingIndex === -1) {
+    return [...inventory, updatedInventoryItem];
+  }
+
+  return inventory.map((inventoryItem, index) =>
+    index === existingIndex ? updatedInventoryItem : inventoryItem,
+  );
+}
