@@ -143,7 +143,7 @@ Headers planificados:
 | `storage` | Lugar habitual de guardado. |
 | `diet` | Tags dietarios comma-separated. |
 | `taste` | Tags de perfil/sabor comma-separated. |
-| `base` | Boolean para básicos; la regla final de disponibilidad se define por receta. |
+| `base` | Boolean para items que no se descuentan al cocinar; `RecipeItems.requirement` define si bloquean o no. |
 | `low` | Umbral de reposición, no cantidad actual. |
 | `notes` | Notas libres. |
 | `active` | Boolean para ocultar sin borrar. |
@@ -161,8 +161,9 @@ Unidades iniciales sugeridas:
 
 Reglas:
 
-- `base=true` no es un tipo; es una marca/default de catálogo principalmente para ingredientes básicos como sal, pimienta, aceite, agua u orégano.
-- `Items.base=true` no descuenta ni bloquea por sí solo; la regla final de cada receta la define `RecipeItems.requirement`.
+- `base=true` no es un tipo; marca items que no se descuentan al cocinar, por ejemplo sal, pimienta, aceite, agua u orégano.
+- `Items.base=true` no bloquea por sí solo; `RecipeItems.requirement` define si ese item es `required`, `optional` o `base` dentro de cada receta.
+- Los items con `Items.base=true` pueden generar aviso de low stock; no se descuentan automáticamente, pero el aviso sirve para reposición manual.
 - `low` se compara más adelante con `Inventory.quantity`.
 - `active=false` oculta por defecto pero no borra referencias históricas o recetas viejas.
 - `market`, `diet` y `taste` se leen como listas comma-separated.
@@ -332,12 +333,12 @@ Reglas:
   - La UI puede buscar/mostrar por nombre de item, pero internamente siempre usa `Items.id`.
 - [x] Definir `requirement`: `required`, `optional`, `base`.
   - `required`: item necesario para cocinar la receta. Si falta o no alcanza, puede bloquear o mandar a "me falta poco" según cantidad de faltantes.
-  - `optional`: item que mejora o completa la receta, pero no bloquea si falta.
-  - `base`: básico de la receta. Se usa para cosas como sal, aceite, pimienta, orégano o agua; para el pool estricto de "qué puedo cocinar" debe estar disponible.
-  - `requirement` vive en `RecipeItems` porque el mismo item puede ser requerido en una receta y opcional/base en otra.
+  - `optional`: item que mejora o completa la receta, pero no bloquea si falta. Si está disponible y se usa al cocinar, se descuenta salvo que `Items.base=true`.
+  - `base`: básico requerido de la receta. Debe estar disponible para el pool estricto de "qué puedo cocinar" y no se descuenta automáticamente.
+  - `requirement` vive en `RecipeItems` porque el mismo item puede ser requerido en una receta y opcional en otra.
   - Si `requirement` está vacío, default `required`.
   - Si `requirement` tiene un valor inválido, es error de datos.
-  - `RecipeItems.requirement` tiene prioridad sobre `Items.base` para la lógica de esa receta puntual.
+  - `RecipeItems.requirement` decide disponibilidad; `Items.base=true` decide que ese item no se descuenta al cocinar.
 - [x] Definir alternativas locales en `RecipeItems`.
   - Para el MVP, una receta puede tener grupos alternativos simples usando `groupId` y `groupRule`.
   - Si `groupId` está vacío, la fila funciona como un `RecipeItems` normal.
@@ -350,8 +351,8 @@ Reglas:
   - Esto no es sustitución automática global: solo aplica dentro de la receta y grupo explícitos.
   - Ejemplo: tostadas requiere `sliced_bread` y un grupo `spread` con `cream_cheese`, `butter` o `jam`.
 - [x] Definir comportamiento para `ingredient`, `prep`, `tool` y `supply` dentro de una receta.
-  - `ingredient`: se compara contra `Inventory`; si es `required` o `base` y falta/no alcanza, sale de "qué puedo cocinar" y puede entrar en "me falta poco" según cantidad de faltantes; si es `optional`, no bloquea; al cocinar se descuenta solo si no está como `base`.
-  - `prep`: se trata como ingredient preparado; se compara contra `Inventory`; si es `required` o `base` y falta/no alcanza, sale de "qué puedo cocinar" y puede entrar en "me falta poco" según cantidad de faltantes; al cocinar se descuenta solo si no está como `base`.
+  - `ingredient`: se compara contra `Inventory`; si es `required` o `base` y falta/no alcanza, sale de "qué puedo cocinar" y puede entrar en "me falta poco" según cantidad de faltantes; si es `optional`, no bloquea; al cocinar se descuenta si se usa y si `Items.base=false`.
+  - `prep`: se trata como ingredient preparado; se compara contra `Inventory`; si es `required` o `base` y falta/no alcanza, sale de "qué puedo cocinar" y puede entrar en "me falta poco" según cantidad de faltantes; al cocinar se descuenta si se usa y si `Items.base=false`.
   - `tool`: no se descuenta al cocinar; si es `required` y no está disponible en `Inventory`, bloquea la receta; si es `optional`, no bloquea y muestra advertencia; `quantity` normalmente es `1`.
   - `supply`: puede descontarse si se controla en inventario; en el MVP, si es `required` y falta/no alcanza, no bloquea cocinar, pero muestra advertencia y candidato de compra; si es `optional` o `base`, no bloquea.
   - Para items difíciles de contar o descontar, usar cantidad binaria numérica: `1` hay / `0` no hay.
@@ -360,11 +361,11 @@ Reglas:
   - Si más adelante se quieren controlar mejor, cambiar unidad a `roll`, `pack`, `g`, etc.
   - `Items.low` define el umbral de reposición: `low=0` avisa cuando llega a `0`; `low=1` avisa cuando queda `1` o menos.
 - [x] Confirmar si `base` en `RecipeItems.requirement` puede reforzar o sobrescribir `Items.base`.
-  - Decisión: `RecipeItems.requirement` manda en la receta puntual.
-  - `Items.base=true` marca que un item suele ser básico, pero una receta puede tratarlo como `required`, `optional` o `base`.
-  - Se mantiene `Items.base` porque ayuda a cargar datos, sugerir defaults en UI futura y reconocer básicos del catálogo sin duplicar criterio en notas.
-  - El comportamiento de no descontar al cocinar aplica cuando una fila de `RecipeItems` tiene `requirement=base`.
-  - Ejemplo: aceite puede ser `base` en un guiso, pero `required` si la receta es una fritura.
+  - Decisión actual: `RecipeItems.requirement` decide disponibilidad; `Items.base=true` decide no descontar.
+  - `Items.base=true` marca que un item es no descontable al cocinar, aunque en una receta sea `required` u `optional`.
+  - `RecipeItems.requirement=base` se mantiene para básicos requeridos y también implica no descontar.
+  - Si un item debe descontarse de forma real, `Items.base` debe ser `false`.
+  - Ejemplo: orégano puede ser `optional` en tostadas y `Items.base=true`; no bloquea si falta y no se descuenta si está.
 
 ### Recipes
 
@@ -432,11 +433,11 @@ Reglas iniciales:
 Requirement:
 
 - `required`: item necesario para cocinar la receta.
-- `optional`: item que mejora o completa la receta, pero no bloquea si falta.
-- `base`: básico de la receta; debe estar disponible para "qué puedo cocinar" estricto.
+- `optional`: item que mejora o completa la receta, pero no bloquea si falta; si está disponible y se usa, se descuenta salvo que `Items.base=true`.
+- `base`: básico requerido de la receta; debe estar disponible para "qué puedo cocinar" estricto y no se descuenta automáticamente.
 - Default si está vacío: `required`.
 - Valor inválido: error de datos.
-- `RecipeItems.requirement` tiene prioridad sobre `Items.base` para esa receta.
+- `RecipeItems.requirement` define disponibilidad; `Items.base=true` define que no se descuenta al cocinar.
 
 Alternativas locales:
 
@@ -505,16 +506,18 @@ Ejemplos de comportamiento a definir:
   - Low stock no bloquea si la cantidad alcanza para cocinar.
   - Receta inactiva, referencias rotas, cantidad inválida o datos inválidos no son `blocked`; quedan como `unavailable`.
 - [x] Definir lógica para `base` y `optional`.
-  - `base` y `optional` se definen principalmente en `RecipeItems.requirement`, porque dependen de cada receta.
-  - `RecipeItems.requirement` tiene prioridad sobre `Items.base`.
-  - `Items.base=true` funciona como marca/default de catálogo para identificar básicos habituales, pero no cambia sola la lógica de una receta si `RecipeItems.requirement` dice otra cosa.
+  - `optional` se define en `RecipeItems.requirement` porque depende de cada receta.
+  - `Items.base=true` define que el item no se descuenta al cocinar.
+  - `RecipeItems.requirement` define si el item bloquea disponibilidad (`required`/`base`) o si puede faltar (`optional`).
   - Si `RecipeItems.requirement` está vacío, el default sigue siendo `required`, no `base`.
   - `base` cuenta como faltante real para el pool estricto de "qué puedo cocinar".
-  - `base` también significa que ese item no se descuenta automáticamente al confirmar `cookRecipe` en el MVP.
+  - `RecipeItems.requirement=base` también significa que ese item no se descuenta automáticamente al confirmar `cookRecipe` en el MVP.
+  - `Items.base=true` no se descuenta aunque la fila de `RecipeItems` sea `required` u `optional`.
   - Si falta exactamente 1 `base` y no falta ningún `required`, la receta queda `missing_base_only` y puede aparecer en "me falta poco".
   - Si falta `base` + falta `required`, o faltan 2 o más `base`, la receta queda `blocked`.
   - `optional` nunca bloquea disponibilidad en el MVP.
   - Si solo faltan opcionales, la receta sigue cocinable con estado/nota `missing_optional_only`.
+  - Los opcionales consumibles sí se descuentan si están disponibles y se usan al cocinar; no se descuentan cuando `Items.base=true`.
   - Los opcionales faltantes no cuentan para "me falta poco" ni para `blocked`.
 - [x] Definir lógica para tools y supplies.
   - `tool` representa utensilio, electrodoméstico u objeto reutilizable que se necesita tener, pero no se consume.
@@ -539,14 +542,16 @@ Ejemplos de comportamiento a definir:
   - Un item solo cuenta como faltante si la cantidad no alcanza para la receta, si `quantity=0`, si no tiene fila activa en `Inventory` o si tiene error de datos.
   - Low stock puede alimentar candidatos de compra/reposición.
 - [x] Definir si al cocinar se descuentan items `base`.
-  - Para el MVP, `cookRecipe` no descuenta automáticamente items con `RecipeItems.requirement=base`.
+  - Para el MVP, `cookRecipe` no descuenta automáticamente items con `Items.base=true` ni con `RecipeItems.requirement=base`.
   - Esta regla ya está implementada en `apps-script/Code.gs`: `cookRecipe` saltea esos items al armar consumos.
   - Los items `base` sí se usan para disponibilidad: si faltan, la receta no entra en "qué puedo cocinar" estricto.
-  - Los items `base` siguen pudiendo generar low stock/reposición por `Inventory.quantity <= Items.low`.
-  - Si un item tiene que descontarse de forma real en una receta, marcarlo como `required` en `RecipeItems.requirement`, no como `base`.
-  - Ejemplo: aceite como chorrito en un guiso puede ser `base` y no descontarse; aceite para freír milanesas debería ser `required` si se quiere descontar.
+  - Los items con `Items.base=true` pueden generar low-stock en "qué puedo cocinar" si `Inventory.quantity <= Items.low`; el aviso no implica descuento automático.
+  - Si un item tiene que descontarse de forma real en una receta, dejar `Items.base=false`.
+  - Ejemplo: orégano puede ser `Items.base=true` y `RecipeItems.requirement=optional`; no bloquea si falta, no se descuenta si está y puede mostrar bajo stock si queda poco.
 - [x] Definir ajuste manual de consumos antes de confirmar `cookRecipe`.
   - `RecipeItems.quantity` es la cantidad default de la receta original.
+  - En items con `Items.base=true`, `RecipeItems.quantity` funciona como umbral de disponibilidad visual, no como cantidad a descontar.
+  - Ejemplo: para orégano con unidad `flask`, se puede usar una cantidad mínima como `0.001` o `0.01` si alcanza con tener un poco del frasco.
   - Antes de confirmar una cocinada, la app debe mostrar la lista de consumos que va a descontar.
   - Ángela puede ajustar cantidades para esa cocinada puntual, por ejemplo cambiar `1` morrón a `0.5` morrón.
   - El ajuste puntual no modifica `RecipeItems` ni la receta original.
@@ -554,7 +559,7 @@ Ejemplos de comportamiento a definir:
   - Los ajustes aceptan cantidades decimales mayores o iguales a `0`.
   - Si el ajuste queda en `0`, no se descuenta ese item en esa cocinada.
   - Los ajustes respetan la misma unidad efectiva de la receta/inventario; no hay conversión avanzada.
-  - Items `base`, tools y supplies mantienen sus reglas: no se descuentan automáticamente en el MVP.
+  - Items con `Items.base=true`, filas con `RecipeItems.requirement=base`, tools y supplies mantienen sus reglas: no se descuentan automáticamente en el MVP.
   - Si más adelante existe `History`, podría guardar receta original + ajustes usados, pero no es requisito del MVP.
 - [x] Definir limitaciones iniciales: sin sustituciones complejas y sin conversión avanzada de unidades.
   - El MVP no hace sustituciones automáticas: no decide que leche reemplaza crema, zucchini reemplaza berenjena, arroz reemplaza pasta, etc.
@@ -1695,9 +1700,14 @@ Estados de app sugeridos:
   - Se consideran cocinables los estados `available` y `missing_optional_only`.
   - Se agregaron constantes `COOKABLE_AVAILABILITY_STATES` y `AVAILABILITY_STATE_LABELS` en `src/consts/index.ts`.
   - `App.tsx` abre "qué puedo cocinar" por defecto y mantiene `DebugScreen` accesible desde un selector temporal.
-  - La pantalla muestra lista mobile-first de recetas listas, opcionales faltantes y warnings de supplies/low stock.
+  - La pantalla muestra lista mobile-first de recetas listas, opcionales faltantes, warnings de supplies y bajo stock.
   - No se implementó todavía detalle de receta, faltantes completos, random ni cooking flow.
-- [ ] Mostrar "me falta poco".
+- [x] Mostrar "me falta poco".
+  - Se implementó como sección inferior dentro de `CookableRecipesScreen`, no como pantalla separada.
+  - Usa el mismo dato oficial `availableRecipes` y la misma carga `useStore.loadAvailableRecipes()`.
+  - Filtra estados `missing_few` y `missing_base_only` con `ALMOST_COOKABLE_AVAILABILITY_STATES`.
+  - Muestra el faltante principal: required, base o grupo alternativo `one_of`.
+  - Mantiene warnings de supplies y bajo stock si aplican.
 - [ ] Mostrar detalle de receta.
 - [ ] Mostrar faltantes.
 - [ ] Actualizar inventario manualmente.
@@ -1776,10 +1786,10 @@ Estados de app sugeridos:
 - Duplicados de `Items.id`, `Recipes.id`, filas activas duplicadas de `Inventory.itemId` o duplicados `RecipeItems.recipeId + itemId` se reportan como error/warning de datos según el caso.
 - Headers MVP de `RecipeItems`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `notes`.
 - `RecipeItems.requirement` acepta `required`, `optional` o `base`; vacío equivale a `required` y un valor inválido es error de datos.
-- `RecipeItems.requirement` tiene prioridad sobre `Items.base` para la lógica de una receta puntual.
-- `Items.base=true` es marca/default de catálogo; la disponibilidad de una receta se decide por `RecipeItems.requirement`.
-- En recetas, `base` cuenta para disponibilidad estricta y puede mandar a `missing_base_only`; `optional` nunca bloquea en el MVP.
-- En el MVP, `cookRecipe` no descuenta automáticamente items `base`; si un item debe descontarse en una receta, va como `required`.
+- `RecipeItems.requirement` define disponibilidad; `Items.base=true` define que no se descuenta al cocinar.
+- En recetas, `RecipeItems.requirement=base` cuenta para disponibilidad estricta, puede mandar a `missing_base_only` y no se descuenta.
+- `optional` nunca bloquea en el MVP; si está disponible y se usa, puede descontarse salvo que `Items.base=true`.
+- En el MVP, `cookRecipe` no descuenta items con `Items.base=true` ni filas con `RecipeItems.requirement=base`.
 - `RecipeItems.quantity` es la cantidad default de la receta; antes de confirmar `cookRecipe`, Ángela puede ajustar consumos puntuales sin modificar la receta original.
 - Los ajustes puntuales de `cookRecipe` aceptan decimales `>= 0`; si un ajuste queda en `0`, ese item no se descuenta en esa cocinada.
 - En recetas, `ingredient` y `prep` afectan disponibilidad real; `tool` required bloquea si falta; `supply` required advierte y suma candidato de compra, pero no bloquea en el MVP.
@@ -1938,7 +1948,7 @@ Estado después de esta actualización: la cola de implementación y validación
 - [ ] Implementación: `src/store/useStore.ts`, `src/screens/DebugScreen.tsx` y `src/screens/CookableRecipesScreen.tsx` ya leen `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes` desde Apps Script con acciones separadas de `foodApi`; el store usa loading flags por sección, `DebugScreen` muestra tablas técnicas y `CookableRecipesScreen` muestra la primera pantalla oficial de "qué puedo cocinar".
 - [ ] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
 - [ ] Decisión/implementación: `Items.market` pasa a ser lista comma-separated igual que `diet` y `taste`; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()`, `addItem` lo acepta como lista y `DebugScreen` lo muestra con `join(', ')`.
-- [ ] Decisión: `Items.base` se mantiene como marca/default de catálogo para básicos habituales, pero no cambia sola la lógica de una receta; el comportamiento "cuenta para disponibilidad pero no se descuenta al cocinar" vive en `RecipeItems.requirement=base`.
+- [x] Decisión: `Items.base=true` significa que el item no se descuenta al cocinar; puede generar low-stock para reposición manual. `RecipeItems.requirement` define si bloquea (`required`/`base`) o si puede faltar (`optional`).
 - [ ] Decisión/implementación: las alternativas locales pasan al MVP con `RecipeItems.groupId` y `groupRule=one_of`; `apps-script/Code.gs` agrega esos headers, valida el grupo, calcula disponibilidad por grupo y evita descuentos ambiguos en `cookRecipe`.
 - [ ] Decisión/implementación: `Recipes.meal` pasa a ser lista comma-separated; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()` y `addRecipe` lo acepta como lista. `Recipes.occasion` queda string simple por ahora.
 
@@ -2029,7 +2039,7 @@ RecipeItems:
 - [ ] `RecipeItems.itemId` apuntando a item inactivo se reporta como warning/error de datos.
 - [ ] Duplicado `RecipeItems.recipeId + itemId` se reporta como warning/error de datos.
 - [ ] `required`, `base` y `optional` funcionan.
-- [ ] `RecipeItems.requirement` tiene prioridad sobre `Items.base`.
+- [ ] `RecipeItems.requirement` define disponibilidad y `Items.base` define si se descuenta.
 - [ ] `RecipeItems.requirement` vacío se interpreta como `required`.
 - [ ] `RecipeItems.quantity=0.5` parsea como decimal válido.
 - [ ] `RecipeItems.groupId` agrupa alternativas dentro de una misma receta.
@@ -2081,8 +2091,8 @@ Cooking flow:
 - [ ] Ajustar una receta de `1` morrón a `0.5` morrón descuenta `0.5` y no modifica `RecipeItems`.
 - [ ] Ajuste puntual `0` no descuenta ese item en esa cocinada.
 - [ ] Base items no se descuentan automáticamente al cocinar en MVP.
-- [ ] Item que debe descontarse en una receta se modela como `required`, no como `base`.
-- [ ] Opcionales faltantes no se descuentan.
+- [ ] Item que debe descontarse en una receta tiene `Items.base=false`.
+- [ ] Opcionales consumibles se descuentan si están disponibles y se usan; opcionales faltantes no se descuentan.
 - [ ] Tools no se descuentan al cocinar.
 - [ ] Supplies no se descuentan automáticamente al cocinar en MVP.
 - [ ] Inventario no queda negativo salvo decisión explícita.

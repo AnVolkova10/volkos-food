@@ -6,6 +6,12 @@ export const COOKABLE_AVAILABILITY_STATES: AvailabilityState[] = [
   'missing_optional_only',
 ];
 
+// Estados que aparecen debajo, como recetas arreglables con una sola cosa.
+export const ALMOST_COOKABLE_AVAILABILITY_STATES: AvailabilityState[] = [
+  'missing_few',
+  'missing_base_only',
+];
+
 export const AVAILABILITY_STATE_LABELS: Record<AvailabilityState, string> = {
   available: 'Lista para cocinar',
   missing_optional_only: 'Lista sin opcionales',

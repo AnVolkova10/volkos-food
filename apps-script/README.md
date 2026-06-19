@@ -147,7 +147,9 @@ Esperado:
 - Si una receta tiene un grupo alternativo `one_of` con varias opciones disponibles, el payload debe elegir una con `consumptionOverrides`.
 - Si un grupo alternativo `one_of` tiene una sola opción disponible, puede descontar esa opción automáticamente.
 - Si todo está bien, descuenta ingredientes/preps correspondientes.
-- No descuenta `base`, tools ni supplies automáticamente en el MVP.
+- Los opcionales consumibles se descuentan si están disponibles y se usan.
+- No descuenta items con `Items.base=true`, filas con `RecipeItems.requirement=base`, tools ni supplies automáticamente en el MVP.
+- En items con `Items.base=true`, `RecipeItems.quantity` se usa para disponibilidad visual, no como consumo a descontar.
 
 ## Actions disponibles
 

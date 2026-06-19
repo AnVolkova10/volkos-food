@@ -1079,6 +1079,7 @@ function evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId)
     availableQuantity: availableQuantity,
     unit: unit,
     requirement: recipeItem.requirement,
+    base: item.base,
   };
 
   if ((item.kind === 'ingredient' || item.kind === 'prep') && recipeUnit !== inventoryUnit && inventoryItem) {
@@ -1351,12 +1352,11 @@ function cookRecipe(spreadsheet, payload, action) {
   splitRecipeItems.ungrouped.forEach(function (recipeItem) {
     const item = itemById[recipeItem.itemId];
     if (!item || !item.active) return;
-    if (item.kind !== 'ingredient' && item.kind !== 'prep') return;
-    if (recipeItem.requirement === 'base') return;
-    if (recipeItem.requirement === 'optional' && !overrideByItemId[item.id]) return;
+    if (!shouldDeductRecipeItem(item, recipeItem)) return;
 
     const override = overrideByItemId[item.id];
-    const quantity = override ? parseNumber(override.quantity, null, RECIPE_ITEMS_SHEET_NAME, null, 'quantity', errors) : recipeItem.quantity;
+    const recipeQuantity = recipeItem.quantity === null ? defaultQuantityForItem(item) : recipeItem.quantity;
+    const quantity = override ? parseNumber(override.quantity, null, RECIPE_ITEMS_SHEET_NAME, null, 'quantity', errors) : recipeQuantity;
     const unit = override && override.unit ? override.unit : recipeItem.unit || item.unit;
 
     if (quantity === null || quantity < 0) {
@@ -1372,6 +1372,15 @@ function cookRecipe(spreadsheet, payload, action) {
     }
 
     if (quantity === 0) return;
+
+    if (recipeItem.requirement === 'optional' && !override) {
+      const inventoryItem = activeInventoryById[item.id];
+      const inventoryUnit = inventoryItem && inventoryItem.unit ? inventoryItem.unit : item.unit;
+
+      if (!inventoryItem || inventoryUnit !== unit || inventoryItem.quantity < quantity) {
+        return;
+      }
+    }
 
     consumptions.push({
       item: item,
@@ -1456,7 +1465,7 @@ function cookRecipe(spreadsheet, payload, action) {
   const lowStockWarnings = updatedInventory
     .filter(function (inventoryItem) {
       const item = itemById[inventoryItem.itemId];
-      return item && inventoryItem.quantity <= item.low;
+      return item && !item.base && inventoryItem.quantity <= item.low;
     })
     .map(function (inventoryItem) {
       const item = itemById[inventoryItem.itemId];
@@ -1468,6 +1477,7 @@ function cookRecipe(spreadsheet, payload, action) {
         availableQuantity: inventoryItem.quantity,
         unit: inventoryItem.unit || item.unit,
         requirement: 'required',
+        base: item.base,
       };
     });
 
@@ -1544,11 +1554,11 @@ function addConsumptionForAlternativeGroup(
 function addSelectedRecipeItemConsumption(recipeItem, itemById, overrideByItemId, errors, consumptions, recipeId) {
   const item = itemById[recipeItem.itemId];
   if (!item || !item.active) return;
-  if (item.kind !== 'ingredient' && item.kind !== 'prep') return;
-  if (recipeItem.requirement === 'base') return;
+  if (!shouldDeductRecipeItem(item, recipeItem)) return;
 
   const override = overrideByItemId[item.id];
-  const quantity = override ? parseNumber(override.quantity, null, RECIPE_ITEMS_SHEET_NAME, null, 'quantity', errors) : recipeItem.quantity;
+  const recipeQuantity = recipeItem.quantity === null ? defaultQuantityForItem(item) : recipeItem.quantity;
+  const quantity = override ? parseNumber(override.quantity, null, RECIPE_ITEMS_SHEET_NAME, null, 'quantity', errors) : recipeQuantity;
   const unit = override && override.unit ? override.unit : recipeItem.unit || item.unit;
 
   if (quantity === null || quantity < 0) {
@@ -1906,6 +1916,18 @@ function parseDateString(value) {
 
 function defaultQuantityForItem(item) {
   return 1;
+}
+
+function isNonDeductibleBaseItem(item, recipeItem) {
+  return Boolean(item && item.base) || recipeItem.requirement === 'base';
+}
+
+function shouldDeductRecipeItem(item, recipeItem) {
+  if (item.kind !== 'ingredient' && item.kind !== 'prep') {
+    return false;
+  }
+
+  return !isNonDeductibleBaseItem(item, recipeItem);
 }
 
 function isEmptyRow(row) {

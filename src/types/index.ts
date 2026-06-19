@@ -12,7 +12,7 @@ export type Item = {
   storage: string;
   diet: string[];
   taste: string[];
-  // Marca/default de catálogo; la regla final por receta vive en RecipeItem.requirement.
+  // No se descuenta al cocinar; RecipeItem.requirement decide si bloquea o no.
   base: boolean;
   low: number;
   notes: string;
@@ -31,7 +31,7 @@ export type InventoryItem = {
 };
 
 // Tipos de recetas y relación técnica receta-item.
-// `base` bloquea disponibilidad si falta, pero no se descuenta al cocinar en el MVP.
+// `base` en RecipeItems se mantiene para básicos requeridos; Items.base evita descuentos.
 export type RecipeRequirement = 'required' | 'optional' | 'base';
 export type RecipeItemGroupRule = 'one_of';
 
@@ -78,6 +78,7 @@ export type AvailabilityItem = {
   availableQuantity: number;
   unit: string;
   requirement: RecipeRequirement;
+  base?: boolean;
 };
 
 export type AvailabilityAlternativeGroup = {
