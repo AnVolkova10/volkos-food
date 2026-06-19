@@ -1708,7 +1708,13 @@ Estados de app sugeridos:
   - Filtra estados `missing_few` y `missing_base_only` con `ALMOST_COOKABLE_AVAILABILITY_STATES`.
   - Muestra el faltante principal: required, base o grupo alternativo `one_of`.
   - Mantiene warnings de supplies y bajo stock si aplican.
-- [ ] Mostrar detalle de receta.
+- [x] Mostrar detalle de receta.
+  - Se creó `src/screens/RecipeDetailScreen.tsx` como vista interna sin React Router.
+  - `CookableRecipesScreen` abre el detalle al tocar una receta.
+  - `App.tsx` mantiene `selectedRecipeId` y permite volver a "Qué puedo cocinar".
+  - El detalle carga `Items`, `Inventory`, `RecipeItems` y `availableRecipes` si todavía no están cargados.
+  - Muestra metadata, estado de disponibilidad, requeridos, alternativas, opcionales, básicos/no descontables, tools, supplies, instrucciones, notas, faltantes y avisos.
+  - No cocina ni descuenta inventario todavía; eso queda para el flujo de revisión editable y `cookRecipe`.
 - [ ] Mostrar faltantes.
 - [ ] Actualizar inventario manualmente.
 - [ ] Crear vista/formulario para agregar item.
@@ -1761,6 +1767,11 @@ Estados de app sugeridos:
 - [x] Completar `docs/PROJECT_CONTEXT.md` con el estado inicial del proyecto.
 - [x] Indicar próximo paso exacto para la próxima conversación.
 - [x] Definir política de actualización de `docs/PROJECT_CONTEXT.md`.
+- [ ] Checkear tipos antes del cierre del MVP.
+  - Revisar que los tipos compartidos vivan en `src/types/`.
+  - Mover a `src/types/` cualquier tipo local que ya sea parte del modelo, navegación oficial, API, store o componentes reutilizables.
+  - Permitir tipos locales solo si son privados de un archivo, temporales de UX/debug o extremadamente específicos.
+  - Revisar especialmente `ActiveScreen` en `src/app/App.tsx`: puede quedar mientras sea navegación temporal, pero debe moverse o eliminarse si pasa a ser navegación oficial.
 - [ ] En futuras conversaciones, mantener este cierre actualizado en el TODO cuando cambien decisiones importantes.
 
 ## Decisiones técnicas ya tomadas
@@ -1945,12 +1956,14 @@ Estado después de esta actualización: las decisiones de frontend del Paso 8 qu
 
 Estado después de esta actualización: la cola de implementación y validación de Apps Script/frontend quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
 
-- [ ] Implementación: `src/store/useStore.ts`, `src/screens/DebugScreen.tsx` y `src/screens/CookableRecipesScreen.tsx` ya leen `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes` desde Apps Script con acciones separadas de `foodApi`; el store usa loading flags por sección, `DebugScreen` muestra tablas técnicas y `CookableRecipesScreen` muestra la primera pantalla oficial de "qué puedo cocinar".
-- [ ] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
-- [ ] Decisión/implementación: `Items.market` pasa a ser lista comma-separated igual que `diet` y `taste`; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()`, `addItem` lo acepta como lista y `DebugScreen` lo muestra con `join(', ')`.
+- [x] Implementación: `src/store/useStore.ts`, `src/screens/DebugScreen.tsx` y `src/screens/CookableRecipesScreen.tsx` ya leen `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes` desde Apps Script con acciones separadas de `foodApi`; el store usa loading flags por sección, `DebugScreen` muestra tablas técnicas y `CookableRecipesScreen` muestra la primera pantalla oficial de "qué puedo cocinar".
+- [x] Decisión: la app real debe cargar datos por pantalla según necesidad; Home no debe traer todo el modelo por defecto. `getInitialData` queda como posible acción batch para reducir requests cuando convenga, sin reemplazar las acciones separadas del store ni el debug por endpoints aislados.
+- [x] Decisión/implementación: `Items.market` pasa a ser lista comma-separated igual que `diet` y `taste`; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()`, `addItem` lo acepta como lista y `DebugScreen` lo muestra con `join(', ')`.
 - [x] Decisión: `Items.base=true` significa que el item no se descuenta al cocinar; puede generar low-stock para reposición manual. `RecipeItems.requirement` define si bloquea (`required`/`base`) o si puede faltar (`optional`).
-- [ ] Decisión/implementación: las alternativas locales pasan al MVP con `RecipeItems.groupId` y `groupRule=one_of`; `apps-script/Code.gs` agrega esos headers, valida el grupo, calcula disponibilidad por grupo y evita descuentos ambiguos en `cookRecipe`.
-- [ ] Decisión/implementación: `Recipes.meal` pasa a ser lista comma-separated; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()` y `addRecipe` lo acepta como lista. `Recipes.occasion` queda string simple por ahora.
+- [x] Decisión/implementación: las alternativas locales pasan al MVP con `RecipeItems.groupId` y `groupRule=one_of`; `apps-script/Code.gs` agrega esos headers, valida el grupo, calcula disponibilidad por grupo y evita descuentos ambiguos en `cookRecipe`.
+- [x] Decisión/implementación: `Recipes.meal` pasa a ser lista comma-separated; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()` y `addRecipe` lo acepta como lista. `Recipes.occasion` queda string simple por ahora.
+
+Estado después de esta actualización: la cola actual quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
 
 ## Riesgos
 

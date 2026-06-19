@@ -1,11 +1,22 @@
 import { useState } from 'react';
 import { CookableRecipesScreen } from '@/screens/CookableRecipesScreen';
 import { DebugScreen } from '@/screens/DebugScreen';
+import { RecipeDetailScreen } from '@/screens/RecipeDetailScreen';
+
+type ActiveScreen = 'cookable' | 'debug' | 'recipeDetail';
 
 export function App() {
-  const [activeScreen, setActiveScreen] = useState<'cookable' | 'debug'>(
-    'cookable',
-  );
+  const [activeScreen, setActiveScreen] = useState<ActiveScreen>('cookable');
+  const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+
+  const openCookableRecipes = () => {
+    setActiveScreen('cookable');
+  };
+
+  const openRecipeDetail = (recipeId: string) => {
+    setSelectedRecipeId(recipeId);
+    setActiveScreen('recipeDetail');
+  };
 
   return (
     <div className="min-h-dvh bg-slate-50">
@@ -14,7 +25,7 @@ export function App() {
           <button
             className={getNavButtonClass(activeScreen === 'cookable')}
             type="button"
-            onClick={() => setActiveScreen('cookable')}
+            onClick={openCookableRecipes}
           >
             Qué puedo cocinar
           </button>
@@ -28,7 +39,16 @@ export function App() {
         </div>
       </nav>
 
-      {activeScreen === 'debug' ? <DebugScreen /> : <CookableRecipesScreen />}
+      {activeScreen === 'debug' ? <DebugScreen /> : null}
+      {activeScreen === 'cookable' ? (
+        <CookableRecipesScreen onOpenRecipe={openRecipeDetail} />
+      ) : null}
+      {activeScreen === 'recipeDetail' && selectedRecipeId ? (
+        <RecipeDetailScreen
+          recipeId={selectedRecipeId}
+          onBack={openCookableRecipes}
+        />
+      ) : null}
     </div>
   );
 }

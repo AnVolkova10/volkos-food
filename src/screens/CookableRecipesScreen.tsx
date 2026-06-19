@@ -7,7 +7,13 @@ import {
 import { useStore } from '@/store/useStore';
 import type { AvailabilityItem, AvailableRecipe } from '@/types';
 
-export function CookableRecipesScreen() {
+type CookableRecipesScreenProps = {
+  onOpenRecipe: (recipeId: string) => void;
+};
+
+export function CookableRecipesScreen({
+  onOpenRecipe,
+}: CookableRecipesScreenProps) {
   const availableRecipes = useStore((state) => state.availableRecipes);
   const isLoadingAvailableRecipes = useStore(
     (state) => state.isLoadingAvailableRecipes,
@@ -75,7 +81,9 @@ export function CookableRecipesScreen() {
 
         {dataIssues.length > 0 ? (
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="m-0 font-semibold">Hay issues de datos para revisar.</p>
+            <p className="m-0 font-semibold">
+              Hay issues de datos para revisar.
+            </p>
           </div>
         ) : null}
 
@@ -92,12 +100,14 @@ export function CookableRecipesScreen() {
               recipes={cookableRecipes}
               emptyText="No hay recetas listas ahora."
               variant="cookable"
+              onOpenRecipe={onOpenRecipe}
             />
             <RecipeSection
               title="Me falta poco"
               recipes={almostRecipes}
               emptyText="No hay recetas que se arreglen con una sola cosa."
               variant="almost"
+              onOpenRecipe={onOpenRecipe}
             />
           </div>
         ) : null}
@@ -113,6 +123,7 @@ type RecipeSectionProps = {
   recipes: AvailableRecipe[];
   emptyText: string;
   variant: RecipeSectionVariant;
+  onOpenRecipe: (recipeId: string) => void;
 };
 
 function RecipeSection({
@@ -120,6 +131,7 @@ function RecipeSection({
   recipes,
   emptyText,
   variant,
+  onOpenRecipe,
 }: RecipeSectionProps) {
   return (
     <section className="grid gap-3">
@@ -137,6 +149,7 @@ function RecipeSection({
               availableRecipe={availableRecipe}
               key={availableRecipe.recipe.id}
               variant={variant}
+              onOpenRecipe={onOpenRecipe}
             />
           ))}
         </div>
@@ -152,14 +165,23 @@ function RecipeSection({
 type RecipeCardProps = {
   availableRecipe: AvailableRecipe;
   variant: RecipeSectionVariant;
+  onOpenRecipe: (recipeId: string) => void;
 };
 
-function RecipeCard({ availableRecipe, variant }: RecipeCardProps) {
+function RecipeCard({
+  availableRecipe,
+  variant,
+  onOpenRecipe,
+}: RecipeCardProps) {
   const supplyWarningItems = getSupplyWarningItems(availableRecipe);
   const lowStockItems = getLowStockItems(availableRecipe);
 
   return (
-    <article className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
+    <button
+      className="grid w-full gap-3 rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-slate-300 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 focus-visible:outline-none"
+      type="button"
+      onClick={() => onOpenRecipe(availableRecipe.recipe.id)}
+    >
       <div className="flex items-start gap-3">
         <span className="grid size-11 shrink-0 place-items-center rounded-md bg-slate-100 text-2xl">
           {availableRecipe.recipe.img || '-'}
@@ -217,7 +239,7 @@ function RecipeCard({ availableRecipe, variant }: RecipeCardProps) {
           Bajo stock: {formatAvailabilityItems(lowStockItems)}
         </p>
       ) : null}
-    </article>
+    </button>
   );
 }
 
