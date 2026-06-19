@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { CookableRecipesScreen } from '@/screens/CookableRecipesScreen';
 import { DebugScreen } from '@/screens/DebugScreen';
 import { RecipeDetailScreen } from '@/screens/RecipeDetailScreen';
+import { ShoppingListScreen } from '@/screens/ShoppingListScreen';
 
-type ActiveScreen = 'cookable' | 'debug' | 'recipeDetail';
+type ActiveScreen = 'cookable' | 'shoppingList' | 'debug' | 'recipeDetail';
 
 export function App() {
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('cookable');
@@ -30,6 +31,13 @@ export function App() {
             Qué puedo cocinar
           </button>
           <button
+            className={getNavButtonClass(activeScreen === 'shoppingList')}
+            type="button"
+            onClick={() => setActiveScreen('shoppingList')}
+          >
+            Faltantes
+          </button>
+          <button
             className={getNavButtonClass(activeScreen === 'debug')}
             type="button"
             onClick={() => setActiveScreen('debug')}
@@ -43,6 +51,7 @@ export function App() {
       {activeScreen === 'cookable' ? (
         <CookableRecipesScreen onOpenRecipe={openRecipeDetail} />
       ) : null}
+      {activeScreen === 'shoppingList' ? <ShoppingListScreen /> : null}
       {activeScreen === 'recipeDetail' && selectedRecipeId ? (
         <RecipeDetailScreen
           recipeId={selectedRecipeId}
@@ -54,7 +63,7 @@ export function App() {
 }
 
 function getNavButtonClass(isActive: boolean) {
-  const baseClass = 'rounded-md px-3 py-2 text-sm font-semibold';
+  const baseClass = 'cursor-pointer rounded-md px-3 py-2 text-sm font-semibold';
 
   return isActive
     ? `${baseClass} bg-slate-900 text-white`

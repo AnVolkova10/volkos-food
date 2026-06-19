@@ -1715,7 +1715,15 @@ Estados de app sugeridos:
   - El detalle carga `Items`, `Inventory`, `RecipeItems` y `availableRecipes` si todavía no están cargados.
   - Muestra metadata, estado de disponibilidad, requeridos, alternativas, opcionales, básicos/no descontables, tools, supplies, instrucciones, notas, faltantes y avisos.
   - No cocina ni descuenta inventario todavía; eso queda para el flujo de revisión editable y `cookRecipe`.
-- [ ] Mostrar faltantes.
+- [x] Mostrar faltantes.
+  - Se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal de faltantes/reposición.
+  - `App.tsx` agrega la vista `Faltantes` al selector temporal.
+  - La pantalla carga `Items` e `Inventory` desde el store si todavía no están cargados.
+  - La lógica vive en frontend por ahora y no requiere cambios en `apps-script/Code.gs`.
+  - Filtra filas activas de `Inventory` cuyo `quantity <= Items.low`, cruzadas con `Items.active=true`.
+  - Agrupa por `Items.market`; si un item tiene varios markets, aparece en cada grupo; si no tiene market, va a `Sin mercado`.
+  - Muestra cantidad actual, low, unidad, lugar de guardado y notas.
+  - Esta pantalla no resuelve faltantes por receta, alternativas ni lista de compras final; eso queda para `ShoppingList` post-MVP o `getShoppingListCandidates`.
 - [ ] Actualizar inventario manualmente.
 - [ ] Crear vista/formulario para agregar item.
 - [ ] Mostrar revisión editable de consumos antes de confirmar una cocinada.
@@ -1964,6 +1972,8 @@ Estado después de esta actualización: la cola de implementación y validación
 - [x] Decisión/implementación: `Recipes.meal` pasa a ser lista comma-separated; frontend lo tipa como `string[]`, Apps Script lo parsea con `parseList()` y `addRecipe` lo acepta como lista. `Recipes.occasion` queda string simple por ahora.
 
 Estado después de esta actualización: la cola actual quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
+
+- [ ] Implementación: se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal `Faltantes`, basada en `Items + Inventory`, sin tocar Apps Script. Muestra low stock por inventario (`Inventory.quantity <= Items.low`) agrupado por `Items.market`; la lista de compras final por recetas/alternativas queda fuera de este paso.
 
 ## Riesgos
 

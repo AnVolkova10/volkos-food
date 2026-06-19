@@ -63,7 +63,7 @@ export function CookableRecipesScreen({
               )}
             </p>
             <button
-              className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
               onClick={() => void loadAvailableRecipes()}
               disabled={isLoadingAvailableRecipes}
@@ -178,7 +178,7 @@ function RecipeCard({
 
   return (
     <button
-      className="grid w-full gap-3 rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-slate-300 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 focus-visible:outline-none"
+      className="grid w-full cursor-pointer gap-3 rounded-lg border border-slate-200 bg-white p-4 text-left transition hover:border-slate-300 hover:bg-white/80 focus-visible:ring-2 focus-visible:ring-slate-900 focus-visible:ring-offset-2 focus-visible:outline-none"
       type="button"
       onClick={() => onOpenRecipe(availableRecipe.recipe.id)}
     >

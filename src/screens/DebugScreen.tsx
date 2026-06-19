@@ -109,7 +109,7 @@ export function DebugScreen() {
               </p>
             </div>
             <button
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
               onClick={() => void loadItems()}
               disabled={isLoadingItems}
@@ -189,7 +189,7 @@ export function DebugScreen() {
               </p>
             </div>
             <button
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
               onClick={() => void loadInventory()}
               disabled={isLoadingInventory}
@@ -276,7 +276,7 @@ export function DebugScreen() {
               </p>
             </div>
             <button
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
               onClick={() => void loadRecipes()}
               disabled={isLoadingRecipes}
@@ -368,7 +368,7 @@ export function DebugScreen() {
               </p>
             </div>
             <button
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
               onClick={() => void loadRecipeItems()}
               disabled={isLoadingRecipeItems}
@@ -457,7 +457,7 @@ export function DebugScreen() {
               </p>
             </div>
             <button
-              className="rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="cursor-pointer rounded-md border border-slate-300 px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
               type="button"
               onClick={() => void loadAvailableRecipes()}
               disabled={isLoadingAvailableRecipes}

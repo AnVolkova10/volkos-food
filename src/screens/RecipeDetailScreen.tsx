@@ -118,7 +118,7 @@ export function RecipeDetailScreen({
     <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-950 sm:px-6">
       <section className="mx-auto grid w-full max-w-3xl gap-5">
         <button
-          className="w-fit rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+          className="w-fit cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
           type="button"
           onClick={onBack}
         >
