@@ -1,6 +1,11 @@
 // Tipos de catálogo e inventario.
 export type ItemKind = 'ingredient' | 'tool' | 'supply' | 'prep';
 
+export type FieldOption<TValue extends string = string> = {
+  value: TValue;
+  label: string;
+};
+
 export type Item = {
   id: string;
   name: string;
@@ -184,6 +189,9 @@ export type StoreActions = {
   loadRecipeItems: () => Promise<void>;
   loadAvailableRecipes: () => Promise<void>;
   addItem: (payload: AddItemPayload) => Promise<Item | null>;
+  upsertItemPrice: (
+    payload: UpsertItemPricePayload,
+  ) => Promise<ItemPrice | null>;
   updateInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
   clearError: () => void;
 };
@@ -199,6 +207,7 @@ export type AppsScriptAction =
   | 'getRecipeItems'
   | 'getAvailableRecipes'
   | 'updateInventoryItem'
+  | 'upsertItemPrice'
   | 'cookRecipe'
   | 'addItem'
   | 'addRecipe'
@@ -246,6 +255,10 @@ export type AddItemResponseData = {
   item: Item | null;
 };
 
+export type UpsertItemPriceResponseData = {
+  itemPrice: ItemPrice | null;
+};
+
 export type CookRecipeResponseData = {
   recipeId: string;
   inventory: InventoryItem[];
@@ -266,6 +279,17 @@ export type AddItemPayload = {
   taste?: string[];
   base?: boolean;
   low?: number;
+  notes?: string;
+  active?: boolean;
+};
+
+export type UpsertItemPricePayload = {
+  itemId: string;
+  market: string;
+  price: number;
+  currency?: string;
+  quantity?: number;
+  unit?: string;
   notes?: string;
   active?: boolean;
 };

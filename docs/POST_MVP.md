@@ -19,6 +19,7 @@ Regla de uso:
 - Publicación en stores.
 - Multi-user para amigues.
 - Migración futura a una base de datos real.
+- Aviso de vencimientos al entrar en la app.
 
 ### Datos Y Sheets
 

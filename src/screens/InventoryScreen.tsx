@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { InventoryQuantityEditor } from '@/components/InventoryQuantityEditor';
+import { NON_PURCHASABLE_ITEM_KINDS } from '@/consts';
 import { useStore } from '@/store/useStore';
 import type {
   InventoryItem,
@@ -201,7 +202,7 @@ function InventoryItemCard({
 
           <div className="grid gap-1 text-sm text-slate-700 sm:grid-cols-3">
             <p className="m-0">Actual: {formatCurrentQuantity(row)}</p>
-            <p className="m-0">Low: {formatQuantity(row.item.low, row.unit)}</p>
+            <p className="m-0">Low: {formatLowStock(row)}</p>
             <p className="m-0">Guardado: {row.storage || '-'}</p>
           </div>
 
@@ -290,11 +291,15 @@ function getSortValue(value: string) {
 }
 
 function isLowStockRow(row: InventoryRow) {
-  if (!row.inventoryItem) {
+  if (!row.inventoryItem || !isLowStockApplicable(row.item)) {
     return false;
   }
 
   return row.inventoryItem.quantity <= row.item.low;
+}
+
+function isLowStockApplicable(item: Item) {
+  return !NON_PURCHASABLE_ITEM_KINDS.includes(item.kind);
 }
 
 function getInventoryStatus(row: InventoryRow) {
@@ -341,6 +346,14 @@ function formatCurrentQuantity(row: InventoryRow) {
   }
 
   return formatQuantity(row.inventoryItem.quantity, row.unit);
+}
+
+function formatLowStock(row: InventoryRow) {
+  if (!isLowStockApplicable(row.item)) {
+    return 'no aplica';
+  }
+
+  return formatQuantity(row.item.low, row.unit);
 }
 
 function formatQuantity(quantity: number, unit: string) {

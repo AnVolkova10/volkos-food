@@ -116,6 +116,35 @@ Esperado:
 - Devuelve `data.inventoryItem`.
 - Completa `updatedAt`.
 
+### Escritura de precios
+
+Probar `upsertItemPrice` con `POST` después de tener al menos un item válido en `Items`.
+
+Body esperado:
+
+```json
+{
+  "action": "upsertItemPrice",
+  "payload": {
+    "itemId": "egg",
+    "market": "mayorista",
+    "price": 10000,
+    "currency": "ARS",
+    "quantity": 12,
+    "unit": "unit",
+    "notes": "pack"
+  }
+}
+```
+
+Esperado:
+
+- Si existe una fila activa para `itemId + market`, la actualiza.
+- Si no existe, crea una fila en `ItemPrices`.
+- Devuelve `ok: true`.
+- Devuelve `data.itemPrice`.
+- Completa `updatedAt`.
+
 ### Cocinar receta
 
 Probar `cookRecipe` recién después de tener:
@@ -171,6 +200,7 @@ POST:
 - `updateInventoryItem`
 - `cookRecipe`
 - `addItem`
+- `upsertItemPrice`
 - `addRecipe`
 - `addRecipeItem`
 

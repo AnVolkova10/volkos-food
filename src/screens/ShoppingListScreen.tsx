@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { InventoryQuantityEditor } from '@/components/InventoryQuantityEditor';
+import { NON_PURCHASABLE_ITEM_KINDS } from '@/consts';
 import { useStore } from '@/store/useStore';
 import type {
   InventoryItem,
@@ -287,7 +288,11 @@ function buildLowStockShoppingItems(
     .forEach((inventoryItem) => {
       const item = itemById.get(inventoryItem.itemId);
 
-      if (!item || inventoryItem.quantity > item.low) {
+      if (
+        !item ||
+        NON_PURCHASABLE_ITEM_KINDS.includes(item.kind) ||
+        inventoryItem.quantity > item.low
+      ) {
         return;
       }
 

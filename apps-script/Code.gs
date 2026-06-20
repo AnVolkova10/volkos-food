@@ -82,6 +82,7 @@ const SHEET_SCHEMAS = [
 const ITEM_KINDS = ['ingredient', 'tool', 'supply', 'prep'];
 const REQUIREMENTS = ['required', 'optional', 'base'];
 const GROUP_RULES = ['one_of'];
+const NON_PURCHASABLE_ITEM_KINDS = ['prep'];
 
 function doGet(e) {
   return routeRequest('GET', e);
@@ -145,6 +146,7 @@ function handleAction(method, action, payload) {
     'updateInventoryItem',
     'cookRecipe',
     'addItem',
+    'upsertItemPrice',
     'addRecipe',
     'addRecipeItem',
   ];
@@ -188,6 +190,10 @@ function handleAction(method, action, payload) {
 
   if (action === 'addItem') {
     return addItem(spreadsheet, payload, action);
+  }
+
+  if (action === 'upsertItemPrice') {
+    return upsertItemPrice(spreadsheet, payload, action);
   }
 
   if (action === 'addRecipe') {
@@ -1232,7 +1238,10 @@ function evaluateRecipeItemAvailability(recipeItem, itemById, inventoryByItemId)
     };
   }
 
-  const lowStockWarning = inventoryItem && typeof item.low === 'number' && inventoryItem.quantity <= item.low
+  const lowStockWarning = inventoryItem
+    && isLowStockApplicableItem(item)
+    && typeof item.low === 'number'
+    && inventoryItem.quantity <= item.low
     ? availabilityItem
     : null;
 
@@ -1333,7 +1342,12 @@ function buildShoppingListCandidates(model, availableRecipes) {
 
   model.inventory.forEach(function (inventoryItem) {
     const item = itemById[inventoryItem.itemId];
-    if (!item || !item.active || !inventoryItem.active) return;
+    if (
+      !item ||
+      !item.active ||
+      !inventoryItem.active ||
+      !isLowStockApplicableItem(item)
+    ) return;
 
     if (inventoryItem.quantity <= item.low) {
       candidatesById[item.id] = {
@@ -1598,7 +1612,10 @@ function cookRecipe(spreadsheet, payload, action) {
   const lowStockWarnings = updatedInventory
     .filter(function (inventoryItem) {
       const item = itemById[inventoryItem.itemId];
-      return item && !item.base && inventoryItem.quantity <= item.low;
+      return item
+        && !item.base
+        && isLowStockApplicableItem(item)
+        && inventoryItem.quantity <= item.low;
     })
     .map(function (inventoryItem) {
       const item = itemById[inventoryItem.itemId];
@@ -1768,6 +1785,101 @@ function addItem(spreadsheet, payload, action) {
   return jsonResponse(true, { item: item }, [], { action });
 }
 
+function upsertItemPrice(spreadsheet, payload, action) {
+  const itemId = parseString(payload.itemId);
+  const market = parseString(payload.market);
+  const errors = [];
+  const itemsResult = readItems(spreadsheet);
+  const itemById = indexBy(itemsResult.rows, 'id');
+  const item = itemById[itemId];
+  const price = parseNumber(payload.price, null, ITEM_PRICES_SHEET_NAME, null, 'price', errors);
+  const quantity = parseNumber(payload.quantity, 1, ITEM_PRICES_SHEET_NAME, null, 'quantity', errors);
+
+  if (!itemId || !item) {
+    errors.push(createIssue({
+      tab: ITEM_PRICES_SHEET_NAME,
+      id: itemId,
+      field: 'itemId',
+      severity: 'error',
+      code: 'broken_reference',
+      message: 'itemId no existe en Items: ' + itemId + '.',
+    }));
+  }
+
+  if (!market) {
+    errors.push(createIssue({
+      tab: ITEM_PRICES_SHEET_NAME,
+      id: itemId,
+      field: 'market',
+      severity: 'error',
+      code: 'missing_required_field',
+      message: 'market es requerido para guardar precio.',
+    }));
+  }
+
+  if (price === null || price < 0) {
+    errors.push(createIssue({
+      tab: ITEM_PRICES_SHEET_NAME,
+      id: itemId + ':' + market,
+      field: 'price',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'price debe ser un número mayor o igual a 0.',
+    }));
+  }
+
+  if (quantity === null || quantity <= 0) {
+    errors.push(createIssue({
+      tab: ITEM_PRICES_SHEET_NAME,
+      id: itemId + ':' + market,
+      field: 'quantity',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'quantity debe ser un número mayor a 0.',
+    }));
+  }
+
+  errors.push.apply(errors, itemsResult.errors);
+
+  if (hasBlockingErrors(errors)) {
+    return jsonResponse(false, { itemPrice: null }, errors, { action });
+  }
+
+  const context = getSheetContext(spreadsheet, ITEM_PRICES_SHEET_NAME, ITEM_PRICES_HEADERS);
+  const activeRows = findItemPriceRows(context.sheet, context.headerMap, itemId, market, true);
+
+  if (activeRows.length > 1) {
+    return jsonResponse(false, { itemPrice: null }, [createIssue({
+      tab: ITEM_PRICES_SHEET_NAME,
+      id: itemId + ':' + market,
+      field: 'market',
+      severity: 'error',
+      code: 'duplicate_id',
+      message: 'Hay más de una fila activa de ItemPrices para ' + itemId + ' en ' + market + '.',
+    })], { action });
+  }
+
+  const itemPrice = {
+    itemId: itemId,
+    market: market,
+    price: price,
+    currency: parseString(payload.currency) || 'ARS',
+    quantity: quantity,
+    unit: parseString(payload.unit) || item.unit,
+    updatedAt: new Date().toISOString(),
+    notes: parseString(payload.notes),
+    active: typeof payload.active === 'boolean' ? payload.active : true,
+  };
+
+  if (activeRows.length === 1) {
+    writeObjectToRow(context.sheet, context.headerMap, activeRows[0], itemPrice);
+  } else {
+    appendObjectRow(context.sheet, context.headerMap, itemPrice);
+  }
+
+  return jsonResponse(true, { itemPrice: itemPrice }, [], { action });
+}
+
 function addRecipe(spreadsheet, payload, action) {
   const recipe = {
     id: parseString(payload.id),
@@ -1921,6 +2033,34 @@ function findInventoryRows(sheet, headerMap, itemId, activeOnly) {
   return rows;
 }
 
+function findItemPriceRows(sheet, headerMap, itemId, market, activeOnly) {
+  const rows = [];
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+  const targetKey = createItemPriceLookupKey(itemId, market);
+
+  if (lastRow < 2) return rows;
+
+  const values = sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+
+  values.forEach(function (row, index) {
+    const currentItemId = parseString(row[headerMap.itemId - 1]);
+    const currentMarket = parseString(row[headerMap.market - 1]);
+    const active = parseBoolean(row[headerMap.active - 1], true, ITEM_PRICES_SHEET_NAME, index + 2, 'active', []);
+    const currentKey = createItemPriceLookupKey(currentItemId, currentMarket);
+
+    if (currentKey === targetKey && (!activeOnly || active)) {
+      rows.push(index + 2);
+    }
+  });
+
+  return rows;
+}
+
+function createItemPriceLookupKey(itemId, market) {
+  return parseString(itemId).toLowerCase() + '::' + parseString(market).toLowerCase();
+}
+
 function writeObjectToRow(sheet, headerMap, rowNumber, objectValue) {
   Object.keys(objectValue).forEach(function (field) {
     if (!headerMap[field]) return;
@@ -2045,6 +2185,10 @@ function parseDateString(value) {
   }
 
   return parseString(value);
+}
+
+function isLowStockApplicableItem(item) {
+  return NON_PURCHASABLE_ITEM_KINDS.indexOf(item.kind) === -1;
 }
 
 function defaultQuantityForItem(item) {

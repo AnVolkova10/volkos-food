@@ -1754,7 +1754,15 @@ Estados de app sugeridos:
 - [x] Crear vista/formulario para agregar item.
   - Se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`.
   - La pantalla usa Tailwind y permite cargar un item nuevo en `Items`.
-  - El formulario autogenera `id` desde `name`, pero permite editarlo manualmente.
+  - El formulario pide primero `id` manual en `snake_case`, pensado para cargarlo en inglés; `name` no modifica el `id`.
+  - `kind`, `cat`, `unit` y `storage` se cargan como selects simples.
+  - `market`, `diet` y `taste` se cargan como multiselects por chips.
+  - `img` queda como texto libre para permitir emoji, URL, asset local o varios iconos juntos.
+  - Las opciones salen de `src/consts/index.ts` y se combinan con valores ya existentes en `Items`.
+  - Al seleccionar markets, se muestran campos opcionales de precio por market y se guardan en `ItemPrices` si tienen precio.
+  - Si `kind=prep`, `low` no se muestra en el alta rápida y se guarda como `0`.
+  - Al entrar y al guardar correctamente, la pantalla scrollea arriba para mostrar el estado.
+  - Después de validar localmente, se ocultan errores del formulario viejo mientras guarda para evitar flashes de duplicado.
   - Permite cargar stock inicial en `Inventory` en el mismo flujo mediante `updateInventoryItem`.
   - Stock inicial expone `quantity`, `dueDate` opcional y `notes`.
   - El stock inicial usa automáticamente `Items.unit` y `Items.storage`; no se exponen overrides en el alta rápida para evitar carga duplicada.
@@ -2018,6 +2026,7 @@ Estado después de esta actualización: la cola actual quedó volcada a `docs/PR
 - [ ] Implementación: se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal `Faltantes`, basada en `Items + Inventory`, sin tocar Apps Script. Muestra low stock por inventario (`Inventory.quantity <= Items.low`) agrupado por `Items.market`; la lista de compras final por recetas/alternativas queda fuera de este paso.
 - [ ] Implementación: se agregó edición manual de inventario desde `ShoppingListScreen` y `InventoryScreen` usando `useStore.updateInventoryItem()` y `src/components/InventoryQuantityEditor.tsx`; `InventoryScreen` lista todos los items activos para actualizar stock aunque no estén en faltantes.
 - [ ] Implementación: se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`; usa `foodApi.addItem()` y `useStore.addItem()` para alta de catálogo, permite stock inicial opcional con `updateInventoryItem()`, carga `quantity`, `dueDate` opcional y `notes`, reutiliza `Items.unit`/`Items.storage` para no duplicar carga y resetea el formulario para cargar otro item sin tocar `apps-script/Code.gs`.
+- [ ] Implementación: `AddItemScreen` ahora pide `id` manual primero, sin autocompletar desde `name`; usa selects/multiselects alimentados por `src/consts/index.ts` + valores existentes en Sheets; `img` queda libre para iconos combinados; al seleccionar markets muestra campos opcionales de precio por market y guarda filas en `ItemPrices` con `upsertItemPrice`; `prep` guarda `low=0`, no aparece en faltantes/warnings por low stock y en inventario muestra `Low: no aplica`; no cambian headers de Apps Script.
 - [ ] Decisión/implementación: `Inventory` queda simplificado como stock puro (`itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`); `Items.unit` y `Items.storage` pasan a ser la única fuente de unidad y guardado en el MVP.
 - [ ] Decisión/implementación: se agregó `ItemPrices` como tab MVP para precios por market con headers `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`; frontend/store/debug ya tienen lectura `getItemPrices`, `DebugScreen` y `ShoppingListScreen` calculan precio unitario como dato derivado, normalizando `g`/`kg` a `kg` y `ml`/`l` a `l`, pero todavía no hay UI final para editar precios.
 - [ ] Nota de migración: después de copiar `apps-script/Code.gs` remoto y correr `migrateSchema`, `ensureSchema()` preservará columnas viejas `unit`/`storage` de `Inventory` como extras; si la prueba sale bien, se pueden borrar manualmente de la Sheet.

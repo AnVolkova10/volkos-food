@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { foodApi } from '@/services/foodApi';
-import type { DataIssue, InventoryItem, Item, Store } from '@/types';
+import type { DataIssue, InventoryItem, Item, ItemPrice, Store } from '@/types';
 
 export const useStore = create<Store>((set, get) => ({
   items: [],
@@ -311,6 +311,51 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  upsertItemPrice: async (payload) => {
+    if (get().isSaving) {
+      return null;
+    }
+
+    set({
+      isSaving: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.upsertItemPrice(payload);
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+      const itemPrice = response.data.itemPrice;
+
+      set((state) => ({
+        itemPrices: response.ok && itemPrice
+          ? upsertItemPriceRow(state.itemPrices, itemPrice)
+          : state.itemPrices,
+        isSaving: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedItemPrices: true,
+      }));
+
+      return response.ok ? itemPrice : null;
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo guardar ItemPrices por un error inesperado del frontend.',
+      };
+
+      set({
+        isSaving: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+      });
+
+      return null;
+    }
+  },
+
   updateInventoryItem: async (payload) => {
     if (get().isSaving) {
       return;
@@ -390,5 +435,22 @@ function upsertInventoryItem(
 
   return inventory.map((inventoryItem, index) =>
     index === existingIndex ? updatedInventoryItem : inventoryItem,
+  );
+}
+
+function upsertItemPriceRow(itemPrices: ItemPrice[], itemPrice: ItemPrice) {
+  const existingIndex = itemPrices.findIndex(
+    (currentItemPrice) =>
+      currentItemPrice.itemId === itemPrice.itemId
+      && currentItemPrice.market === itemPrice.market
+      && currentItemPrice.active,
+  );
+
+  if (existingIndex === -1) {
+    return [...itemPrices, itemPrice];
+  }
+
+  return itemPrices.map((currentItemPrice, index) =>
+    index === existingIndex ? itemPrice : currentItemPrice,
   );
 }
