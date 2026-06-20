@@ -311,6 +311,65 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  updateItem: async (payload) => {
+    if (get().isSaving) {
+      return null;
+    }
+
+    set({
+      isSaving: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.updateItem(payload);
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+      const updatedItem = response.data.item;
+      const previousItemId = response.data.previousItemId || payload.originalId;
+
+      set((state) => ({
+        items: response.ok && updatedItem
+          ? replaceItemById(state.items, previousItemId, updatedItem)
+          : state.items,
+        inventory: response.ok && updatedItem
+          ? replaceInventoryItemId(state.inventory, previousItemId, updatedItem.id)
+          : state.inventory,
+        itemPrices: response.ok && updatedItem
+          ? replaceItemPricesItemId(state.itemPrices, previousItemId, updatedItem.id)
+          : state.itemPrices,
+        recipeItems: response.ok && updatedItem
+          ? replaceRecipeItemsItemId(state.recipeItems, previousItemId, updatedItem.id)
+          : state.recipeItems,
+        isSaving: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedItems: true,
+      }));
+
+      if (response.ok && updatedItem && get().hasLoadedAvailableRecipes) {
+        void get().loadAvailableRecipes();
+      }
+
+      return response.ok ? updatedItem : null;
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo actualizar el item por un error inesperado del frontend.',
+      };
+
+      set({
+        isSaving: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+      });
+
+      return null;
+    }
+  },
+
   upsertItemPrice: async (payload) => {
     if (get().isSaving) {
       return null;
@@ -420,6 +479,12 @@ function upsertItem(items: Item[], createdItem: Item) {
   );
 }
 
+function replaceItemById(items: Item[], previousItemId: string, updatedItem: Item) {
+  return items.map((item) =>
+    item.id === previousItemId ? updatedItem : item,
+  );
+}
+
 function upsertInventoryItem(
   inventory: InventoryItem[],
   updatedInventoryItem: InventoryItem,
@@ -435,6 +500,42 @@ function upsertInventoryItem(
 
   return inventory.map((inventoryItem, index) =>
     index === existingIndex ? updatedInventoryItem : inventoryItem,
+  );
+}
+
+function replaceInventoryItemId(
+  inventory: InventoryItem[],
+  previousItemId: string,
+  nextItemId: string,
+) {
+  return inventory.map((inventoryItem) =>
+    inventoryItem.itemId === previousItemId
+      ? { ...inventoryItem, itemId: nextItemId }
+      : inventoryItem,
+  );
+}
+
+function replaceItemPricesItemId(
+  itemPrices: ItemPrice[],
+  previousItemId: string,
+  nextItemId: string,
+) {
+  return itemPrices.map((itemPrice) =>
+    itemPrice.itemId === previousItemId
+      ? { ...itemPrice, itemId: nextItemId }
+      : itemPrice,
+  );
+}
+
+function replaceRecipeItemsItemId(
+  recipeItems: Store['recipeItems'],
+  previousItemId: string,
+  nextItemId: string,
+) {
+  return recipeItems.map((recipeItem) =>
+    recipeItem.itemId === previousItemId
+      ? { ...recipeItem, itemId: nextItemId }
+      : recipeItem,
   );
 }
 

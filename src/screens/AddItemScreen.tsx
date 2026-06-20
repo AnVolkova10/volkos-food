@@ -14,8 +14,11 @@ import { useStore } from '@/store/useStore';
 import type {
   AddItemPayload,
   FieldOption,
+  InventoryItem,
   Item,
+  ItemPrice,
   ItemKind,
+  UpdateItemPayload,
   UpsertItemPricePayload,
 } from '@/types';
 
@@ -70,18 +73,44 @@ const INITIAL_FORM_VALUES: ItemFormValues = {
   pricesByMarket: {},
 };
 
-export function AddItemScreen() {
+type AddItemScreenProps = {
+  itemId?: string;
+  onBack?: () => void;
+  onSaved?: (itemId: string) => void;
+};
+
+export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = {}) {
   const items = useStore((state) => state.items);
+  const inventory = useStore((state) => state.inventory);
+  const itemPrices = useStore((state) => state.itemPrices);
   const hasLoadedItems = useStore((state) => state.hasLoadedItems);
+  const hasLoadedInventory = useStore((state) => state.hasLoadedInventory);
+  const hasLoadedItemPrices = useStore((state) => state.hasLoadedItemPrices);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
+  const isLoadingInventory = useStore((state) => state.isLoadingInventory);
+  const isLoadingItemPrices = useStore((state) => state.isLoadingItemPrices);
   const isSaving = useStore((state) => state.isSaving);
   const error = useStore((state) => state.error);
   const loadItems = useStore((state) => state.loadItems);
+  const loadInventory = useStore((state) => state.loadInventory);
+  const loadItemPrices = useStore((state) => state.loadItemPrices);
   const addItem = useStore((state) => state.addItem);
+  const updateItem = useStore((state) => state.updateItem);
   const upsertItemPrice = useStore((state) => state.upsertItemPrice);
   const updateInventoryItem = useStore((state) => state.updateInventoryItem);
 
+  const isEditMode = Boolean(itemId);
+  const itemToEdit = itemId
+    ? items.find((item) => item.id === itemId) ?? null
+    : null;
+  const inventoryItemToEdit = itemId
+    ? inventory.find((inventoryItem) => inventoryItem.itemId === itemId && inventoryItem.active) ?? null
+    : null;
+  const itemPricesToEdit = itemId
+    ? itemPrices.filter((itemPrice) => itemPrice.itemId === itemId && itemPrice.active)
+    : [];
   const [form, setForm] = useState<ItemFormValues>(INITIAL_FORM_VALUES);
+  const [initializedEditItemId, setInitializedEditItemId] = useState<string | null>(null);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
@@ -93,10 +122,55 @@ export function AddItemScreen() {
     if (!hasLoadedItems) {
       void loadItems();
     }
-  }, [hasLoadedItems, loadItems]);
+
+    if (isEditMode && !hasLoadedInventory) {
+      void loadInventory();
+    }
+
+    if (isEditMode && !hasLoadedItemPrices) {
+      void loadItemPrices();
+    }
+  }, [
+    hasLoadedItems,
+    hasLoadedInventory,
+    hasLoadedItemPrices,
+    isEditMode,
+    loadItems,
+    loadInventory,
+    loadItemPrices,
+  ]);
+
+  useEffect(() => {
+    if (
+      !isEditMode ||
+      !itemId ||
+      !itemToEdit ||
+      !hasLoadedInventory ||
+      !hasLoadedItemPrices ||
+      initializedEditItemId === itemId
+    ) {
+      return;
+    }
+
+    setForm(
+      buildEditFormValues(itemToEdit, inventoryItemToEdit, itemPricesToEdit),
+    );
+    setInitializedEditItemId(itemId);
+    setHasTriedSubmit(false);
+    setSuccessMessage(null);
+  }, [
+    hasLoadedInventory,
+    hasLoadedItemPrices,
+    initializedEditItemId,
+    inventoryItemToEdit,
+    isEditMode,
+    itemId,
+    itemPricesToEdit,
+    itemToEdit,
+  ]);
 
   const isNonPurchasableKind = isNonPurchasableItemKind(form.kind);
-  const validationErrors = validateItemForm(form, items);
+  const validationErrors = validateItemForm(form, items, itemId ?? null);
   const visibleValidationErrors =
     !isSaving && hasTriedSubmit ? validationErrors : [];
   const categoryOptions = mergeOptions(
@@ -221,15 +295,17 @@ export function AddItemScreen() {
     setHasTriedSubmit(false);
 
     const payload = buildAddItemPayload(form);
-    const createdItem = await addItem(payload);
+    const savedItem = isEditMode && itemId
+      ? await updateItem(buildUpdateItemPayload(form, itemId))
+      : await addItem(payload);
 
-    if (!createdItem) {
+    if (!savedItem) {
       return;
     }
 
     if (form.addInitialStock) {
       await updateInventoryItem({
-        itemId: createdItem.id,
+        itemId: savedItem.id,
         quantity: parseDecimal(form.inventoryQuantity) ?? 0,
         dueDate: form.inventoryDueDate.trim(),
         notes: form.inventoryNotes.trim(),
@@ -237,7 +313,7 @@ export function AddItemScreen() {
       });
     }
 
-    const itemPricePayloads = buildItemPricePayloads(form, createdItem.id);
+    const itemPricePayloads = buildItemPricePayloads(form, savedItem.id);
     let savedPriceCount = 0;
 
     for (const itemPricePayload of itemPricePayloads) {
@@ -248,12 +324,27 @@ export function AddItemScreen() {
       }
     }
 
-    resetForm(true);
+    if (isEditMode) {
+      setInitializedEditItemId(savedItem.id);
+      onSaved?.(savedItem.id);
+    } else {
+      resetForm(true);
+    }
+
     setSuccessMessage(
-      formatSuccessMessage(createdItem.name, savedPriceCount, itemPricePayloads.length),
+      formatSuccessMessage(
+        savedItem.name,
+        savedPriceCount,
+        itemPricePayloads.length,
+        isEditMode,
+      ),
     );
     requestAnimationFrame(() => scrollToTop());
   };
+
+  const isLoadingEditData =
+    isEditMode && (isLoadingItems || isLoadingInventory || isLoadingItemPrices);
+  const shouldRenderForm = !isEditMode || Boolean(itemToEdit);
 
   return (
     <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-950 sm:px-6">
@@ -262,15 +353,40 @@ export function AddItemScreen() {
           <p className="m-0 text-sm font-bold uppercase text-emerald-700">
             Volko&apos;s Food
           </p>
-          <h1 className="m-0 text-3xl leading-none font-bold">Agregar item</h1>
+          <h1 className="m-0 text-3xl leading-none font-bold">
+            {isEditMode ? 'Editar item' : 'Agregar item'}
+          </h1>
           <p className="m-0 text-sm text-slate-600">
-            Alta rápida para catálogo e inventario.
+            {isEditMode
+              ? 'Editar catálogo, stock y precios del item.'
+              : 'Alta rápida para catálogo e inventario.'}
           </p>
+          {onBack ? (
+            <button
+              className="mt-2 w-fit cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+              type="button"
+              onClick={onBack}
+            >
+              Volver a inventario
+            </button>
+          ) : null}
         </header>
 
         {isLoadingItems && !hasLoadedItems ? (
           <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
             Cargando items existentes...
+          </div>
+        ) : null}
+
+        {isLoadingEditData ? (
+          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+            Cargando datos del item...
+          </div>
+        ) : null}
+
+        {isEditMode && hasLoadedItems && !itemToEdit ? (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            No encontré ese item para editar.
           </div>
         ) : null}
 
@@ -297,11 +413,16 @@ export function AddItemScreen() {
           </div>
         ) : null}
 
+        {shouldRenderForm ? (
         <form className="grid gap-4" onSubmit={submitItem}>
           <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4">
             <SectionHeader
               title="Datos del item"
-              subtitle="Primero el ID interno en inglés; después el nombre visible."
+              subtitle={
+                isEditMode
+                  ? 'Si cambiás el ID, se actualizan las referencias técnicas.'
+                  : 'Primero el ID interno en inglés; después el nombre visible.'
+              }
             />
 
             <div className="grid gap-3 sm:grid-cols-2">
@@ -496,13 +617,21 @@ export function AddItemScreen() {
 
           <section className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4">
             <SectionHeader
-              title="Stock inicial"
-              subtitle="Para items que ya tenés en casa."
+              title={isEditMode ? 'Stock' : 'Stock inicial'}
+              subtitle={
+                isEditMode
+                  ? 'Cantidad actual del item en casa.'
+                  : 'Para items que ya tenés en casa.'
+              }
             />
 
             <CheckboxField
               checked={form.addInitialStock}
-              label="Agregar también al inventario"
+              label={
+                isEditMode
+                  ? 'Agregar o actualizar inventario'
+                  : 'Agregar también al inventario'
+              }
               onChange={(checked) => updateField('addInitialStock', checked)}
             />
 
@@ -538,18 +667,25 @@ export function AddItemScreen() {
               type="submit"
               disabled={isSaving}
             >
-              {isSaving ? 'Guardando' : 'Guardar item'}
+              {isSaving
+                ? 'Guardando'
+                : isEditMode
+                  ? 'Guardar cambios'
+                  : 'Guardar item'}
             </button>
-            <button
-              className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-              type="button"
-              onClick={() => resetForm()}
-              disabled={isSaving}
-            >
-              Limpiar
-            </button>
+            {!isEditMode ? (
+              <button
+                className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                type="button"
+                onClick={() => resetForm()}
+                disabled={isSaving}
+              >
+                Limpiar
+              </button>
+            ) : null}
           </div>
         </form>
+        ) : null}
       </section>
     </main>
   );
@@ -738,7 +874,11 @@ function CheckboxField({ label, checked, onChange }: CheckboxFieldProps) {
   );
 }
 
-function validateItemForm(form: ItemFormValues, items: Item[]) {
+function validateItemForm(
+  form: ItemFormValues,
+  items: Item[],
+  originalItemId: string | null,
+) {
   const errors: string[] = [];
   const id = form.id.trim();
   const low = parseDecimal(form.low || '0');
@@ -750,7 +890,7 @@ function validateItemForm(form: ItemFormValues, items: Item[]) {
     errors.push('ID debe estar en snake_case, sin espacios ni tildes.');
   }
 
-  if (items.some((item) => item.id === id)) {
+  if (items.some((item) => item.id === id && item.id !== originalItemId)) {
     errors.push(`Ya existe un item con id ${id}.`);
   }
 
@@ -819,6 +959,68 @@ function buildAddItemPayload(form: ItemFormValues): AddItemPayload {
     notes: form.notes.trim(),
     active: form.active,
   };
+}
+
+function buildUpdateItemPayload(
+  form: ItemFormValues,
+  originalId: string,
+): UpdateItemPayload {
+  return {
+    ...buildAddItemPayload(form),
+    originalId,
+  };
+}
+
+function buildEditFormValues(
+  item: Item,
+  inventoryItem: InventoryItem | null,
+  itemPrices: ItemPrice[],
+): ItemFormValues {
+  return {
+    id: item.id,
+    name: item.name,
+    kind: item.kind,
+    cat: item.cat,
+    unit: item.unit,
+    img: item.img,
+    market: item.market,
+    storage: item.storage,
+    diet: item.diet,
+    taste: item.taste,
+    base: item.base,
+    low: String(item.low),
+    notes: item.notes,
+    active: item.active,
+    addInitialStock: Boolean(inventoryItem),
+    inventoryQuantity: inventoryItem ? String(inventoryItem.quantity) : '1',
+    inventoryDueDate: inventoryItem?.dueDate ?? '',
+    inventoryNotes: inventoryItem?.notes ?? '',
+    pricesByMarket: buildEditPricesByMarket(item, itemPrices),
+  };
+}
+
+function buildEditPricesByMarket(item: Item, itemPrices: ItemPrice[]) {
+  const itemPriceByMarket = new Map(
+    itemPrices.map((itemPrice) => [
+      itemPrice.market,
+      {
+        price:
+          typeof itemPrice.price === 'number' ? String(itemPrice.price) : '',
+        quantity: String(itemPrice.quantity),
+        unit: itemPrice.unit || item.unit,
+        notes: itemPrice.notes,
+      },
+    ]),
+  );
+
+  return item.market.reduce<Record<string, ItemPriceFormValue>>(
+    (pricesByMarket, market) => ({
+      ...pricesByMarket,
+      [market]:
+        itemPriceByMarket.get(market) ?? createInitialPriceFormValue(item.unit),
+    }),
+    {},
+  );
 }
 
 function buildItemPricePayloads(
@@ -908,6 +1110,7 @@ function formatSuccessMessage(
   itemName: string,
   savedPriceCount: number,
   priceCount: number,
+  isEditMode: boolean,
 ) {
   const priceMessage =
     priceCount > 0
@@ -916,7 +1119,9 @@ function formatSuccessMessage(
         } guardado${priceCount === 1 ? '' : 's'}.`
       : '';
 
-  return `Item guardado: ${itemName}. Podés cargar otro.${priceMessage}`;
+  return `${isEditMode ? 'Item actualizado' : 'Item guardado'}: ${itemName}.${
+    isEditMode ? '' : ' Podés cargar otro.'
+  }${priceMessage}`;
 }
 
 function isNonPurchasableItemKind(kind: ItemKind) {

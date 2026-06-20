@@ -10,6 +10,7 @@ type ActiveScreen =
   | 'cookable'
   | 'shoppingList'
   | 'inventory'
+  | 'editItem'
   | 'addItem'
   | 'debug'
   | 'recipeDetail';
@@ -17,6 +18,7 @@ type ActiveScreen =
 export function App() {
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('cookable');
   const [selectedRecipeId, setSelectedRecipeId] = useState<string | null>(null);
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
   const openCookableRecipes = () => {
     setActiveScreen('cookable');
@@ -25,6 +27,15 @@ export function App() {
   const openRecipeDetail = (recipeId: string) => {
     setSelectedRecipeId(recipeId);
     setActiveScreen('recipeDetail');
+  };
+
+  const openInventory = () => {
+    setActiveScreen('inventory');
+  };
+
+  const openItemEdit = (itemId: string) => {
+    setSelectedItemId(itemId);
+    setActiveScreen('editItem');
   };
 
   return (
@@ -46,9 +57,11 @@ export function App() {
             Faltantes
           </button>
           <button
-            className={getNavButtonClass(activeScreen === 'inventory')}
+            className={getNavButtonClass(
+              activeScreen === 'inventory' || activeScreen === 'editItem',
+            )}
             type="button"
-            onClick={() => setActiveScreen('inventory')}
+            onClick={openInventory}
           >
             Inventario
           </button>
@@ -74,8 +87,17 @@ export function App() {
         <CookableRecipesScreen onOpenRecipe={openRecipeDetail} />
       ) : null}
       {activeScreen === 'shoppingList' ? <ShoppingListScreen /> : null}
-      {activeScreen === 'inventory' ? <InventoryScreen /> : null}
+      {activeScreen === 'inventory' ? (
+        <InventoryScreen onOpenItem={openItemEdit} />
+      ) : null}
       {activeScreen === 'addItem' ? <AddItemScreen /> : null}
+      {activeScreen === 'editItem' && selectedItemId ? (
+        <AddItemScreen
+          itemId={selectedItemId}
+          onBack={openInventory}
+          onSaved={setSelectedItemId}
+        />
+      ) : null}
       {activeScreen === 'recipeDetail' && selectedRecipeId ? (
         <RecipeDetailScreen
           recipeId={selectedRecipeId}

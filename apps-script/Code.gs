@@ -146,6 +146,7 @@ function handleAction(method, action, payload) {
     'updateInventoryItem',
     'cookRecipe',
     'addItem',
+    'updateItem',
     'upsertItemPrice',
     'addRecipe',
     'addRecipeItem',
@@ -190,6 +191,10 @@ function handleAction(method, action, payload) {
 
   if (action === 'addItem') {
     return addItem(spreadsheet, payload, action);
+  }
+
+  if (action === 'updateItem') {
+    return updateItem(spreadsheet, payload, action);
   }
 
   if (action === 'upsertItemPrice') {
@@ -1785,6 +1790,115 @@ function addItem(spreadsheet, payload, action) {
   return jsonResponse(true, { item: item }, [], { action });
 }
 
+function updateItem(spreadsheet, payload, action) {
+  const originalId = parseString(payload.originalId);
+  const item = {
+    id: parseString(payload.id),
+    name: parseString(payload.name),
+    kind: parseString(payload.kind),
+    cat: parseString(payload.cat),
+    unit: parseString(payload.unit),
+    img: parseString(payload.img),
+    market: parseList(payload.market),
+    storage: parseString(payload.storage),
+    diet: parseList(payload.diet),
+    taste: parseList(payload.taste),
+    base: typeof payload.base === 'boolean' ? payload.base : false,
+    low: typeof payload.low === 'number' ? payload.low : 0,
+    notes: parseString(payload.notes),
+    active: typeof payload.active === 'boolean' ? payload.active : true,
+  };
+  const errors = [];
+
+  if (!originalId) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      field: 'originalId',
+      severity: 'error',
+      code: 'missing_required_field',
+      message: 'originalId es requerido para editar un item.',
+    }));
+  }
+
+  requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, null, errors);
+
+  if (ITEM_KINDS.indexOf(item.kind) === -1) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'kind',
+      severity: 'error',
+      code: 'invalid_enum',
+      message: 'kind debe ser ingredient, tool, supply o prep.',
+    }));
+  }
+
+  if (typeof item.low === 'number' && item.low < 0) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'low',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'low debe ser un número mayor o igual a 0.',
+    }));
+  }
+
+  const existingItems = readItems(spreadsheet).rows;
+  const existingById = indexBy(existingItems, 'id');
+
+  if (!existingById[originalId]) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: originalId,
+      severity: 'error',
+      code: 'missing_item',
+      message: 'No existe el item original: ' + originalId + '.',
+    }));
+  }
+
+  if (item.id !== originalId && existingById[item.id]) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      severity: 'error',
+      code: 'duplicate_id',
+      message: 'Ya existe un item con id ' + item.id + '.',
+    }));
+  }
+
+  if (hasBlockingErrors(errors)) {
+    return jsonResponse(false, { item: null, previousItemId: originalId }, errors, { action });
+  }
+
+  const context = getSheetContext(spreadsheet, ITEMS_SHEET_NAME, ITEMS_HEADERS);
+  const rows = findItemRows(context.sheet, context.headerMap, originalId);
+
+  if (rows.length !== 1) {
+    return jsonResponse(false, { item: null, previousItemId: originalId }, [createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: originalId,
+      field: 'id',
+      severity: 'error',
+      code: rows.length === 0 ? 'missing_item' : 'duplicate_id',
+      message: rows.length === 0
+        ? 'No se encontró la fila del item original: ' + originalId + '.'
+        : 'Hay más de una fila de Items para ' + originalId + '.',
+    })], { action });
+  }
+
+  writeObjectToRow(context.sheet, context.headerMap, rows[0], item);
+
+  if (item.id !== originalId) {
+    replaceItemIdReferences(spreadsheet, originalId, item.id);
+  }
+
+  return jsonResponse(true, {
+    item: item,
+    previousItemId: originalId,
+  }, [], { action });
+}
+
 function upsertItemPrice(spreadsheet, payload, action) {
   const itemId = parseString(payload.itemId);
   const market = parseString(payload.market);
@@ -2031,6 +2145,57 @@ function findInventoryRows(sheet, headerMap, itemId, activeOnly) {
   });
 
   return rows;
+}
+
+function findItemRows(sheet, headerMap, itemId) {
+  const rows = [];
+  const lastRow = sheet.getLastRow();
+  const lastColumn = sheet.getLastColumn();
+
+  if (lastRow < 2) return rows;
+
+  const values = sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+
+  values.forEach(function (row, index) {
+    const currentItemId = parseString(row[headerMap.id - 1]);
+
+    if (currentItemId === itemId) {
+      rows.push(index + 2);
+    }
+  });
+
+  return rows;
+}
+
+function replaceItemIdReferences(spreadsheet, previousItemId, nextItemId) {
+  replaceSheetFieldValue(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS, 'itemId', previousItemId, nextItemId);
+  replaceSheetFieldValue(spreadsheet, ITEM_PRICES_SHEET_NAME, ITEM_PRICES_HEADERS, 'itemId', previousItemId, nextItemId);
+  replaceSheetFieldValue(spreadsheet, RECIPE_ITEMS_SHEET_NAME, RECIPE_ITEMS_HEADERS, 'itemId', previousItemId, nextItemId);
+}
+
+function replaceSheetFieldValue(spreadsheet, sheetName, headers, field, previousValue, nextValue) {
+  const context = getSheetContext(spreadsheet, sheetName, headers);
+
+  if (!context.sheet || !context.headerMap[field]) {
+    return;
+  }
+
+  const lastRow = context.sheet.getLastRow();
+  const lastColumn = context.sheet.getLastColumn();
+
+  if (lastRow < 2) {
+    return;
+  }
+
+  const values = context.sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+
+  values.forEach(function (row, index) {
+    const currentValue = parseString(row[context.headerMap[field] - 1]);
+
+    if (currentValue === previousValue) {
+      context.sheet.getRange(index + 2, context.headerMap[field]).setValue(nextValue);
+    }
+  });
 }
 
 function findItemPriceRows(sheet, headerMap, itemId, market, activeOnly) {

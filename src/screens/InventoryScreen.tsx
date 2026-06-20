@@ -15,7 +15,11 @@ type InventoryRow = {
   storage: string;
 };
 
-export function InventoryScreen() {
+type InventoryScreenProps = {
+  onOpenItem?: (itemId: string) => void;
+};
+
+export function InventoryScreen({ onOpenItem }: InventoryScreenProps) {
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
@@ -117,6 +121,7 @@ export function InventoryScreen() {
               <StorageSection
                 isSaving={isSaving}
                 key={storage}
+                onOpenItem={onOpenItem}
                 onSaveInventoryItem={updateInventoryItem}
                 rows={rows}
                 storage={storage}
@@ -133,6 +138,7 @@ type StorageSectionProps = {
   storage: string;
   rows: InventoryRow[];
   isSaving: boolean;
+  onOpenItem?: (itemId: string) => void;
   onSaveInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
 };
 
@@ -140,6 +146,7 @@ function StorageSection({
   storage,
   rows,
   isSaving,
+  onOpenItem,
   onSaveInventoryItem,
 }: StorageSectionProps) {
   return (
@@ -158,6 +165,7 @@ function StorageSection({
           <InventoryItemCard
             isSaving={isSaving}
             key={row.item.id}
+            onOpenItem={onOpenItem}
             onSaveInventoryItem={onSaveInventoryItem}
             row={row}
           />
@@ -170,12 +178,14 @@ function StorageSection({
 type InventoryItemCardProps = {
   row: InventoryRow;
   isSaving: boolean;
+  onOpenItem?: (itemId: string) => void;
   onSaveInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
 };
 
 function InventoryItemCard({
   row,
   isSaving,
+  onOpenItem,
   onSaveInventoryItem,
 }: InventoryItemCardProps) {
   const status = getInventoryStatus(row);
@@ -195,9 +205,20 @@ function InventoryItemCard({
               </h2>
               <p className="m-0 text-xs text-slate-500">{row.item.id}</p>
             </div>
-            <p className={`m-0 text-sm font-semibold ${status.className}`}>
-              {status.label}
-            </p>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <p className={`m-0 text-sm font-semibold ${status.className}`}>
+                {status.label}
+              </p>
+              {onOpenItem ? (
+                <button
+                  className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+                  type="button"
+                  onClick={() => onOpenItem(row.item.id)}
+                >
+                  Editar item
+                </button>
+              ) : null}
+            </div>
           </div>
 
           <div className="grid gap-1 text-sm text-slate-700 sm:grid-cols-3">

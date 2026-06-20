@@ -145,6 +145,42 @@ Esperado:
 - Devuelve `data.itemPrice`.
 - Completa `updatedAt`.
 
+### Edición de item
+
+Probar `updateItem` con `POST` para corregir un item existente desde la app.
+
+Body esperado:
+
+```json
+{
+  "action": "updateItem",
+  "payload": {
+    "originalId": "egg",
+    "id": "egg",
+    "name": "Huevo",
+    "kind": "ingredient",
+    "cat": "protein",
+    "unit": "unit",
+    "img": "🥚",
+    "market": ["mayorista"],
+    "storage": "fridge",
+    "diet": ["vegetarian"],
+    "taste": ["salty"],
+    "base": false,
+    "low": 5,
+    "notes": "",
+    "active": true
+  }
+}
+```
+
+Esperado:
+
+- Actualiza la fila existente en `Items`.
+- Si cambia el `id`, reemplaza referencias en `Inventory`, `ItemPrices` y `RecipeItems`.
+- Devuelve `ok: true`.
+- Devuelve `data.item` y `data.previousItemId`.
+
 ### Cocinar receta
 
 Probar `cookRecipe` recién después de tener:
@@ -198,6 +234,7 @@ GET:
 POST:
 
 - `updateInventoryItem`
+- `updateItem`
 - `cookRecipe`
 - `addItem`
 - `upsertItemPrice`

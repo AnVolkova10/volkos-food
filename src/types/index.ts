@@ -189,6 +189,7 @@ export type StoreActions = {
   loadRecipeItems: () => Promise<void>;
   loadAvailableRecipes: () => Promise<void>;
   addItem: (payload: AddItemPayload) => Promise<Item | null>;
+  updateItem: (payload: UpdateItemPayload) => Promise<Item | null>;
   upsertItemPrice: (
     payload: UpsertItemPricePayload,
   ) => Promise<ItemPrice | null>;
@@ -207,6 +208,7 @@ export type AppsScriptAction =
   | 'getRecipeItems'
   | 'getAvailableRecipes'
   | 'updateInventoryItem'
+  | 'updateItem'
   | 'upsertItemPrice'
   | 'cookRecipe'
   | 'addItem'
@@ -255,6 +257,11 @@ export type AddItemResponseData = {
   item: Item | null;
 };
 
+export type UpdateItemResponseData = {
+  item: Item | null;
+  previousItemId: string;
+};
+
 export type UpsertItemPriceResponseData = {
   itemPrice: ItemPrice | null;
 };
@@ -281,6 +288,10 @@ export type AddItemPayload = {
   low?: number;
   notes?: string;
   active?: boolean;
+};
+
+export type UpdateItemPayload = AddItemPayload & {
+  originalId: string;
 };
 
 export type UpsertItemPricePayload = {
