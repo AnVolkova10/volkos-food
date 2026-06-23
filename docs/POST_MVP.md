@@ -20,6 +20,7 @@ Regla de uso:
 - Multi-user para amigues.
 - Migración futura a una base de datos real.
 - Aviso de vencimientos al entrar en la app.
+- Buscador en inventario.
 
 ### Datos Y Sheets
 
@@ -28,15 +29,27 @@ Regla de uso:
 - `Rules` para reglas de repetición, límites, preferencias temporales o dietarias.
 - `Settings` para configuración personal.
 - No crear `ShoppingList`, `History`, `Rules` ni `Settings` en la primera planilla del MVP.
-- `ensureSchema()` del MVP debería crear solo `Items`, `Inventory`, `Recipes` y `RecipeItems`.
+- `ensureSchema()` del MVP crea solo `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
 - Historial de cooking flow, si se decide que entra después del MVP.
 - Guardar en `History` la receta original + los ajustes puntuales usados en una cocinada, por ejemplo si una vez se usó `0.5` morrón aunque la receta diga `1`.
+- Diferenciar mejor estados de stock: si un item tiene `quantity=0`, no mostrarlo como "bajo stock"; mostrarlo como "sin stock" o "no hay stock".
 
 ### Apps Script Y Deploy
 
 - Evaluar `clasp` si copiar/pegar `Code.gs` empieza a molestar o si el Apps Script crece a varios archivos.
 - Evaluar `PropertiesService` para guardar `SPREADSHEET_ID` y otras configs fuera del código si el proyecto deja de ser tan manual.
 - Mientras el MVP sea chico, seguir con flujo manual tipo Armaduki: `Code.gs` versionado en repo, copia manual a Apps Script, nueva versión de deploy y prueba por URL.
+- Revisar performance de carga: entender si la lentitud viene de Apps Script, del tamaño de `Code.gs`, de hacer varias requests juntas o de cómo Google ejecuta el web app.
+- Mantener preferencia por requests cortas y específicas por pantalla antes que una request gigante global, salvo que una medición muestre que conviene batch.
+- Comparar contra Armaduki por qué la carga de alta/lectura se siente más rápida allá y detectar diferencias de requests, parsing, tamaño de respuesta o Apps Script.
+
+## Backlog Concreto
+
+- [ ] Aviso de vencimiento al entrar en la app.
+- [ ] Si hay `0` de un item, mostrar "sin stock" o "no hay stock", no "bajo stock".
+- [ ] Buscador en inventario.
+- [ ] Auditar performance de carga y requests.
+- [ ] Comparar carga de Volko's Food contra Armaduki para entender por qué Armaduki tarda menos.
 
 ### Recetas Y Disponibilidad
 

@@ -1,6 +1,6 @@
 # Project Context - Volko's Food
 
-Este archivo es el handoff vivo de Volko's Food. Una conversación futura de Codex debería poder leer este documento junto con `docs/TODO.md` y entender el estado del proyecto sin depender del chat original.
+Este archivo es el handoff vivo de Volko's Food. Una conversación futura de Codex debería poder leer este documento junto con `docs/TODO - MVP.md` y `docs/POST_MVP.md` para entender el cierre del MVP sin depender del chat original.
 
 ## Qué es Volko's Food
 
@@ -52,7 +52,7 @@ Estado al inicio documental:
 
 Archivos documentales creados:
 
-- `docs/TODO.md`
+- `docs/TODO - MVP.md`
 - `docs/PROJECT_CONTEXT.md`
 - `docs/POST_MVP.md`
 
@@ -70,12 +70,12 @@ Estado actual del workspace:
 - Ya existe `apps-script/README.md` con deploy manual.
 - El deploy manual de Apps Script fue probado por Ángela.
 - `?action=migrateSchema` fue ejecutado contra la planilla real y creó correctamente las tabs MVP con headers.
-- No hay seed real cargado todavía.
-- El frontend ya carga datos reales desde Apps Script para `Items`, `Inventory`, `Recipes`, `RecipeItems` y disponibilidad.
+- No hay seed real versionado todavía; hay datos manuales reales/de prueba cargados por Ángela en la Sheet.
+- El frontend ya carga datos reales desde Apps Script para `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems` y disponibilidad.
 - Existe `src/store/useStore.ts` como store Zustand único del MVP, con loading flags por sección.
 - Existe `src/screens/DebugScreen.tsx` como pantalla técnica temporal para validar Sheets, Apps Script y frontend.
 - Existe `src/screens/CookableRecipesScreen.tsx` como primera pantalla oficial: muestra "Puedo cocinar" y, debajo, "Me falta poco".
-- Hay datos manuales de prueba en la Sheet real, pero no hay seed file versionado ni seed definitivo del proyecto.
+- Existen pantallas MVP para detalle de receta, cocinar/descontar, faltantes, inventario, alta/edición de items y alta de recetas.
 
 ## Referencias inspeccionadas
 
@@ -183,6 +183,7 @@ MVP:
 
 - `Items`
 - `Inventory`
+- `ItemPrices`
 - `Recipes`
 - `RecipeItems`
 
@@ -220,7 +221,7 @@ Decisiones:
 
 Headers MVP:
 
-`itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`
+`itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`
 
 Decisiones:
 
@@ -233,11 +234,30 @@ Decisiones:
 - `quantity=0` en una fila activa significa faltante/candidato de compra.
 - `quantity` vacío, negativo, mal formateado o no numérico es error de datos en filas activas.
 - Filas inactivas se ignoran.
-- `unit` y `storage` pueden sobrescribir `Items.unit` y `Items.storage`; si están vacíos, se usan los defaults de `Items`.
+- `Items.unit` y `Items.storage` son la fuente única de unidad y guardado del MVP.
+- `Inventory` no guarda `unit` ni `storage` como modelo activo.
 - `dueDate` es opcional para el MVP.
 - `updatedAt` puede completarlo Apps Script al escribir.
 - Low stock se calcula como `Inventory.quantity <= Items.low`, solo sobre filas activas.
 - Low stock cuenta como disponible si la cantidad alcanza para cocinar; solo genera `lowStockWarnings` y candidatos de compra/reposición.
+
+### ItemPrices
+
+Headers MVP:
+
+`itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`
+
+Decisiones:
+
+- `ItemPrices` guarda el último precio conocido por item y por market.
+- `ItemPrices.itemId` referencia exactamente `Items.id`.
+- `Items.market` indica dónde se suele comprar un item.
+- `ItemPrices.market` indica dónde se registró ese precio.
+- `price` es el precio total de la presentación cargada.
+- `quantity` y `unit` describen la presentación para poder calcular precio unitario.
+- El frontend calcula precio unitario como dato derivado.
+- Se normalizan unidades de precio simples: `g`/`kg` a `kg` y `ml`/`l` a `l`.
+- El historial de precios queda post-MVP.
 
 ### Recipes
 
@@ -409,10 +429,9 @@ Supplies:
 - Sin aliases ni sustituciones automáticas.
 - Sin sustituciones globales. Las alternativas solo existen dentro de una receta cuando se declaran explícitamente con `RecipeItems.groupId` y `groupRule=one_of`.
 - Sin conversión avanzada de unidades.
-- Para comparar cantidades, `RecipeItems.unit` debe coincidir con la unidad efectiva de inventario.
+- Para comparar cantidades, `RecipeItems.unit` debe coincidir con `Items.unit`.
 - Si `RecipeItems.unit` está vacío, se usa `Items.unit`.
-- Si `Inventory.unit` está vacío, se usa `Items.unit`.
-- Si las unidades efectivas no coinciden, no se intenta adivinar; se reporta warning/error y la receta no entra en disponibilidad estricta.
+- Si las unidades no coinciden, no se intenta adivinar; se reporta warning/error y la receta no entra en disponibilidad estricta.
 - El seed inicial debe usar unidades consistentes.
 
 ## API Apps Script MVP
@@ -422,10 +441,13 @@ Implementada en `apps-script/Code.gs` y desplegada manualmente por Ángela en Ap
 - `migrateSchema` como acción manual/de mantenimiento.
 - `getItems`
 - `getInventory`
+- `getItemPrices`
 - `getRecipes`
 - `getRecipeItems`
 - `getAvailableRecipes`
 - `updateInventoryItem`
+- `updateItem`
+- `upsertItemPrice`
 - `cookRecipe`
 - `addItem`
 - `addRecipe`
@@ -448,6 +470,7 @@ Constantes de tabs:
 ```js
 const ITEMS_SHEET_NAME = 'Items';
 const INVENTORY_SHEET_NAME = 'Inventory';
+const ITEM_PRICES_SHEET_NAME = 'ItemPrices';
 const RECIPES_SHEET_NAME = 'Recipes';
 const RECIPE_ITEMS_SHEET_NAME = 'RecipeItems';
 ```
@@ -455,13 +478,14 @@ const RECIPE_ITEMS_SHEET_NAME = 'RecipeItems';
 Constantes de headers:
 
 - `ITEMS_HEADERS`: `id`, `name`, `kind`, `cat`, `unit`, `img`, `market`, `storage`, `diet`, `taste`, `base`, `low`, `notes`, `active`.
-- `INVENTORY_HEADERS`: `itemId`, `quantity`, `unit`, `storage`, `dueDate`, `notes`, `updatedAt`, `active`.
+- `INVENTORY_HEADERS`: `itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`.
+- `ITEM_PRICES_HEADERS`: `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`.
 - `RECIPES_HEADERS`: `id`, `name`, `description`, `servings`, `time`, `difficulty`, `meal`, `occasion`, `instructions`, `img`, `notes`, `active`.
 - `RECIPE_ITEMS_HEADERS`: `recipeId`, `itemId`, `quantity`, `unit`, `requirement`, `groupId`, `groupRule`, `notes`.
 
 `ensureSchema()`:
 
-- Crea solo tabs MVP faltantes: `Items`, `Inventory`, `Recipes`, `RecipeItems`.
+- Crea solo tabs MVP faltantes: `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems`.
 - No crea `ShoppingList`, `History`, `Rules` ni `Settings`.
 - Agrega headers MVP faltantes al final.
 - No borra datos.
@@ -545,7 +569,7 @@ Deploy manual:
 - Mantener el `SPREADSHEET_ID` real solo en Apps Script remoto.
 - Crear una nueva versión del deployment.
 - Seguir usando la misma URL `/exec` si no cambia.
-- Probar manualmente `migrateSchema`, `getItems`, `getInventory`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes`.
+- Probar manualmente `migrateSchema`, `getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes`.
 - Probar `updateInventoryItem` por `POST` antes de probar `cookRecipe`.
 - Confirmar que todas las respuestas devuelvan `{ ok, data, errors, meta }`.
 - Si cambia la URL `/exec`, actualizar `VITE_APPS_SCRIPT_URL` en `.env`.
@@ -580,13 +604,19 @@ Aliases iniciales:
 Navegación/pantallas MVP:
 
 - Navegación interna con `currentView` y `selectedRecipeId`.
-- `App.tsx` mantiene por ahora un selector temporal entre la pantalla oficial y `DebugScreen`.
-- La primera pantalla oficial es `CookableRecipesScreen`.
+- `App.tsx` mantiene navegación interna simple; React Router queda post-MVP.
+- La pantalla principal es `CookableRecipesScreen`.
 - `CookableRecipesScreen` contiene dos secciones: `Puedo cocinar` y `Me falta poco`.
 - `Puedo cocinar` filtra estados `available` y `missing_optional_only`.
 - `Me falta poco` filtra estados `missing_few` y `missing_base_only`.
 - No se creó una pantalla separada para "me falta poco"; se decidió mostrarlo debajo de las recetas posibles.
-- Vistas futuras/posibles: `home`, `inventory`, `recipeDetail`, `cookRecipe`, `shoppingCandidates`.
+- `RecipeDetailScreen` muestra ficha legible y faltantes/avisos por receta.
+- `CookRecipeScreen` permite revisar consumos y cocinar/descontar inventario.
+- `ShoppingListScreen` funciona como `Faltantes`: candidatos básicos por low stock agrupados por market.
+- `InventoryScreen` muestra inventario agrupado por storage y permite edición rápida de cantidades.
+- `AddItemScreen` sirve para alta y edición completa de items, stock inicial y precios por market.
+- `AddRecipeScreen` permite crear recetas con `RecipeItems`, opcionales, base y grupos `one_of`.
+- `DebugScreen` queda como pantalla técnica temporal para validar Sheets, Apps Script y frontend.
 - React Router queda post-MVP.
 
 Tipos y constantes:
@@ -602,7 +632,7 @@ Services/API:
 
 - `src/services/` es la frontera con Apps Script.
 - `appsScriptClient.ts` maneja transporte, URL, JSON, errores de red y shape `ApiResponse<T>`.
-- `foodApi.ts` expone funciones de dominio como `getItems`, `getInventory`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `updateInventoryItem` y `cookRecipe`.
+- `foodApi.ts` expone funciones de dominio como `getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `updateInventoryItem`, `updateItem`, `upsertItemPrice`, `cookRecipe`, `addItem`, `addRecipe` y `addRecipeItem`.
 - Store y componentes no hacen `fetch` directo.
 - El frontend no debe parsear Sheets crudo; consume datos normalizados por Apps Script.
 
@@ -611,8 +641,9 @@ Store:
 - Usar un solo store Zustand: `src/store/useStore.ts`.
 - No usar slices en el MVP.
 - El store llama a `foodApi`.
-- El store ya maneja datos normalizados de `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes`.
-- El store expone acciones separadas: `loadItems`, `loadInventory`, `loadRecipes`, `loadRecipeItems` y `loadAvailableRecipes`.
+- El store ya maneja datos normalizados de `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems` y `availableRecipes`.
+- El store expone acciones separadas: `loadItems`, `loadInventory`, `loadItemPrices`, `loadRecipes`, `loadRecipeItems` y `loadAvailableRecipes`.
+- El store también expone escrituras MVP: `addItem`, `updateItem`, `updateInventoryItem`, `upsertItemPrice`, `addRecipeWithItems` y `cookRecipe`.
 - No hay `isLoading` global; hay loading flags por sección para evitar acoplamiento manual entre acciones.
 - Evaluar slices solo si el store crece demasiado, mezcla dominios de forma difícil de seguir o supera aproximadamente 200 líneas.
 
@@ -663,7 +694,8 @@ Recetas de prueba sugeridas:
 
 ## Preguntas abiertas
 
-- Si se guardará historial desde MVP o quedará post-MVP.
+- Performance de carga: auditar si la lentitud viene de Apps Script, del tamaño de `Code.gs`, de varias requests simultáneas o de cómo se están pidiendo datos desde el frontend.
+- Comparar carga contra Armaduki para entender por qué allá se siente más rápido.
 
 ## Restricciones importantes
 
@@ -676,100 +708,71 @@ Recetas de prueba sugeridas:
 - No usar `clasp` ni deploy automático en el MVP.
 - No avanzar con seed real ni carga masiva de datos sin pedido explícito de Ángela.
 - `docs/PROJECT_CONTEXT.md` no se actualiza automáticamente; solo se actualiza cuando Ángela lo pide explícitamente.
-- Mientras no se actualice Project Context, las decisiones nuevas se acumulan en `docs/TODO.md`, sección "Pendiente de volcar a PROJECT_CONTEXT.md".
+- `docs/TODO - MVP.md` queda como archivo histórico cerrado del MVP.
+- Para la siguiente fase, crear un nuevo `docs/TODO.md` maestro antes de implementar más features.
 
 ## Estado actual
 
-Documentación inicial creada y complementada con las decisiones conversadas hasta el 18 de junio de 2026. El proyecto ya tiene scaffold frontend, Apps Script MVP, store, debug técnico y primera pantalla oficial conectada a datos reales.
+MVP cerrado documentalmente el 23 de junio de 2026.
 
 Estado activo:
 
-- Paso 0 completo.
-- Paso 1 con decisiones base cerradas.
-- Paso 2, Paso 3, Paso 4, Paso 5 y Paso 6 documentados con decisiones principales.
-- Paso 7, plan de Apps Script, cerrado a nivel documental.
-- Paso 8, plan de frontend, cerrado a nivel documental.
-- Paso 9 en progreso.
-- Scaffold frontend mínimo completo.
-- Tipos de dominio completos para el MVP.
-- Cliente API frontend creado.
-- Store Zustand MVP creado en `src/store/useStore.ts`.
-- Lecturas `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes` conectadas desde frontend.
-- `DebugScreen` creado para validar datos, errores y disponibilidad.
-- `CookableRecipesScreen` creado como pantalla oficial con secciones `Puedo cocinar` y `Me falta poco`.
-- `apps-script/Code.gs` MVP creado.
-- `apps-script/README.md` creado.
-- `migrateSchema` probado contra la planilla real.
+- `docs/TODO - MVP.md` queda como cierre histórico del MVP.
+- `docs/POST_MVP.md` queda como backlog de la siguiente fase.
+- `docs/PROJECT_CONTEXT.md` queda actualizado con el estado de cierre del MVP.
+- El repo tiene scaffold Vite + React + TypeScript, Tailwind, Apps Script, README de deploy manual, cliente API, store Zustand, tipos y constantes centralizados.
+- La planilla real trabaja con tabs MVP: `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
+- Apps Script MVP está versionado en `apps-script/Code.gs` y el deploy manual fue probado.
+- La app ya lee/escribe contra Apps Script y Google Sheets.
+- La app permite cargar/editar items, stock, precios por market y recetas.
+- La app muestra qué se puede cocinar, qué falta poco, detalle de receta, faltantes, inventario y debug técnico.
+- La app puede cocinar una receta y descontar inventario.
+- `tsc --noEmit --pretty false` pasó antes del cierre documental del MVP.
 
-La planilla real ya tiene las tabs `Items`, `Inventory`, `Recipes` y `RecipeItems` con headers MVP. Hay datos manuales de prueba cargados por Ángela para validar disponibilidad, grupos alternativos y low stock. No hay seed file versionado ni seed definitivo.
+Pantallas/flujo implementado:
 
-## Últimas acciones realizadas
+- `CookableRecipesScreen`: pantalla principal con `Puedo cocinar` y `Me falta poco`.
+- `RecipeDetailScreen`: detalle de receta con estado, faltantes y avisos.
+- `CookRecipeScreen`: revisión de consumos y acción de cocinar.
+- `ShoppingListScreen`: pantalla temporal `Faltantes`, basada en low stock/candidatos de reposición.
+- `InventoryScreen`: inventario agrupado por storage, edición rápida de cantidad y entrada a edición completa.
+- `AddItemScreen`: alta y edición de item, stock inicial, precios por market y soporte de selects/multiselects.
+- `AddRecipeScreen`: alta de recetas con items existentes, opcionales, base y alternativas `one_of`.
+- `DebugScreen`: validación técnica de Sheets, Apps Script, data issues y disponibilidad.
 
-- Se confirmó navegación interna simple para el MVP; React Router queda post-MVP.
-- Se confirmó mobile-first con soporte desktop.
-- Se definieron validaciones de `Items`.
-- Se definió que `img` acepta emoji, URL, asset local o vacío.
-- Se definió `Inventory` como stock actual en casa.
-- Se definieron relaciones estrictas por `id`.
-- Se definieron `Recipes` y `RecipeItems`.
-- Se cerró la lógica de disponibilidad MVP.
-- Se cerraron reglas de "qué puedo cocinar", "me falta poco", `blocked`, `unavailable`, `base`, `optional`, tools, supplies, low stock y cooking flow.
-- Se dejó explícito que no hay sustituciones ni conversión avanzada de unidades en el MVP.
-- Se creó `docs/POST_MVP.md` para separar ideas posteriores al MVP.
-- Se cerró el contrato documental de Google Sheets: tabs MVP, headers, edición manual, seed manual futuro, referencias, parsing de listas/booleans/numbers y filas mal formadas.
-- Se cerró el contrato de Apps Script y se creó `apps-script/Code.gs`: estructura de un solo archivo, constantes, `ensureSchema()`, lectura por headers, endpoints por `action`, parsing, validaciones, shape de respuestas, manejo de errores, config mínima y deploy manual.
-- Se dejó `clasp` y `PropertiesService` como post-MVP/opcionales.
-- Se registró que existe `.env` local para el frontend, sin leer ni documentar su contenido.
-- Se cerró el plan frontend MVP: Vite + React + TypeScript, `base: './'`, aliases simples, navegación interna sin React Router, tipos/constantes centralizados, services como frontera con Apps Script, un único store Zustand `useStore.ts`, estados loading/error/empty separados, Tailwind para estructura/flujo y CSS Modules para UI visual/final.
-- Se creó el scaffold frontend Vite + React + TypeScript.
-- Se agregó `.gitignore` para ignorar `.env`, `node_modules` y `dist`.
-- Se configuró Tailwind CSS con `tailwindcss` y `@tailwindcss/vite`.
-- Se eliminó `App.module.css` del placeholder inicial para respetar la regla de Tailwind en flujo/UX.
-- Se agregó favicon usando el `.ico` original en `public/images/favicon.ico`.
-- Se crearon tipos de dominio MVP centralizados en `src/types/index.ts`.
-- Se creó cliente API frontend en `src/services/appsScriptClient.ts` y `src/services/foodApi.ts`.
-- Se tipó `VITE_APPS_SCRIPT_URL` en `src/vite-env.d.ts`.
-- Se creó `apps-script/Code.gs` MVP.
-- Se creó `apps-script/README.md` con deploy manual.
-- Ángela autorizó y desplegó Apps Script manualmente.
-- Ángela ejecutó `?action=migrateSchema` y confirmó que se crearon correctamente las tabs `Items`, `Inventory`, `Recipes` y `RecipeItems` con sus headers MVP.
-- Se conectó el frontend a Apps Script mediante `src/store/useStore.ts`.
-- `DebugScreen` lee y muestra `Items`, `Inventory`, `Recipes`, `RecipeItems` y `availableRecipes`.
-- Se validó una referencia rota en `RecipeItems` y el frontend mostró el error de datos esperado.
-- Se implementaron alternativas locales con `RecipeItems.groupId` y `groupRule=one_of`.
-- Se definió que `Items.market` y `Recipes.meal` son listas comma-separated.
-- Se corrigió la regla de `Items.base=true`: no descuenta al cocinar, pero puede generar bajo stock para reposición manual.
-- Se corrigió la regla de opcionales: no bloquean si faltan, pero si son consumibles y están disponibles se descuentan al cocinar salvo que `Items.base=true`.
-- Se implementó `CookableRecipesScreen` como pantalla oficial con `Puedo cocinar` y `Me falta poco` en la misma pantalla.
-- Se probaron manualmente estados de disponibilidad: `available`, `missing_few`, `blocked`, bloqueada por tool y grupos alternativos con 1, 2 y 0 opciones disponibles.
-- Se probó manualmente low stock y funcionó como se esperaba.
-- Se actualizó este Project Context a pedido explícito de Ángela.
+Post-MVP ya documentado:
+
+- Aviso de vencimiento al entrar en la app.
+- Diferenciar `quantity=0` como "sin stock/no hay stock", no como "bajo stock".
+- Buscador en inventario.
+- Auditoría de performance de carga y requests.
+- Comparación de carga contra Armaduki.
+- `ShoppingList` real, `History`, `Rules`, `Settings`, AI, historial de precios, React Router y posibles mejoras de deploy.
 
 ## Próximo paso recomendado
 
-Avanzar con el próximo ítem abierto del Paso 9 de `docs/TODO.md`: `Mostrar detalle de receta`.
+Crear un nuevo `docs/TODO.md` para la siguiente fase tomando `docs/POST_MVP.md` como backlog inicial. El primer bloque sugerido es performance/inventario:
 
-Orden sugerido:
-
-1. Charlar qué debe mostrar el detalle de una receta en el MVP.
-2. Reusar datos ya disponibles (`Recipes`, `RecipeItems`, `Items`, `Inventory`, `availableRecipes`).
-3. Mostrar ficha legible de receta: descripción, metadata, items requeridos/opcionales/base, tools/supplies y estado de disponibilidad.
-4. Evitar todavía UI visual final; usar Tailwind como flujo UX.
-5. Después avanzar con "Mostrar faltantes" o con revisión editable de consumos, según prioridad de Ángela.
+1. Auditar tiempos de carga reales por pantalla.
+2. Comparar requests y parsing contra Armaduki.
+3. Decidir si conviene mantener requests cortas por pantalla, agregar batch puntual o ajustar Apps Script.
+4. Después elegir entre aviso de vencimientos, buscador en inventario o refinamiento de stock `0`.
 
 ## Cómo continuar en una nueva conversación
 
 Abrir primero:
 
 1. `docs/PROJECT_CONTEXT.md`
-2. `docs/TODO.md`
+2. `docs/TODO - MVP.md`
+3. `docs/POST_MVP.md`
 
-Luego preguntarle a Ángela qué ítem quiere charlar o implementar. Si pega un ítem del TODO, discutirlo primero. No implementarlo salvo que diga explícitamente "implementalo", "avanzá" o similar.
+Luego crear un nuevo `docs/TODO.md` para la fase siguiente si todavía no existe.
+
+Si Ángela pega un ítem del TODO en el chat, discutirlo primero. No implementarlo salvo que diga explícitamente "implementalo", "avanzá" o similar.
 
 Al completar tareas futuras:
 
-- Marcar el checkbox correspondiente con `[x]`.
+- Marcar el checkbox correspondiente con `[x]` en el TODO activo de la fase.
 - Actualizar `docs/PROJECT_CONTEXT.md` solo si Ángela lo pide explícitamente.
-- Si no se actualiza Project Context, registrar novedades relevantes en `docs/TODO.md`, sección "Pendiente de volcar a PROJECT_CONTEXT.md".
 - Mantener el scope simple.
 - No avanzar a UI o código sin cerrar el contrato de datos que corresponda.

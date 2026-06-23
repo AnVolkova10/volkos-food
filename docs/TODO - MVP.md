@@ -1,14 +1,16 @@
-# TODO - Volko's Food
+# TODO - MVP
 
-Plan maestro lineal para construir Volko's Food paso a paso.
+Plan maestro lineal del MVP de Volko's Food.
+
+Estado: MVP funcional cerrado documentalmente el 2026-06-23. Las ideas y fases posteriores viven en `docs/POST_MVP.md`.
 
 Este documento es el tablero principal del proyecto. Se ejecuta de arriba hacia abajo. Cuando una tarea se complete en una conversación futura, marcarla con `[x]`. Si Ángela pega un ítem de este TODO en el chat, primero se charla; no se implementa automáticamente salvo que diga explícitamente "implementalo", "avanzá" o similar.
 
-Estado inicial: esta tarea solo crea documentación. No se implementó UI, lógica de negocio, Apps Script, Google Sheets, seed real, scaffold ni dependencias.
+Estado MVP: ya existe scaffold Vite + React + TypeScript, Apps Script MVP, lectura/escritura contra Sheets, inventario, faltantes, recetas, disponibilidad, cooking flow básico, alta/edición de items y alta de recetas.
 
 ## Reglas de ejecución
 
-- [x] Mantener este TODO dentro de `docs/TODO.md`; no crear `TODO.md` en la raíz.
+- [x] Mantener este TODO archivado dentro de `docs/TODO - MVP.md`; no crear `TODO.md` en la raíz durante el cierre del MVP.
 - [x] Mantener `docs/PROJECT_CONTEXT.md` como handoff vivo del proyecto.
 - [x] Usar copys en español con tilde.
 - [x] Usar Tailwind para flujos UX o estructura funcional futura.
@@ -18,8 +20,8 @@ Estado inicial: esta tarea solo crea documentación. No se implementó UI, lógi
 - [x] No hacer QA visual automatizado, capturas ni navegador salvo pedido explícito.
 - [x] No actualizar `docs/PROJECT_CONTEXT.md` automáticamente; actualizarlo solo cuando Ángela lo pida explícitamente.
 - [x] Registrar en este TODO los cambios importantes que queden pendientes de volcar a `docs/PROJECT_CONTEXT.md`.
-- [ ] Antes de cada implementación futura, revisar este TODO y `docs/PROJECT_CONTEXT.md`.
-- [ ] Mantener soluciones simples, legibles y acordes al alcance personal del proyecto.
+- [x] Antes de cada implementación futura, revisar este TODO y `docs/PROJECT_CONTEXT.md`.
+- [x] Mantener soluciones simples, legibles y acordes al alcance personal del proyecto.
 
 ## Paso 0 - Preparación documental y referencias
 
@@ -1567,7 +1569,7 @@ apps-script/
   README.md
 
 docs/
-  TODO.md
+  TODO - MVP.md
   PROJECT_CONTEXT.md
   POST_MVP.md
 ```
@@ -1675,13 +1677,14 @@ Estados de app sugeridos:
   - `DebugScreen` muestra loading, empty state y tabla simple de `Inventory`.
   - No se agregó edición manual de inventario todavía.
   - No se resolvió visualmente `Inventory.itemId` contra `Items.name` todavía.
-- [ ] Evaluar/crear acción `getInitialData` para carga batch cuando convenga.
+- [x] Evaluar/crear acción `getInitialData` para carga batch cuando convenga.
   - No usar `getInitialData` como regla para todas las pantallas.
   - En la app real, cada pantalla debe cargar lo que necesita.
   - Home debería traer solo lo necesario para su flujo, no todo el modelo por defecto.
   - `DebugScreen` puede seguir cargando endpoints por separado para aislar fallas.
   - `getInitialData` puede servir para reducir requests en debug, arranque controlado o pantallas que realmente necesiten `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems` y disponibilidad juntos.
   - El store puede mantener acciones separadas (`loadItems`, `loadInventory`, etc.) y sumar una acción batch (`loadInitialData`) sin ensuciar el diseño.
+  - Decisión de cierre MVP: no crear batch global todavía; auditar performance post-MVP antes de cambiar el patrón por pantalla.
 - [x] Cargar `Recipes`.
   - Se agregó `recipes` al store oficial.
   - Se agregó `hasLoadedRecipes`.
@@ -1797,8 +1800,13 @@ Estados de app sugeridos:
   - Se agregó `useStore.addRecipeWithItems()`: guarda primero `Recipes`, luego `RecipeItems`, actualiza estado local y refresca disponibilidad si ya estaba cargada.
   - Al guardar correctamente, la app navega al detalle de la receta creada.
   - No se modificó `apps-script/Code.gs`; se reutilizan las acciones existentes `addRecipe` y `addRecipeItem`.
-- [ ] Preparar candidatos para lista de compras.
-- [ ] Registrar decisiones/cambios importantes en "Pendiente de volcar a PROJECT_CONTEXT.md".
+- [x] Preparar candidatos para lista de compras.
+  - Para el MVP, la pantalla `Faltantes` cumple como candidatos básicos de reposición.
+  - Se basa en `Inventory.quantity <= Items.low`, excluye lo que no aplica y agrupa por `Items.market`.
+  - La `ShoppingList` real con flujo propio queda post-MVP en `docs/POST_MVP.md`.
+- [x] Registrar decisiones/cambios importantes en "Pendiente de volcar a PROJECT_CONTEXT.md".
+  - La cola quedó registrada en la sección "Pendiente de volcar a PROJECT_CONTEXT.md".
+  - No se actualizó `docs/PROJECT_CONTEXT.md` porque solo se modifica cuando Ángela lo pide explícitamente.
 
 ## Paso 10 - QA del MVP
 
@@ -1809,32 +1817,18 @@ Estados de app sugeridos:
 - [x] Testear disponibilidad.
   - Probado manualmente en la Sheet real y Debug: `available`, `missing_few`, `blocked`, blocked por tool y grupos alternativos con 1 opción, 2 opciones y 0 opciones disponibles.
   - Resultado reportado por Ángela: funcionó correctamente.
-- [ ] Testear cooking flow.
-- [ ] Testear low stock.
+- [x] Testear cooking flow.
+- [x] Testear low stock.
+  - Probado manualmente por Ángela antes del cierre documental del MVP.
 - [x] Testear errores de Apps Script.
 - [x] Testear sheets vacíos/malformados.
 - [x] Testear referencias rotas.
 - [x] Definir pasos de prueba manual luego de cada cambio de código.
 - [x] Correr `npm run build` y `npm run lint` solo antes de commit + push.
 
-## Paso 11 - Post-MVP documentado
+## Paso 11 - Cierre documental
 
 - [x] Crear `docs/POST_MVP.md` como backlog separado para ideas y decisiones posteriores al MVP.
-- [ ] `ShoppingList` real.
-- [ ] `History`.
-- [ ] `Rules`.
-- [ ] AI para cargar/normalizar recetas.
-- [ ] AI OCR de tickets.
-- [ ] AI para imagen/foto.
-- [ ] Multi-user para amigues.
-- [ ] Migración futura a DB real.
-- [ ] UI visual tipo inventario.
-- [ ] Sustituciones de ingredientes.
-- [ ] Conversión avanzada de unidades.
-- [ ] Alias/sinónimos de items.
-
-## Paso 12 - Cierre documental
-
 - [x] Completar decisiones técnicas ya tomadas.
 - [x] Completar preguntas abiertas.
 - [x] Completar riesgos.
@@ -1843,12 +1837,13 @@ Estados de app sugeridos:
 - [x] Completar `docs/PROJECT_CONTEXT.md` con el estado inicial del proyecto.
 - [x] Indicar próximo paso exacto para la próxima conversación.
 - [x] Definir política de actualización de `docs/PROJECT_CONTEXT.md`.
-- [ ] Checkear tipos antes del cierre del MVP.
+- [x] Checkear tipos antes del cierre del MVP.
   - Revisar que los tipos compartidos vivan en `src/types/`.
   - Mover a `src/types/` cualquier tipo local que ya sea parte del modelo, navegación oficial, API, store o componentes reutilizables.
   - Permitir tipos locales solo si son privados de un archivo, temporales de UX/debug o extremadamente específicos.
   - Revisar especialmente `ActiveScreen` en `src/app/App.tsx`: puede quedar mientras sea navegación temporal, pero debe moverse o eliminarse si pasa a ser navegación oficial.
-- [ ] En futuras conversaciones, mantener este cierre actualizado en el TODO cuando cambien decisiones importantes.
+- [x] En futuras conversaciones, mantener este cierre actualizado en el TODO cuando cambien decisiones importantes.
+  - Para la siguiente fase conviene crear un nuevo TODO separado y mantener este como cierre histórico del MVP.
 
 ## Decisiones técnicas ya tomadas
 
@@ -2048,14 +2043,14 @@ Estado después de esta actualización: la cola de implementación y validación
 
 Estado después de esta actualización: la cola actual quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-18.
 
-- [ ] Implementación: se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal `Faltantes`, basada en `Items + Inventory`, sin tocar Apps Script. Muestra low stock por inventario (`Inventory.quantity <= Items.low`) agrupado por `Items.market`; la lista de compras final por recetas/alternativas queda fuera de este paso.
-- [ ] Implementación: se agregó edición manual de inventario desde `ShoppingListScreen` y `InventoryScreen` usando `useStore.updateInventoryItem()` y `src/components/InventoryQuantityEditor.tsx`; `InventoryScreen` lista todos los items activos para actualizar stock aunque no estén en faltantes.
-- [ ] Implementación: se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`; usa `foodApi.addItem()` y `useStore.addItem()` para alta de catálogo, permite stock inicial opcional con `updateInventoryItem()`, carga `quantity`, `dueDate` opcional y `notes`, reutiliza `Items.unit`/`Items.storage` para no duplicar carga y resetea el formulario para cargar otro item sin tocar `apps-script/Code.gs`.
-- [ ] Implementación: `AddItemScreen` ahora pide `id` manual primero, sin autocompletar desde `name`; usa selects/multiselects alimentados por `src/consts/index.ts` + valores existentes en Sheets; `img` queda libre para iconos combinados; al seleccionar markets muestra campos opcionales de precio por market y guarda filas en `ItemPrices` con `upsertItemPrice`; `prep` guarda `low=0`, no aparece en faltantes/warnings por low stock y en inventario muestra `Low: no aplica`; no cambian headers de Apps Script.
+- [x] Implementación registrada: se creó `src/screens/ShoppingListScreen.tsx` como pantalla temporal `Faltantes`, basada en `Items + Inventory`, sin tocar Apps Script. Muestra low stock por inventario (`Inventory.quantity <= Items.low`) agrupado por `Items.market`; la lista de compras final por recetas/alternativas queda fuera de este paso.
+- [x] Implementación registrada: se agregó edición manual de inventario desde `ShoppingListScreen` y `InventoryScreen` usando `useStore.updateInventoryItem()` y `src/components/InventoryQuantityEditor.tsx`; `InventoryScreen` lista todos los items activos para actualizar stock aunque no estén en faltantes.
+- [x] Implementación registrada: se creó `src/screens/AddItemScreen.tsx` como pantalla temporal `Agregar item`; usa `foodApi.addItem()` y `useStore.addItem()` para alta de catálogo, permite stock inicial opcional con `updateInventoryItem()`, carga `quantity`, `dueDate` opcional y `notes`, reutiliza `Items.unit`/`Items.storage` para no duplicar carga y resetea el formulario para cargar otro item sin tocar `apps-script/Code.gs`.
+- [x] Implementación registrada: `AddItemScreen` ahora pide `id` manual primero, sin autocompletar desde `name`; usa selects/multiselects alimentados por `src/consts/index.ts` + valores existentes en Sheets; `img` queda libre para iconos combinados; al seleccionar markets muestra campos opcionales de precio por market y guarda filas en `ItemPrices` con `upsertItemPrice`; `prep` guarda `low=0`, no aparece en faltantes/warnings por low stock y en inventario muestra `Low: no aplica`; no cambian headers de Apps Script.
 - [x] Implementación: `InventoryScreen` permite entrar a edición completa de un item desde cada card; reutiliza `AddItemScreen` en modo edición para corregir catálogo, stock y precios, y `apps-script/Code.gs` agrega `updateItem` para actualizar `Items` y reemplazar referencias si cambia el `id`.
-- [ ] Decisión/implementación: `Inventory` queda simplificado como stock puro (`itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`); `Items.unit` y `Items.storage` pasan a ser la única fuente de unidad y guardado en el MVP.
-- [ ] Decisión/implementación: se agregó `ItemPrices` como tab MVP para precios por market con headers `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`; frontend/store/debug ya tienen lectura `getItemPrices`, `DebugScreen` y `ShoppingListScreen` calculan precio unitario como dato derivado, normalizando `g`/`kg` a `kg` y `ml`/`l` a `l`, pero todavía no hay UI final para editar precios.
-- [ ] Nota de migración: después de copiar `apps-script/Code.gs` remoto y correr `migrateSchema`, `ensureSchema()` preservará columnas viejas `unit`/`storage` de `Inventory` como extras; si la prueba sale bien, se pueden borrar manualmente de la Sheet.
+- [x] Decisión/implementación registrada: `Inventory` queda simplificado como stock puro (`itemId`, `quantity`, `dueDate`, `notes`, `updatedAt`, `active`); `Items.unit` y `Items.storage` pasan a ser la única fuente de unidad y guardado en el MVP.
+- [x] Decisión/implementación registrada: se agregó `ItemPrices` como tab MVP para precios por market con headers `itemId`, `market`, `price`, `currency`, `quantity`, `unit`, `updatedAt`, `notes`, `active`; frontend/store/debug ya tienen lectura `getItemPrices`, `DebugScreen` y `ShoppingListScreen` calculan precio unitario como dato derivado, normalizando `g`/`kg` a `kg` y `ml`/`l` a `l`, pero todavía no hay UI final para editar precios.
+- [x] Nota de migración registrada: después de copiar `apps-script/Code.gs` remoto y correr `migrateSchema`, `ensureSchema()` preservará columnas viejas `unit`/`storage` de `Inventory` como extras; si la prueba sale bien, se pueden borrar manualmente de la Sheet.
 
 ## Riesgos
 
@@ -2074,229 +2069,227 @@ Estado después de esta actualización: la cola actual quedó volcada a `docs/PR
 Sheets/schema:
 
 - [x] `Items` tiene exactamente los headers MVP definidos.
-- [ ] `Inventory` tiene exactamente los headers MVP definidos sin `unit` ni `storage`.
-- [ ] `ItemPrices` tiene exactamente los headers MVP definidos.
+- `Inventory` tiene exactamente los headers MVP definidos sin `unit` ni `storage`.
+- `ItemPrices` tiene exactamente los headers MVP definidos.
 - [x] `Recipes` tiene exactamente los headers MVP definidos.
-- [ ] `RecipeItems` tiene exactamente los headers MVP definidos, incluyendo `groupId` y `groupRule`.
-- [ ] Las constantes de tabs apuntan a `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
-- [ ] Las constantes de headers coinciden con los headers MVP definidos.
+- `RecipeItems` tiene exactamente los headers MVP definidos, incluyendo `groupId` y `groupRule`.
+- Las constantes de tabs apuntan a `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
+- Las constantes de headers coinciden con los headers MVP definidos.
 - [x] `ensureSchema()` crea tabs MVP faltantes.
 - [x] `ensureSchema()` no crea tabs post-MVP.
 - [x] `ensureSchema()` agrega headers faltantes sin borrar columnas manuales extra.
 - [x] `ensureSchema()` agrega headers faltantes al final.
-- [ ] `migrateSchema` agrega `groupId` y `groupRule` a `RecipeItems` en la planilla real.
-- [ ] `migrateSchema` crea `ItemPrices` en la planilla real.
-- [ ] `migrateSchema` deja de exigir `unit` y `storage` en `Inventory` sin borrar columnas extra si todavía existen.
-- [ ] `ensureSchema()` no borra, renombra ni reordena columnas existentes.
-- [ ] `ensureSchema()` reporta headers duplicados o ambiguos como error de schema.
-- [ ] `ensureSchema()` devuelve shape consistente con `ok`, `createdTabs`, `addedHeaders` y `errors`.
-- [ ] El parsing usa headers normalizados y no índices fijos.
-- [ ] Reordenar columnas manualmente no rompe parsing.
-- [ ] Columna manual extra no rompe parsing.
-- [ ] Header ` itemId `, `ItemId` o `item id` se reconoce como `itemId`.
-- [ ] Headers `itemId` y `item id` juntos se reportan como schema ambiguo.
-- [ ] Header traducido como `producto` no reemplaza a `itemId` y se reporta header faltante si falta `itemId`.
-- [ ] Header MVP renombrado se reporta como problema de schema.
-- [ ] `Items.id` duplicado se reporta como error de datos.
-- [ ] `Recipes.id` duplicado se reporta como error de datos.
+- `migrateSchema` agrega `groupId` y `groupRule` a `RecipeItems` en la planilla real.
+- `migrateSchema` crea `ItemPrices` en la planilla real.
+- `migrateSchema` deja de exigir `unit` y `storage` en `Inventory` sin borrar columnas extra si todavía existen.
+- `ensureSchema()` no borra, renombra ni reordena columnas existentes.
+- `ensureSchema()` reporta headers duplicados o ambiguos como error de schema.
+- `ensureSchema()` devuelve shape consistente con `ok`, `createdTabs`, `addedHeaders` y `errors`.
+- El parsing usa headers normalizados y no índices fijos.
+- Reordenar columnas manualmente no rompe parsing.
+- Columna manual extra no rompe parsing.
+- Header ` itemId `, `ItemId` o `item id` se reconoce como `itemId`.
+- Headers `itemId` y `item id` juntos se reportan como schema ambiguo.
+- Header traducido como `producto` no reemplaza a `itemId` y se reporta header faltante si falta `itemId`.
+- Header MVP renombrado se reporta como problema de schema.
+- `Items.id` duplicado se reporta como error de datos.
+- `Recipes.id` duplicado se reporta como error de datos.
 
 Items:
 
-- [ ] Item con `kind=ingredient` parsea correctamente.
-- [ ] Item con `kind=tool` parsea correctamente.
-- [ ] Item con `kind=supply` parsea correctamente.
-- [ ] Item con `kind=prep` parsea correctamente.
-- [ ] Campos opcionales vacíos no rompen parsing.
-- [ ] Item inactivo no se muestra por defecto.
-- [ ] Item referenciado por receta se puede ocultar con `active=false` sin romper la app.
-- [ ] `kind` inválido se reporta.
+- Item con `kind=ingredient` parsea correctamente.
+- Item con `kind=tool` parsea correctamente.
+- Item con `kind=supply` parsea correctamente.
+- Item con `kind=prep` parsea correctamente.
+- Campos opcionales vacíos no rompen parsing.
+- Item inactivo no se muestra por defecto.
+- Item referenciado por receta se puede ocultar con `active=false` sin romper la app.
+- `kind` inválido se reporta.
 
 Inventory:
 
-- [ ] Inventory referencia un item existente.
-- [ ] Referencia a item faltante se reporta.
-- [ ] `Inventory.itemId` apuntando a item inactivo se ignora o muestra warning sin romper la app.
-- [ ] Dos filas activas de `Inventory` para el mismo `itemId` se reportan como error de datos.
-- [ ] `quantity` parsea como número.
-- [ ] `quantity=0.5` parsea como decimal válido.
-- [ ] `quantity=0` se interpreta como faltante/candidato de compra.
-- [ ] Low stock se calcula desde `Items.low`.
-- [ ] Low stock genera warning cuando `Inventory.quantity <= Items.low`.
-- [ ] Low stock no convierte un item suficiente en faltante.
-- [ ] Storage override funciona.
-- [ ] `dueDate` vacío se permite.
+- Inventory referencia un item existente.
+- Referencia a item faltante se reporta.
+- `Inventory.itemId` apuntando a item inactivo se ignora o muestra warning sin romper la app.
+- Dos filas activas de `Inventory` para el mismo `itemId` se reportan como error de datos.
+- `quantity` parsea como número.
+- `quantity=0.5` parsea como decimal válido.
+- `quantity=0` se interpreta como faltante/candidato de compra.
+- Low stock se calcula desde `Items.low`.
+- Low stock genera warning cuando `Inventory.quantity <= Items.low`.
+- Low stock no convierte un item suficiente en faltante.
+- Storage override funciona.
+- `dueDate` vacío se permite.
 
 Recipes:
 
-- [ ] Receta parsea correctamente.
-- [ ] `Recipes.meal` comma-separated parsea como lista.
-- [ ] `Recipes.meal` descarta espacios y valores vacíos.
-- [ ] `Recipes.occasion` parsea como string simple.
-- [ ] Receta inactiva se oculta por defecto.
-- [ ] Receta sin items se reporta.
-- [ ] Receta referenciada por `RecipeItems` se oculta con `active=false` sin romper la app.
-- [ ] Instrucciones se parsean/muestran.
+- Receta parsea correctamente.
+- `Recipes.meal` comma-separated parsea como lista.
+- `Recipes.meal` descarta espacios y valores vacíos.
+- `Recipes.occasion` parsea como string simple.
+- Receta inactiva se oculta por defecto.
+- Receta sin items se reporta.
+- Receta referenciada por `RecipeItems` se oculta con `active=false` sin romper la app.
+- Instrucciones se parsean/muestran.
 
 RecipeItems:
 
-- [ ] `recipeItem` referencia receta existente.
-- [ ] `recipeItem` referencia item existente.
-- [ ] `RecipeItems.recipeId` inexistente se reporta y la fila se ignora.
-- [ ] `RecipeItems.itemId` inexistente se reporta y la fila se ignora.
-- [ ] `RecipeItems.recipeId` apuntando a receta inactiva no rompe la app.
-- [ ] `RecipeItems.itemId` apuntando a item inactivo se reporta como warning/error de datos.
-- [ ] Duplicado `RecipeItems.recipeId + itemId` se reporta como warning/error de datos.
-- [ ] `required`, `base` y `optional` funcionan.
-- [ ] `RecipeItems.requirement` define disponibilidad y `Items.base` define si se descuenta.
-- [ ] `RecipeItems.requirement` vacío se interpreta como `required`.
-- [ ] `RecipeItems.quantity=0.5` parsea como decimal válido.
-- [ ] `RecipeItems.groupId` agrupa alternativas dentro de una misma receta.
-- [ ] `RecipeItems.groupRule` vacío con `groupId` se interpreta como `one_of`.
-- [ ] `RecipeItems.groupRule` distinto de `one_of` se reporta como error de datos.
-- [ ] `RecipeItems.groupRule` con `groupId` vacío se reporta como error de datos.
-- [ ] Grupo alternativo con `requirement` distinto de `required` se reporta como error de datos en el MVP.
-- [ ] Required faltante bloquea.
-- [ ] Base faltante no aparece en "qué puedo cocinar" estricto.
-- [ ] Optional faltante no bloquea.
-- [ ] Comportamiento de tool faltante queda definido.
-- [ ] Comportamiento de supply faltante queda definido.
-- [ ] Tool required faltante deja la receta `blocked`.
-- [ ] Tool optional faltante no bloquea y muestra warning.
-- [ ] Supply required faltante no bloquea y genera candidato de compra.
-- [ ] Supply optional faltante no bloquea y muestra warning opcional.
-- [ ] Item parecido no sustituye automáticamente al `itemId` requerido.
-- [ ] Unidad efectiva de `RecipeItems` coincide con unidad efectiva de `Inventory`.
-- [ ] Unidades distintas se reportan y no se convierten automáticamente.
+- `recipeItem` referencia receta existente.
+- `recipeItem` referencia item existente.
+- `RecipeItems.recipeId` inexistente se reporta y la fila se ignora.
+- `RecipeItems.itemId` inexistente se reporta y la fila se ignora.
+- `RecipeItems.recipeId` apuntando a receta inactiva no rompe la app.
+- `RecipeItems.itemId` apuntando a item inactivo se reporta como warning/error de datos.
+- Duplicado `RecipeItems.recipeId + itemId` se reporta como warning/error de datos.
+- `required`, `base` y `optional` funcionan.
+- `RecipeItems.requirement` define disponibilidad y `Items.base` define si se descuenta.
+- `RecipeItems.requirement` vacío se interpreta como `required`.
+- `RecipeItems.quantity=0.5` parsea como decimal válido.
+- `RecipeItems.groupId` agrupa alternativas dentro de una misma receta.
+- `RecipeItems.groupRule` vacío con `groupId` se interpreta como `one_of`.
+- `RecipeItems.groupRule` distinto de `one_of` se reporta como error de datos.
+- `RecipeItems.groupRule` con `groupId` vacío se reporta como error de datos.
+- Grupo alternativo con `requirement` distinto de `required` se reporta como error de datos en el MVP.
+- Required faltante bloquea.
+- Base faltante no aparece en "qué puedo cocinar" estricto.
+- Optional faltante no bloquea.
+- Comportamiento de tool faltante queda definido.
+- Comportamiento de supply faltante queda definido.
+- Tool required faltante deja la receta `blocked`.
+- Tool optional faltante no bloquea y muestra warning.
+- Supply required faltante no bloquea y genera candidato de compra.
+- Supply optional faltante no bloquea y muestra warning opcional.
+- Item parecido no sustituye automáticamente al `itemId` requerido.
+- Unidad efectiva de `RecipeItems` coincide con unidad efectiva de `Inventory`.
+- Unidades distintas se reportan y no se convierten automáticamente.
 
 Availability:
 
-- [ ] Receta completamente disponible aparece como `available`.
-- [ ] Receta que dependería de una sustitución no aparece como disponible por esa sustitución.
-- [ ] Receta con item suficiente pero en low stock sigue en "qué puedo cocinar".
-- [ ] Receta con solo base faltante queda `missing_base_only` y no aparece en "qué puedo cocinar" estricto.
-- [ ] Receta con solo opcional faltante aparece cocinable.
-- [ ] Receta con un requerido faltante aparece en "me falta poco".
-- [ ] Receta con un grupo `one_of` y una opción disponible aparece como disponible.
-- [ ] Receta con un grupo `one_of` sin opciones disponibles queda `missing_few` si es el único faltante.
-- [ ] Receta con dos grupos `one_of` sin opciones disponibles queda `blocked`.
-- [ ] Receta con un base faltante aparece en "me falta poco" pero no en "qué puedo cocinar" estricto.
-- [ ] Receta con dos o más required/base faltantes queda `blocked`.
-- [ ] Receta con tool required no disponible queda `blocked`.
-- [ ] Receta con supply faltante muestra warning o candidato de compra.
-- [ ] Supply faltante no saca la receta de "qué puedo cocinar".
-- [ ] Low stock no manda la receta a "me falta poco" ni a `blocked` si la cantidad alcanza.
-- [ ] Receta con unidad no coincidente no entra en disponibilidad estricta hasta corregir datos.
-- [ ] Receta inactiva, con referencias rotas o datos inválidos queda `unavailable`.
-- [ ] Items/recetas inactivas no rompen UI.
+- Receta completamente disponible aparece como `available`.
+- Receta que dependería de una sustitución no aparece como disponible por esa sustitución.
+- Receta con item suficiente pero en low stock sigue en "qué puedo cocinar".
+- Receta con solo base faltante queda `missing_base_only` y no aparece en "qué puedo cocinar" estricto.
+- Receta con solo opcional faltante aparece cocinable.
+- Receta con un requerido faltante aparece en "me falta poco".
+- Receta con un grupo `one_of` y una opción disponible aparece como disponible.
+- Receta con un grupo `one_of` sin opciones disponibles queda `missing_few` si es el único faltante.
+- Receta con dos grupos `one_of` sin opciones disponibles queda `blocked`.
+- Receta con un base faltante aparece en "me falta poco" pero no en "qué puedo cocinar" estricto.
+- Receta con dos o más required/base faltantes queda `blocked`.
+- Receta con tool required no disponible queda `blocked`.
+- Receta con supply faltante muestra warning o candidato de compra.
+- Supply faltante no saca la receta de "qué puedo cocinar".
+- Low stock no manda la receta a "me falta poco" ni a `blocked` si la cantidad alcanza.
+- Receta con unidad no coincidente no entra en disponibilidad estricta hasta corregir datos.
+- Receta inactiva, con referencias rotas o datos inválidos queda `unavailable`.
+- Items/recetas inactivas no rompen UI.
 
 Cooking flow:
 
-- [ ] Cocinar una receta descuenta ingredientes requeridos.
-- [ ] Antes de confirmar `cookRecipe`, la UI permite ajustar consumos puntuales.
-- [ ] `cookRecipe` con grupo `one_of` y una sola opción disponible descuenta esa opción.
-- [ ] `cookRecipe` con grupo `one_of` y varias opciones disponibles exige selección explícita.
-- [ ] `cookRecipe` con selección de más de una opción del mismo grupo falla sin descontar.
-- [ ] Ajustar una receta de `1` morrón a `0.5` morrón descuenta `0.5` y no modifica `RecipeItems`.
-- [ ] Ajuste puntual `0` no descuenta ese item en esa cocinada.
-- [ ] Base items no se descuentan automáticamente al cocinar en MVP.
-- [ ] Item que debe descontarse en una receta tiene `Items.base=false`.
-- [ ] Opcionales consumibles se descuentan si están disponibles y se usan; opcionales faltantes no se descuentan.
-- [ ] Tools no se descuentan al cocinar.
-- [ ] Supplies no se descuentan automáticamente al cocinar en MVP.
-- [ ] Inventario no queda negativo salvo decisión explícita.
-- [ ] Cocinar crea tarea de History si History entra en scope.
-- [ ] Low stock se actualiza después de cocinar.
+- Cocinar una receta descuenta ingredientes requeridos.
+- Antes de confirmar `cookRecipe`, la UI permite ajustar consumos puntuales.
+- `cookRecipe` con grupo `one_of` y una sola opción disponible descuenta esa opción.
+- `cookRecipe` con grupo `one_of` y varias opciones disponibles exige selección explícita.
+- `cookRecipe` con selección de más de una opción del mismo grupo falla sin descontar.
+- Ajustar una receta de `1` morrón a `0.5` morrón descuenta `0.5` y no modifica `RecipeItems`.
+- Ajuste puntual `0` no descuenta ese item en esa cocinada.
+- Base items no se descuentan automáticamente al cocinar en MVP.
+- Item que debe descontarse en una receta tiene `Items.base=false`.
+- Opcionales consumibles se descuentan si están disponibles y se usan; opcionales faltantes no se descuentan.
+- Tools no se descuentan al cocinar.
+- Supplies no se descuentan automáticamente al cocinar en MVP.
+- Inventario no queda negativo salvo decisión explícita.
+- Cocinar crea tarea de History si History entra en scope.
+- Low stock se actualiza después de cocinar.
 
 Apps Script/API:
 
-- [ ] `Code.gs` está ordenado por bloques claros.
-- [ ] No se crean clases/repositorios formales antes de necesitarlos.
-- [ ] Funciones grandes o lógica duplicada quedan identificadas para reorganizar.
-- [ ] `doGet` acepta acciones de lectura por query param `action`.
-- [ ] `doPost` acepta JSON con `action` y `payload`.
+- `Code.gs` está ordenado por bloques claros.
+- No se crean clases/repositorios formales antes de necesitarlos.
+- Funciones grandes o lógica duplicada quedan identificadas para reorganizar.
+- `doGet` acepta acciones de lectura por query param `action`.
+- `doPost` acepta JSON con `action` y `payload`.
 - [x] `migrateSchema` corre `ensureSchema()` como acción manual/de mantenimiento.
-- [ ] Acciones de lectura devuelven JSON con `{ ok, data, errors, meta }`.
-- [ ] Acciones de escritura devuelven JSON con `{ ok, data, errors, meta }`.
-- [ ] Respuesta exitosa completa devuelve `ok=true`, `data`, `errors=[]` y `meta`.
-- [ ] Respuesta exitosa parcial devuelve `ok=true`, datos útiles y errores/warnings localizados en `errors`.
-- [ ] Respuesta bloqueante devuelve `ok=false`, `data=null` y errores con `severity`, `code` y `message`.
-- [ ] Acción desconocida devuelve `ok: false` y error `unknown_action`.
-- [ ] JSON inválido devuelve `ok=false` y error `invalid_json`.
-- [ ] Acción faltante devuelve `ok=false` y error `missing_action`.
-- [ ] Error inesperado devuelve `ok=false` y error `internal_error`.
-- [ ] Errores inesperados no exponen detalles sensibles por defecto.
-- [ ] Escritura con validación fallida no modifica la Sheet.
-- [ ] `cookRecipe` con stock faltante o unidad incompatible no descuenta nada.
+- Acciones de lectura devuelven JSON con `{ ok, data, errors, meta }`.
+- Acciones de escritura devuelven JSON con `{ ok, data, errors, meta }`.
+- Respuesta exitosa completa devuelve `ok=true`, `data`, `errors=[]` y `meta`.
+- Respuesta exitosa parcial devuelve `ok=true`, datos útiles y errores/warnings localizados en `errors`.
+- Respuesta bloqueante devuelve `ok=false`, `data=null` y errores con `severity`, `code` y `message`.
+- Acción desconocida devuelve `ok: false` y error `unknown_action`.
+- JSON inválido devuelve `ok=false` y error `invalid_json`.
+- Acción faltante devuelve `ok=false` y error `missing_action`.
+- Error inesperado devuelve `ok=false` y error `internal_error`.
+- Errores inesperados no exponen detalles sensibles por defecto.
+- Escritura con validación fallida no modifica la Sheet.
+- `cookRecipe` con stock faltante o unidad incompatible no descuenta nada.
 - [x] `SPREADSHEET_ID` real no aparece en archivos versionados.
 - [x] `DEBUG_MODE` default es `false`.
 - [x] `.env` local no se usa como documentación pública ni se expone en respuestas.
 - [x] `VITE_APPS_SCRIPT_URL` se completa recién cuando exista web app `/exec`.
 - [x] Deploy manual usa nueva versión del web app.
 - [x] `?action=migrateSchema` responde JSON con `{ ok, data, errors, meta }` o shape de schema acordado.
-- [ ] `?action=getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes` responden JSON.
-- [ ] `updateInventoryItem` se prueba por `POST` antes de probar `cookRecipe`.
-- [ ] Si cambia la URL `/exec`, se actualiza `VITE_APPS_SCRIPT_URL` en `.env`.
-- [ ] No se usa `clasp` ni deploy automático en el MVP.
-- [ ] Parsing maneja filas vacías.
-- [ ] Parsing devuelve filas normalizadas, errores y meta por tab.
-- [ ] Parsing no calcula disponibilidad.
-- [ ] Parsing no mezcla lógica de UI.
-- [ ] Fila totalmente vacía se ignora sin error.
-- [ ] Fila parcialmente cargada con campo obligatorio faltante reporta error de datos.
-- [ ] Fila con valor mal formado reporta tab, fila, campo, código y mensaje.
-- [ ] Fila mal formada queda fuera del cálculo correspondiente sin romper el resto de filas válidas.
-- [ ] Headers faltantes o ids duplicados se reportan como errores bloqueantes para esa parte del modelo.
-- [ ] Filas `active=false` ignoran errores menores de parsing salvo referencias o schema.
-- [ ] Validaciones corren después del parsing.
-- [ ] Validaciones detectan campos requeridos faltantes.
-- [ ] Validaciones detectan enums inválidos.
-- [ ] Validaciones detectan duplicados de ids y relaciones.
-- [ ] Validaciones detectan referencias rotas entre tabs.
-- [ ] Validaciones detectan unidades efectivas incompatibles sin convertirlas.
-- [ ] Validaciones separan errores bloqueantes de warnings.
-- [ ] Validaciones usan filas válidas cuando hay errores localizados en otras filas.
-- [ ] Booleans parsean correctamente.
-- [ ] Booleans reales `TRUE`/`FALSE` de Sheets parsean correctamente.
-- [ ] Textos `true`, `sí`, `si`, `yes`, `1`, `false`, `no` y `0` parsean correctamente.
-- [ ] `Items.base` vacío equivale a `false`.
-- [ ] `Items.active`, `Inventory.active` y `Recipes.active` vacíos equivalen a `true`.
-- [ ] Valores boolean ambiguos como `x`, `ok`, `activo` o `-` se reportan como error de datos.
-- [ ] `market`, `diet`, `taste` y `Recipes.meal` comma-separated parsean correctamente.
-- [ ] `market`, `diet`, `taste` y `Recipes.meal` comma-separated descartan espacios y valores vacíos.
-- [ ] Numbers parsean correctamente.
-- [ ] Fracciones en texto como `1/2` se reportan como error de datos en el MVP.
-- [ ] `RecipeItems.requirement` vacío parsea como `required`.
-- [ ] Errores devuelven shape consistente con `tab`, `row`, `id`, `field`, `severity`, `code` y `message`.
-- [ ] Frontend soporta caída o timeout de Apps Script.
+- `?action=getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems` y `getAvailableRecipes` responden JSON.
+- `updateInventoryItem` se prueba por `POST` antes de probar `cookRecipe`.
+- Si cambia la URL `/exec`, se actualiza `VITE_APPS_SCRIPT_URL` en `.env`.
+- No se usa `clasp` ni deploy automático en el MVP.
+- Parsing maneja filas vacías.
+- Parsing devuelve filas normalizadas, errores y meta por tab.
+- Parsing no calcula disponibilidad.
+- Parsing no mezcla lógica de UI.
+- Fila totalmente vacía se ignora sin error.
+- Fila parcialmente cargada con campo obligatorio faltante reporta error de datos.
+- Fila con valor mal formado reporta tab, fila, campo, código y mensaje.
+- Fila mal formada queda fuera del cálculo correspondiente sin romper el resto de filas válidas.
+- Headers faltantes o ids duplicados se reportan como errores bloqueantes para esa parte del modelo.
+- Filas `active=false` ignoran errores menores de parsing salvo referencias o schema.
+- Validaciones corren después del parsing.
+- Validaciones detectan campos requeridos faltantes.
+- Validaciones detectan enums inválidos.
+- Validaciones detectan duplicados de ids y relaciones.
+- Validaciones detectan referencias rotas entre tabs.
+- Validaciones detectan unidades efectivas incompatibles sin convertirlas.
+- Validaciones separan errores bloqueantes de warnings.
+- Validaciones usan filas válidas cuando hay errores localizados en otras filas.
+- Booleans parsean correctamente.
+- Booleans reales `TRUE`/`FALSE` de Sheets parsean correctamente.
+- Textos `true`, `sí`, `si`, `yes`, `1`, `false`, `no` y `0` parsean correctamente.
+- `Items.base` vacío equivale a `false`.
+- `Items.active`, `Inventory.active` y `Recipes.active` vacíos equivalen a `true`.
+- Valores boolean ambiguos como `x`, `ok`, `activo` o `-` se reportan como error de datos.
+- `market`, `diet`, `taste` y `Recipes.meal` comma-separated parsean correctamente.
+- `market`, `diet`, `taste` y `Recipes.meal` comma-separated descartan espacios y valores vacíos.
+- Numbers parsean correctamente.
+- Fracciones en texto como `1/2` se reportan como error de datos en el MVP.
+- `RecipeItems.requirement` vacío parsea como `required`.
+- Errores devuelven shape consistente con `tab`, `row`, `id`, `field`, `severity`, `code` y `message`.
+- Frontend soporta caída o timeout de Apps Script.
 
 Documentación:
 
-- [x] `docs/TODO.md` es lineal.
+- [x] `docs/TODO - MVP.md` es lineal.
 - [x] `docs/PROJECT_CONTEXT.md` se entiende sin historial de chat.
 - [x] Una futura conversación de Codex puede continuar desde ambos docs.
 
 ## Definition of Done
 
-- [x] Solo se crearon/actualizaron `docs/TODO.md` y `docs/PROJECT_CONTEXT.md`.
-- [x] No se implementó app code.
-- [x] No se instalaron dependencias.
-- [x] No se crearon componentes frontend.
-- [x] No se creó código Apps Script.
-- [x] No se crearon Google Sheets ni seed files.
-- [x] No se creó scaffold.
-- [x] `docs/TODO.md` está en español.
-- [x] `docs/TODO.md` es lineal y operativo.
-- [x] `docs/TODO.md` deja claro que no hay implementación todavía.
-- [x] `docs/TODO.md` incluye hallazgos de referencias.
-- [x] `docs/TODO.md` adapta el estilo de planificación de Mastercard.
-- [x] `docs/TODO.md` adapta patrones de Apps Script/Sheets de Armaduki.
-- [x] `docs/TODO.md` usa YPF/Genosha como referencia frontend sin copiar negocio.
-- [x] `docs/TODO.md` incluye contexto producto.
-- [x] `docs/TODO.md` incluye `Items` e `ItemKind`.
-- [x] `docs/TODO.md` incluye tabs futuras manteniendo MVP enfocado.
-- [x] `docs/TODO.md` incluye plan de seed.
-- [x] `docs/TODO.md` incluye QA/test scenarios.
-- [x] `docs/TODO.md` incluye preguntas abiertas.
-- [x] `docs/PROJECT_CONTEXT.md` existe.
-- [x] `docs/PROJECT_CONTEXT.md` puede leerse como handoff.
-- [x] `docs/PROJECT_CONTEXT.md` indica estado actual y próximo paso.
+- [x] El MVP tiene scaffold Vite + React + TypeScript con `base: './'`.
+- [x] El MVP tiene Apps Script versionado en `apps-script/Code.gs`.
+- [x] El MVP usa Google Sheets como fuente de datos con tabs `Items`, `Inventory`, `ItemPrices`, `Recipes` y `RecipeItems`.
+- [x] El frontend lee datos desde Apps Script mediante `services/` y store Zustand.
+- [x] Se pueden cargar y editar items desde la app.
+- [x] Se puede cargar stock inicial y actualizar inventario manualmente.
+- [x] Se pueden cargar precios por market desde el alta/edición de items.
+- [x] Se pueden cargar recetas desde la app usando items existentes.
+- [x] Se soportan alternativas locales `one_of` en recetas.
+- [x] La app calcula y muestra "qué puedo cocinar".
+- [x] La app muestra "me falta poco" en la misma pantalla.
+- [x] La app muestra detalle de receta.
+- [x] La app permite revisar consumos antes de cocinar.
+- [x] La app puede cocinar una receta y descontar inventario.
+- [x] La app muestra faltantes/candidatos básicos de compra agrupados por market.
+- [x] La app permite editar inventario desde faltantes e inventario general.
+- [x] El MVP fue probado manualmente por Ángela.
+- [x] `tsc --noEmit --pretty false` pasó correctamente antes del cierre documental.
+- [x] `docs/TODO - MVP.md` queda cerrado como `TODO - MVP`.
+- [x] `docs/POST_MVP.md` queda como backlog de la siguiente fase.
+- [x] `docs/PROJECT_CONTEXT.md` no se actualizó en este cierre porque solo se modifica cuando Ángela lo pide explícitamente.
