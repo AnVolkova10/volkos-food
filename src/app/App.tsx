@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AddItemScreen } from '@/screens/AddItemScreen';
+import { CookRecipeScreen } from '@/screens/CookRecipeScreen';
 import { CookableRecipesScreen } from '@/screens/CookableRecipesScreen';
 import { DebugScreen } from '@/screens/DebugScreen';
 import { InventoryScreen } from '@/screens/InventoryScreen';
@@ -13,7 +14,8 @@ type ActiveScreen =
   | 'editItem'
   | 'addItem'
   | 'debug'
-  | 'recipeDetail';
+  | 'recipeDetail'
+  | 'cookRecipe';
 
 export function App() {
   const [activeScreen, setActiveScreen] = useState<ActiveScreen>('cookable');
@@ -27,6 +29,11 @@ export function App() {
   const openRecipeDetail = (recipeId: string) => {
     setSelectedRecipeId(recipeId);
     setActiveScreen('recipeDetail');
+  };
+
+  const openCookRecipe = (recipeId: string) => {
+    setSelectedRecipeId(recipeId);
+    setActiveScreen('cookRecipe');
   };
 
   const openInventory = () => {
@@ -102,6 +109,13 @@ export function App() {
         <RecipeDetailScreen
           recipeId={selectedRecipeId}
           onBack={openCookableRecipes}
+          onCookRecipe={openCookRecipe}
+        />
+      ) : null}
+      {activeScreen === 'cookRecipe' && selectedRecipeId ? (
+        <CookRecipeScreen
+          recipeId={selectedRecipeId}
+          onBack={() => openRecipeDetail(selectedRecipeId)}
         />
       ) : null}
     </div>

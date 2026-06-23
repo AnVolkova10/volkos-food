@@ -460,6 +460,55 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  cookRecipe: async (payload) => {
+    if (get().isSaving) {
+      return null;
+    }
+
+    set({
+      isSaving: true,
+      error: null,
+    });
+
+    try {
+      const response = await foodApi.cookRecipe(payload);
+      const firstError = response.errors.find((issue) => issue.severity === 'error') ?? null;
+      const updatedInventoryItems = response.data.inventory;
+
+      set((state) => ({
+        inventory: response.ok
+          ? upsertInventoryItems(state.inventory, updatedInventoryItems)
+          : state.inventory,
+        isSaving: false,
+        error: response.ok ? null : firstError,
+        dataIssues: response.errors,
+        lastUpdatedAt: response.meta.timestamp ?? new Date().toISOString(),
+        hasLoadedInventory: true,
+      }));
+
+      if (response.ok && get().hasLoadedAvailableRecipes) {
+        void get().loadAvailableRecipes();
+      }
+
+      return response.ok ? response.data : null;
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo cocinar la receta por un error inesperado del frontend.',
+      };
+
+      set({
+        isSaving: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+      });
+
+      return null;
+    }
+  },
+
   clearError: () => {
     set({
       error: null,
@@ -500,6 +549,17 @@ function upsertInventoryItem(
 
   return inventory.map((inventoryItem, index) =>
     index === existingIndex ? updatedInventoryItem : inventoryItem,
+  );
+}
+
+function upsertInventoryItems(
+  inventory: InventoryItem[],
+  updatedInventoryItems: InventoryItem[],
+) {
+  return updatedInventoryItems.reduce(
+    (currentInventory, updatedInventoryItem) =>
+      upsertInventoryItem(currentInventory, updatedInventoryItem),
+    inventory,
   );
 }
 

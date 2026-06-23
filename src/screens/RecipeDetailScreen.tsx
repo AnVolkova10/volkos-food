@@ -1,5 +1,8 @@
 import { useEffect } from 'react';
-import { AVAILABILITY_STATE_LABELS } from '@/consts';
+import {
+  AVAILABILITY_STATE_LABELS,
+  COOKABLE_AVAILABILITY_STATES,
+} from '@/consts';
 import { useStore } from '@/store/useStore';
 import type {
   AvailabilityAlternativeGroup,
@@ -14,6 +17,7 @@ import type {
 type RecipeDetailScreenProps = {
   recipeId: string;
   onBack: () => void;
+  onCookRecipe: (recipeId: string) => void;
 };
 
 type RecipeDetailRow = {
@@ -30,6 +34,7 @@ type RowState = {
 export function RecipeDetailScreen({
   recipeId,
   onBack,
+  onCookRecipe,
 }: RecipeDetailScreenProps) {
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
@@ -142,6 +147,7 @@ export function RecipeDetailScreen({
             <RecipeHeader
               recipe={recipe}
               availableRecipe={availableRecipe}
+              onCookRecipe={onCookRecipe}
             />
 
             <DetailNotices
@@ -197,9 +203,21 @@ export function RecipeDetailScreen({
 type RecipeHeaderProps = {
   recipe: Recipe;
   availableRecipe: AvailableRecipe | undefined;
+  onCookRecipe: (recipeId: string) => void;
 };
 
-function RecipeHeader({ recipe, availableRecipe }: RecipeHeaderProps) {
+function RecipeHeader({
+  recipe,
+  availableRecipe,
+  onCookRecipe,
+}: RecipeHeaderProps) {
+  const canCook = Boolean(
+    availableRecipe
+      && COOKABLE_AVAILABILITY_STATES.includes(
+        availableRecipe.availabilityState,
+      ),
+  );
+
   return (
     <header className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4">
       <div className="flex items-start gap-3">
@@ -217,11 +235,21 @@ function RecipeHeader({ recipe, availableRecipe }: RecipeHeaderProps) {
                 {recipe.name}
               </h1>
             </div>
-            {availableRecipe ? (
-              <p className="m-0 text-sm font-semibold text-emerald-700">
-                {AVAILABILITY_STATE_LABELS[availableRecipe.availabilityState]}
-              </p>
-            ) : null}
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              {availableRecipe ? (
+                <p className="m-0 text-sm font-semibold text-emerald-700">
+                  {AVAILABILITY_STATE_LABELS[availableRecipe.availabilityState]}
+                </p>
+              ) : null}
+              <button
+                className="cursor-pointer rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                type="button"
+                disabled={!canCook}
+                onClick={() => onCookRecipe(recipe.id)}
+              >
+                Cocinar
+              </button>
+            </div>
           </div>
 
           {recipe.description ? (

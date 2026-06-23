@@ -194,6 +194,9 @@ export type StoreActions = {
     payload: UpsertItemPricePayload,
   ) => Promise<ItemPrice | null>;
   updateInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
+  cookRecipe: (
+    payload: CookRecipePayload,
+  ) => Promise<CookRecipeResponseData | null>;
   clearError: () => void;
 };
 

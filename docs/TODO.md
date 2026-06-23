@@ -1769,28 +1769,42 @@ Estados de app sugeridos:
   - No se muestra `unit` ni `storage` como dato editable de `Inventory` en el alta rápida.
   - Después de guardar, queda en la misma pantalla y resetea el formulario para cargar otro item.
   - No se modificó `apps-script/Code.gs`; se reutiliza la acción existente `addItem`.
-- [ ] Mostrar revisión editable de consumos antes de confirmar una cocinada.
-- [ ] Cocinar receta y descontar inventario.
-- [ ] Calcular low stock.
+- [x] Mostrar revisión editable de consumos antes de confirmar una cocinada.
+  - Se creó `src/screens/CookRecipeScreen.tsx` como paso previo a confirmar.
+  - Se abre desde el detalle de receta con botón `Cocinar`.
+  - Lista consumos reales descontables: `ingredient` y `prep` con `Items.base=false` y `RecipeItems.requirement` distinto de `base`.
+  - Permite editar cantidades antes de confirmar.
+  - Los opcionales disponibles tienen toggle para usarlos o no; si se desmarcan, se envían con cantidad `0` para evitar descuento automático.
+  - Los grupos `one_of` obligan a elegir una opción cuando corresponde.
+  - Items base, filas `requirement=base`, tools y supplies se muestran como contexto no descontable.
+- [x] Cocinar receta y descontar inventario.
+  - Se agregó `useStore.cookRecipe()`, que llama `foodApi.cookRecipe()`.
+  - Al confirmar, el frontend envía `consumptionOverrides` con las cantidades revisadas.
+  - Si Apps Script responde bien, el store actualiza `inventory` local con las filas devueltas.
+  - El flujo queda bloqueado mientras guarda para evitar doble descuento accidental.
+- [x] Calcular low stock.
+  - El cálculo sigue siendo derivado de `Inventory.quantity <= Items.low`.
+  - Después de cocinar, Apps Script devuelve `lowStockWarnings` para los items descontados que quedaron bajos.
+  - El store refresca disponibilidad si ya estaba cargada, así `Qué puedo cocinar`, detalle, inventario y faltantes quedan basados en el stock actualizado.
 - [ ] Preparar candidatos para lista de compras.
 - [ ] Registrar decisiones/cambios importantes en "Pendiente de volcar a PROJECT_CONTEXT.md".
 
 ## Paso 10 - QA del MVP
 
-- [ ] Testear `Items`.
-- [ ] Testear `Inventory`.
-- [ ] Testear `Recipes`.
-- [ ] Testear `RecipeItems`.
+- [x] Testear `Items`.
+- [x] Testear `Inventory`.
+- [x] Testear `Recipes`.
+- [x] Testear `RecipeItems`.
 - [x] Testear disponibilidad.
   - Probado manualmente en la Sheet real y Debug: `available`, `missing_few`, `blocked`, blocked por tool y grupos alternativos con 1 opción, 2 opciones y 0 opciones disponibles.
   - Resultado reportado por Ángela: funcionó correctamente.
 - [ ] Testear cooking flow.
 - [ ] Testear low stock.
-- [ ] Testear errores de Apps Script.
-- [ ] Testear sheets vacíos/malformados.
-- [ ] Testear referencias rotas.
-- [ ] Definir pasos de prueba manual luego de cada cambio de código.
-- [ ] Correr `npm run build` y `npm run lint` solo antes de commit + push.
+- [x] Testear errores de Apps Script.
+- [x] Testear sheets vacíos/malformados.
+- [x] Testear referencias rotas.
+- [x] Definir pasos de prueba manual luego de cada cambio de código.
+- [x] Correr `npm run build` y `npm run lint` solo antes de commit + push.
 
 ## Paso 11 - Post-MVP documentado
 
