@@ -1,4 +1,9 @@
-import type { AvailabilityState, FieldOption, ItemKind } from '@/types'
+import type {
+  AvailabilityState,
+  FieldOption,
+  ItemKind,
+  RecipeRequirement,
+} from '@/types'
 
 // Estados que pueden aparecer en la pantalla "qué puedo cocinar".
 export const COOKABLE_AVAILABILITY_STATES: AvailabilityState[] = [
@@ -130,4 +135,34 @@ export const ITEM_TASTE_OPTIONS: FieldOption[] = [
   { value: 'sour', label: 'Sour' },
   { value: 'spicy', label: 'Spicy' },
   { value: 'neutral', label: 'Neutral' },
+]
+
+export const RECIPE_MEAL_OPTIONS: FieldOption[] = [
+  { value: 'breakfast', label: 'Breakfast' },
+  { value: 'lunch', label: 'Lunch' },
+  { value: 'dinner', label: 'Dinner' },
+  { value: 'aftersnack', label: 'Aftersnack' },
+  { value: 'snack', label: 'Snack' },
+  { value: 'dessert', label: 'Dessert' },
+]
+
+export const RECIPE_DIFFICULTY_OPTIONS: FieldOption[] = [
+  { value: 'easy', label: 'Easy' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'hard', label: 'Hard' },
+  { value: 'new', label: 'New' },
+]
+
+export const RECIPE_OCCASION_OPTIONS: FieldOption[] = [
+  { value: 'quick', label: 'Quick' },
+  { value: 'regular', label: 'Regular' },
+  { value: 'meal_prep', label: 'Meal prep' },
+  { value: 'comfort', label: 'Comfort' },
+  { value: 'guests', label: 'Guests' },
+]
+
+export const RECIPE_REQUIREMENT_OPTIONS: FieldOption<RecipeRequirement>[] = [
+  { value: 'required', label: 'Required' },
+  { value: 'optional', label: 'Optional' },
+  { value: 'base', label: 'Base' },
 ]

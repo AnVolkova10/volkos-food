@@ -1,6 +1,14 @@
 import { create } from 'zustand';
 import { foodApi } from '@/services/foodApi';
-import type { DataIssue, InventoryItem, Item, ItemPrice, Store } from '@/types';
+import type {
+  DataIssue,
+  InventoryItem,
+  Item,
+  ItemPrice,
+  Recipe,
+  RecipeItem,
+  Store,
+} from '@/types';
 
 export const useStore = create<Store>((set, get) => ({
   items: [],
@@ -370,6 +378,119 @@ export const useStore = create<Store>((set, get) => ({
     }
   },
 
+  addRecipeWithItems: async (payload) => {
+    if (get().isSaving) {
+      return null;
+    }
+
+    set({
+      isSaving: true,
+      error: null,
+    });
+
+    try {
+      const recipeResponse = await foodApi.addRecipe(payload.recipe);
+      const recipeFirstError =
+        recipeResponse.errors.find((issue) => issue.severity === 'error')
+        ?? null;
+      const createdRecipe = recipeResponse.data.recipe;
+
+      if (!recipeResponse.ok || !createdRecipe) {
+        set({
+          isSaving: false,
+          error: recipeFirstError ?? createFrontendIssue(
+            'add_recipe_failed',
+            'No se pudo agregar la receta.',
+          ),
+          dataIssues: recipeResponse.errors,
+          lastUpdatedAt:
+            recipeResponse.meta.timestamp ?? new Date().toISOString(),
+        });
+
+        return null;
+      }
+
+      const savedRecipeItems: RecipeItem[] = [];
+      let allErrors = recipeResponse.errors.slice();
+      let lastTimestamp =
+        recipeResponse.meta.timestamp ?? new Date().toISOString();
+
+      for (const recipeItemPayload of payload.recipeItems) {
+        const recipeItemResponse = await foodApi.addRecipeItem({
+          ...recipeItemPayload,
+          recipeId: createdRecipe.id,
+        });
+        const createdRecipeItem = recipeItemResponse.data.recipeItem;
+        allErrors = allErrors.concat(recipeItemResponse.errors);
+        lastTimestamp =
+          recipeItemResponse.meta.timestamp ?? new Date().toISOString();
+
+        if (!recipeItemResponse.ok || !createdRecipeItem) {
+          const firstError =
+            allErrors.find((issue) => issue.severity === 'error')
+            ?? createFrontendIssue(
+              'add_recipe_item_failed',
+              'La receta se creó, pero no se pudieron guardar todos sus items.',
+            );
+
+          set((state) => ({
+            recipes: upsertRecipe(state.recipes, createdRecipe),
+            recipeItems: upsertRecipeItems(
+              state.recipeItems,
+              savedRecipeItems,
+            ),
+            isSaving: false,
+            error: firstError,
+            dataIssues: allErrors,
+            lastUpdatedAt: lastTimestamp,
+            hasLoadedRecipes: true,
+            hasLoadedRecipeItems: true,
+          }));
+
+          if (get().hasLoadedAvailableRecipes) {
+            void get().loadAvailableRecipes();
+          }
+
+          return null;
+        }
+
+        savedRecipeItems.push(createdRecipeItem);
+      }
+
+      set((state) => ({
+        recipes: upsertRecipe(state.recipes, createdRecipe),
+        recipeItems: upsertRecipeItems(state.recipeItems, savedRecipeItems),
+        isSaving: false,
+        error: null,
+        dataIssues: allErrors,
+        lastUpdatedAt: lastTimestamp,
+        hasLoadedRecipes: true,
+        hasLoadedRecipeItems: true,
+      }));
+
+      if (get().hasLoadedAvailableRecipes) {
+        void get().loadAvailableRecipes();
+      }
+
+      return createdRecipe;
+    } catch {
+      const unexpectedError: DataIssue = {
+        severity: 'error',
+        code: 'unexpected_frontend_error',
+        message: 'No se pudo agregar la receta por un error inesperado del frontend.',
+      };
+
+      set({
+        isSaving: false,
+        error: unexpectedError,
+        dataIssues: [unexpectedError],
+        lastUpdatedAt: new Date().toISOString(),
+      });
+
+      return null;
+    }
+  },
+
   upsertItemPrice: async (payload) => {
     if (get().isSaving) {
       return null;
@@ -526,6 +647,35 @@ function upsertItem(items: Item[], createdItem: Item) {
   return items.map((item, index) =>
     index === existingIndex ? createdItem : item,
   );
+}
+
+function upsertRecipe(recipes: Recipe[], createdRecipe: Recipe) {
+  const existingIndex = recipes.findIndex(
+    (recipe) => recipe.id === createdRecipe.id,
+  );
+
+  if (existingIndex === -1) {
+    return [...recipes, createdRecipe];
+  }
+
+  return recipes.map((recipe, index) =>
+    index === existingIndex ? createdRecipe : recipe,
+  );
+}
+
+function upsertRecipeItems(
+  recipeItems: RecipeItem[],
+  createdRecipeItems: RecipeItem[],
+) {
+  return [...recipeItems, ...createdRecipeItems];
+}
+
+function createFrontendIssue(code: string, message: string): DataIssue {
+  return {
+    severity: 'error',
+    code,
+    message,
+  };
 }
 
 function replaceItemById(items: Item[], previousItemId: string, updatedItem: Item) {

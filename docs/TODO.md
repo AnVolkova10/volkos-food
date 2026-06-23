@@ -1786,6 +1786,17 @@ Estados de app sugeridos:
   - El cálculo sigue siendo derivado de `Inventory.quantity <= Items.low`.
   - Después de cocinar, Apps Script devuelve `lowStockWarnings` para los items descontados que quedaron bajos.
   - El store refresca disponibilidad si ya estaba cargada, así `Qué puedo cocinar`, detalle, inventario y faltantes quedan basados en el stock actualizado.
+- [x] Crear vista/formulario para agregar receta.
+  - Se creó `src/screens/AddRecipeScreen.tsx` como pantalla temporal `Agregar receta`.
+  - El formulario crea `Recipes` y varias filas de `RecipeItems` usando solo items existentes y activos.
+  - `id` es manual, requerido, en `snake_case` y no se autogenera desde `name`.
+  - `meal` se carga como multiselect; `difficulty` y `occasion` como selects simples.
+  - Las opciones base viven en `src/consts/index.ts` y se combinan con valores ya existentes en `Recipes`.
+  - Cada fila de item permite `itemId`, `quantity`, `unit`, `requirement`, `groupId` y `notes`.
+  - Si `groupId` tiene valor, la UI fuerza `requirement=required` y envía `groupRule=one_of`.
+  - Se agregó `useStore.addRecipeWithItems()`: guarda primero `Recipes`, luego `RecipeItems`, actualiza estado local y refresca disponibilidad si ya estaba cargada.
+  - Al guardar correctamente, la app navega al detalle de la receta creada.
+  - No se modificó `apps-script/Code.gs`; se reutilizan las acciones existentes `addRecipe` y `addRecipeItem`.
 - [ ] Preparar candidatos para lista de compras.
 - [ ] Registrar decisiones/cambios importantes en "Pendiente de volcar a PROJECT_CONTEXT.md".
 

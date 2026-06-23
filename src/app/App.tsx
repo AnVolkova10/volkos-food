@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { AddItemScreen } from '@/screens/AddItemScreen';
+import { AddRecipeScreen } from '@/screens/AddRecipeScreen';
 import { CookRecipeScreen } from '@/screens/CookRecipeScreen';
 import { CookableRecipesScreen } from '@/screens/CookableRecipesScreen';
 import { DebugScreen } from '@/screens/DebugScreen';
@@ -13,6 +14,7 @@ type ActiveScreen =
   | 'inventory'
   | 'editItem'
   | 'addItem'
+  | 'addRecipe'
   | 'debug'
   | 'recipeDetail'
   | 'cookRecipe';
@@ -80,6 +82,13 @@ export function App() {
             Agregar item
           </button>
           <button
+            className={getNavButtonClass(activeScreen === 'addRecipe')}
+            type="button"
+            onClick={() => setActiveScreen('addRecipe')}
+          >
+            Agregar receta
+          </button>
+          <button
             className={getNavButtonClass(activeScreen === 'debug')}
             type="button"
             onClick={() => setActiveScreen('debug')}
@@ -98,6 +107,9 @@ export function App() {
         <InventoryScreen onOpenItem={openItemEdit} />
       ) : null}
       {activeScreen === 'addItem' ? <AddItemScreen /> : null}
+      {activeScreen === 'addRecipe' ? (
+        <AddRecipeScreen onSaved={openRecipeDetail} />
+      ) : null}
       {activeScreen === 'editItem' && selectedItemId ? (
         <AddItemScreen
           itemId={selectedItemId}

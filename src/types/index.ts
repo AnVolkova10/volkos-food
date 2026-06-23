@@ -190,6 +190,9 @@ export type StoreActions = {
   loadAvailableRecipes: () => Promise<void>;
   addItem: (payload: AddItemPayload) => Promise<Item | null>;
   updateItem: (payload: UpdateItemPayload) => Promise<Item | null>;
+  addRecipeWithItems: (
+    payload: AddRecipeWithItemsPayload,
+  ) => Promise<Recipe | null>;
   upsertItemPrice: (
     payload: UpsertItemPricePayload,
   ) => Promise<ItemPrice | null>;
@@ -260,6 +263,14 @@ export type AddItemResponseData = {
   item: Item | null;
 };
 
+export type AddRecipeResponseData = {
+  recipe: Recipe | null;
+};
+
+export type AddRecipeItemResponseData = {
+  recipeItem: RecipeItem | null;
+};
+
 export type UpdateItemResponseData = {
   item: Item | null;
   previousItemId: string;
@@ -295,6 +306,37 @@ export type AddItemPayload = {
 
 export type UpdateItemPayload = AddItemPayload & {
   originalId: string;
+};
+
+export type AddRecipePayload = {
+  id: string;
+  name: string;
+  description?: string;
+  servings?: number | null;
+  time?: number | null;
+  difficulty?: string;
+  meal?: string[];
+  occasion?: string;
+  instructions?: string;
+  img?: string;
+  notes?: string;
+  active?: boolean;
+};
+
+export type AddRecipeItemPayload = {
+  recipeId: string;
+  itemId: string;
+  quantity?: number | null;
+  unit?: string;
+  requirement?: RecipeRequirement;
+  groupId?: string;
+  groupRule?: RecipeItemGroupRule | '';
+  notes?: string;
+};
+
+export type AddRecipeWithItemsPayload = {
+  recipe: AddRecipePayload;
+  recipeItems: AddRecipeItemPayload[];
 };
 
 export type UpsertItemPricePayload = {

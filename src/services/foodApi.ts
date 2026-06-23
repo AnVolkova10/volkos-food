@@ -1,6 +1,10 @@
 import type {
   AddItemPayload,
   AddItemResponseData,
+  AddRecipeItemPayload,
+  AddRecipeItemResponseData,
+  AddRecipePayload,
+  AddRecipeResponseData,
   AvailableRecipesResponseData,
   CookRecipePayload,
   CookRecipeResponseData,
@@ -81,6 +85,27 @@ export function addItem(payload: AddItemPayload) {
   });
 }
 
+export function addRecipe(payload: AddRecipePayload) {
+  return requestAppsScript<AddRecipeResponseData, AddRecipePayload>({
+    action: 'addRecipe',
+    method: 'POST',
+    payload,
+    fallbackData: { recipe: null },
+  });
+}
+
+export function addRecipeItem(payload: AddRecipeItemPayload) {
+  return requestAppsScript<
+    AddRecipeItemResponseData,
+    AddRecipeItemPayload
+  >({
+    action: 'addRecipeItem',
+    method: 'POST',
+    payload,
+    fallbackData: { recipeItem: null },
+  });
+}
+
 export function updateItem(payload: UpdateItemPayload) {
   return requestAppsScript<UpdateItemResponseData, UpdateItemPayload>({
     action: 'updateItem',
@@ -123,6 +148,8 @@ export const foodApi = {
   getRecipeItems,
   getAvailableRecipes,
   addItem,
+  addRecipe,
+  addRecipeItem,
   updateItem,
   upsertItemPrice,
   updateInventoryItem,
