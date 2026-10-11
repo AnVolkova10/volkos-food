@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
+import { FoodVisual } from '@/components/FoodVisual';
+import { Icon } from '@/components/Icon';
+import { displayLabel } from '@/utils/foodPresentation';
 import {
   AVAILABILITY_STATE_LABELS,
   COOKABLE_AVAILABILITY_STATES,
 } from '@/consts';
 import { useStore } from '@/store/useStore';
+import styles from './SecondaryScreens.module.css';
 import type {
   AvailabilityAlternativeGroup,
   AvailabilityItem,
@@ -120,24 +124,24 @@ export function RecipeDetailScreen({
   const brokenRows = detailRows.filter((row) => !row.item);
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-950 sm:px-6">
-      <section className="mx-auto grid w-full max-w-3xl gap-5">
+    <main className={styles.screen}>
+      <section className={styles.container}>
         <button
-          className="w-fit cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+          className={styles.secondaryButton}
           type="button"
           onClick={onBack}
         >
-          Volver
+          <Icon name="arrow-left" size={16} /> Volver al recetario
         </button>
 
         {isLoadingDetail ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <div className={styles.notice}>
             Cargando detalle...
           </div>
         ) : null}
 
         {!recipe && !isLoadingDetail ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className={styles.warningNotice}>
             No encontré la receta seleccionada en la disponibilidad actual.
           </div>
         ) : null}
@@ -157,7 +161,7 @@ export function RecipeDetailScreen({
             />
 
             <RecipeRowsSection
-              title="Requeridos"
+              title="Ingredientes"
               rows={requiredRows}
               availableRecipe={availableRecipe}
             />
@@ -174,19 +178,19 @@ export function RecipeDetailScreen({
             />
 
             <RecipeRowsSection
-              title="Básicos y no descontables"
+              title="Básicos de cocina"
               rows={baseRows}
               availableRecipe={availableRecipe}
             />
 
             <RecipeRowsSection
-              title="Tools"
+              title="Herramientas"
               rows={toolRows}
               availableRecipe={availableRecipe}
             />
 
             <RecipeRowsSection
-              title="Supplies"
+              title="Insumos"
               rows={supplyRows}
               availableRecipe={availableRecipe}
             />
@@ -219,58 +223,55 @@ function RecipeHeader({
   );
 
   return (
-    <header className="grid gap-4 rounded-lg border border-slate-200 bg-white p-4">
-      <div className="flex items-start gap-3">
-        <span className="grid size-14 shrink-0 place-items-center rounded-md bg-slate-100 text-3xl">
-          {recipe.img || '-'}
-        </span>
+    <header className={styles.header}>
+      <div className={styles.mediaRow}>
+        <FoodVisual className={styles.visual} value={recipe.img} category="recipe" />
 
-        <div className="grid min-w-0 flex-1 gap-2">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <p className="m-0 text-sm font-bold uppercase text-emerald-700">
-                Volko&apos;s Food
+        <div className={styles.body}>
+          <div className={styles.spread}>
+            <div className={styles.minWidth}>
+              <p className={styles.eyebrow}>
+                Del recetario a tu mesa
               </p>
-              <h1 className="m-0 text-3xl leading-none font-bold">
+              <h1 className={styles.title}>
                 {recipe.name}
               </h1>
             </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
+            <div className={styles.rightActions}>
               {availableRecipe ? (
-                <p className="m-0 text-sm font-semibold text-emerald-700">
+                <p className={canCook ? styles.ok : styles.warning}>
                   {AVAILABILITY_STATE_LABELS[availableRecipe.availabilityState]}
                 </p>
               ) : null}
               <button
-                className="cursor-pointer rounded-md bg-slate-900 px-3 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                className={styles.button}
                 type="button"
                 disabled={!canCook}
                 onClick={() => onCookRecipe(recipe.id)}
               >
-                Cocinar
+                Cocinar esta receta <Icon name="arrow-right" size={16} />
               </button>
             </div>
           </div>
 
           {recipe.description ? (
-            <p className="m-0 text-sm text-slate-700">{recipe.description}</p>
+            <p className={styles.text}>{recipe.description}</p>
           ) : null}
         </div>
       </div>
 
-      <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-        <MetaItem label="Meal" value={formatList(recipe.meal)} />
-        <MetaItem label="Occasion" value={recipe.occasion} />
+      <dl className={styles.metaGrid}>
+        <MetaItem label="Momento" value={formatList(recipe.meal)} />
+        <MetaItem label="Ocasión" value={displayLabel(recipe.occasion)} />
         <MetaItem
           label="Tiempo"
           value={recipe.time ? `${recipe.time} min` : ''}
         />
-        <MetaItem label="Dificultad" value={recipe.difficulty} />
+        <MetaItem label="Dificultad" value={displayLabel(recipe.difficulty)} />
         <MetaItem
           label="Porciones"
           value={recipe.servings ? String(recipe.servings) : ''}
         />
-        <MetaItem label="ID" value={recipe.id} />
       </dl>
     </header>
   );
@@ -283,9 +284,9 @@ type MetaItemProps = {
 
 function MetaItem({ label, value }: MetaItemProps) {
   return (
-    <div className="grid gap-1">
-      <dt className="text-xs font-semibold uppercase text-slate-500">{label}</dt>
-      <dd className="m-0 min-w-0 text-slate-900">{value || '-'}</dd>
+    <div className={styles.tightStack}>
+      <dt className={styles.label}>{label}</dt>
+      <dd className={styles.metaValue}>{value || '-'}</dd>
     </div>
   );
 }
@@ -308,11 +309,11 @@ function DetailNotices({
   }
 
   return (
-    <section className="grid gap-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-      <h2 className="m-0 text-base font-semibold">Faltantes y avisos</h2>
-      <ul className="m-0 grid gap-1 p-0">
+    <section className={styles.warningNotice}>
+      <h2 className={styles.subheading}>Faltantes y avisos</h2>
+      <ul className={styles.list}>
         {notices.map((notice) => (
-          <li className="list-none" key={notice}>
+          <li className={styles.listItem} key={notice}>
             {notice}
           </li>
         ))}
@@ -337,9 +338,9 @@ function RecipeRowsSection({
   }
 
   return (
-    <section className="grid gap-3">
-      <h2 className="m-0 text-lg font-semibold">{title}</h2>
-      <div className="grid gap-2">
+    <section className={styles.section}>
+      <h2 className={styles.heading}>{title}</h2>
+      <div className={styles.stack}>
         {rows.map((row, index) => (
           <RecipeItemRow
             row={row}
@@ -366,21 +367,21 @@ function AlternativeGroupsSection({
   }
 
   return (
-    <section className="grid gap-3">
-      <h2 className="m-0 text-lg font-semibold">Alternativas</h2>
-      <div className="grid gap-3">
+    <section className={styles.section}>
+      <h2 className={styles.heading}>Alternativas</h2>
+      <div className={styles.section}>
         {Array.from(groupedRows.entries()).map(([groupId, rows]) => (
           <div
-            className="grid gap-2 rounded-lg border border-slate-200 bg-white p-3"
+            className={styles.compactPanel}
             key={groupId}
           >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="m-0 text-base font-semibold">{groupId}</h3>
-              <p className="m-0 text-sm text-slate-500">
+            <div className={styles.spreadCenter}>
+              <h3 className={styles.subheading}>{groupId}</h3>
+              <p className={styles.muted}>
                 {getAlternativeGroupLabel(groupId, availableRecipe)}
               </p>
             </div>
-            <div className="grid gap-2">
+            <div className={styles.stack}>
               {rows.map((row, index) => (
                 <RecipeItemRow
                   row={row}
@@ -408,30 +409,30 @@ function RecipeItemRow({ row, availableRecipe }: RecipeItemRowProps) {
   const noDeduct = isNoDeductRow(row);
 
   return (
-    <article className="grid gap-2 rounded-lg border border-slate-200 bg-white p-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="m-0 text-base font-semibold">{itemName}</h3>
-          <p className="m-0 text-xs text-slate-500">
-            {row.recipeItem.itemId} · {itemKind}
+    <article className={styles.compactPanel}>
+      <div className={styles.spread}>
+        <div className={styles.minWidth}>
+          <h3 className={styles.subheading}>{itemName}</h3>
+          <p className={styles.smallMuted}>
+            {displayLabel(itemKind)}
           </p>
         </div>
-        <p className={`m-0 text-sm font-semibold ${rowState.className}`}>
+        <p className={rowState.className}>
           {rowState.label}
         </p>
       </div>
 
-      <div className="grid gap-1 text-sm text-slate-700 sm:grid-cols-2">
-        <p className="m-0">
+      <div className={styles.twoColumns}>
+        <p className={styles.text}>
           Receta: {formatRecipeItemQuantity(row.recipeItem, row.item)}
         </p>
-        <p className="m-0">Stock: {formatInventoryQuantity(row)}</p>
+        <p className={styles.text}>Stock: {formatInventoryQuantity(row)}</p>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className={styles.actions}>
         <Tag>{formatRequirement(row.recipeItem.requirement)}</Tag>
         {noDeduct ? <Tag>No descuenta</Tag> : null}
-        {row.recipeItem.groupId ? <Tag>one_of</Tag> : null}
+        {row.recipeItem.groupId ? <Tag>Una opción del grupo</Tag> : null}
         {row.recipeItem.notes ? <Tag>{row.recipeItem.notes}</Tag> : null}
       </div>
     </article>
@@ -449,11 +450,11 @@ function RecipeTextSection({ title, text }: RecipeTextSectionProps) {
   }
 
   return (
-    <section className="grid gap-2">
-      <h2 className="m-0 text-lg font-semibold">{title}</h2>
-      <div className="grid gap-2 rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-700">
+    <section className={styles.stack}>
+      <h2 className={styles.heading}>{title}</h2>
+      <div className={styles.notice}>
         {text.split('\n').map((paragraph, index) => (
-          <p className="m-0" key={`${paragraph}:${index}`}>
+          <p className={styles.text} key={`${paragraph}:${index}`}>
             {paragraph}
           </p>
         ))}
@@ -468,7 +469,7 @@ type TagProps = {
 
 function Tag({ children }: TagProps) {
   return (
-    <span className="rounded-md bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">
+    <span className={styles.tag}>
       {children}
     </span>
   );
@@ -527,7 +528,7 @@ function getRowState(
   if (!row.item) {
     return {
       label: 'Revisar dato',
-      className: 'text-red-700',
+      className: styles.error,
     };
   }
 
@@ -542,27 +543,27 @@ function getRowState(
     )) {
     return {
       label: 'Falta',
-      className: 'text-amber-700',
+      className: styles.warning,
     };
   }
 
   if (hasAvailabilityItem(availableRecipe?.supplyWarnings, row.item.id)) {
     return {
       label: 'Aviso',
-      className: 'text-amber-700',
+      className: styles.warning,
     };
   }
 
   if (hasAvailabilityItem(availableRecipe?.lowStockWarnings, row.item.id)) {
     return {
       label: 'Bajo stock',
-      className: 'text-amber-700',
+      className: styles.warning,
     };
   }
 
   return {
     label: 'Disponible',
-    className: 'text-emerald-700',
+    className: styles.ok,
   };
 }
 
@@ -588,14 +589,14 @@ function getAlternativeGroupLabel(
     return 'Sin opciones disponibles';
   }
 
-  return 'Grupo one_of';
+  return 'Elegí una opción de este grupo';
 }
 
 function formatRecipeItemQuantity(recipeItem: RecipeItem, item: Item | null) {
   const quantity = recipeItem.quantity ?? 1;
   const unit = recipeItem.unit || item?.unit || '';
 
-  return `${quantity} ${unit}`.trim();
+  return `${quantity} ${displayLabel(unit)}`.trim();
 }
 
 function formatInventoryQuantity(row: RecipeDetailRow) {
@@ -605,7 +606,7 @@ function formatInventoryQuantity(row: RecipeDetailRow) {
 
   const unit = row.item?.unit || '';
 
-  return `${row.inventoryItem.quantity} ${unit}`.trim();
+  return `${row.inventoryItem.quantity} ${displayLabel(unit)}`.trim();
 }
 
 function formatRequirement(requirement: RecipeItem['requirement']) {
@@ -622,7 +623,7 @@ function formatRequirement(requirement: RecipeItem['requirement']) {
 
 function formatList(values: string[] | string) {
   if (Array.isArray(values)) {
-    return values.length > 0 ? values.join(', ') : '';
+    return values.length > 0 ? values.map(displayLabel).join(', ') : '';
   }
 
   return values;
@@ -646,8 +647,8 @@ function buildNotices(
   );
   pushNotice(notices, 'Falta básico', availableRecipe.missingBaseItems);
   pushNotice(notices, 'Opcional faltante', availableRecipe.missingOptionalItems);
-  pushNotice(notices, 'Tool faltante', availableRecipe.missingTools);
-  pushNotice(notices, 'Supply para revisar', availableRecipe.supplyWarnings);
+  pushNotice(notices, 'Herramienta faltante', availableRecipe.missingTools);
+  pushNotice(notices, 'Insumo para revisar', availableRecipe.supplyWarnings);
   pushNotice(notices, 'Bajo stock', availableRecipe.lowStockWarnings);
 
   availableRecipe.missingAlternativeGroups.forEach((group) => {

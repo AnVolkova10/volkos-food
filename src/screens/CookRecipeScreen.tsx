@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Dispatch, FormEvent, SetStateAction } from 'react';
 import { COOKABLE_AVAILABILITY_STATES } from '@/consts';
+import { FoodVisual } from '@/components/FoodVisual';
+import { Icon } from '@/components/Icon';
+import { displayLabel } from '@/utils/foodPresentation';
 import { useStore } from '@/store/useStore';
+import styles from './SecondaryScreens.module.css';
 import type {
   AvailabilityItem,
   CookRecipeConsumptionOverride,
@@ -202,29 +206,27 @@ export function CookRecipeScreen({
   };
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-950 sm:px-6">
-      <section className="mx-auto grid w-full max-w-3xl gap-5">
+    <main className={styles.screen}>
+      <section className={styles.container}>
         <button
-          className="w-fit cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700"
+          className={styles.secondaryButton}
           type="button"
           onClick={onBack}
         >
-          Volver
+          <Icon name="arrow-left" size={16} /> Volver a la receta
         </button>
 
-        <header className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
-          <div className="flex items-start gap-3">
-            <span className="grid size-14 shrink-0 place-items-center rounded-md bg-slate-100 text-3xl">
-              {reviewModel.recipe?.img || '-'}
-            </span>
-            <div className="grid min-w-0 flex-1 gap-1">
-              <p className="m-0 text-sm font-bold uppercase text-emerald-700">
-                Volko&apos;s Food
+        <header className={styles.header}>
+          <div className={styles.mediaRow}>
+            <FoodVisual className={styles.visual} value={reviewModel.recipe?.img} category="recipe" />
+            <div className={styles.compactBody}>
+              <p className={styles.eyebrow}>
+                A cocinar
               </p>
-              <h1 className="m-0 text-3xl leading-none font-bold">
+              <h1 className={styles.title}>
                 {reviewModel.recipe?.name ?? 'Cocinar receta'}
               </h1>
-              <p className="m-0 text-sm text-slate-600">
+              <p className={styles.muted}>
                 Revisá qué se va a descontar antes de confirmar.
               </p>
             </div>
@@ -232,27 +234,27 @@ export function CookRecipeScreen({
         </header>
 
         {isLoading ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
+          <div className={styles.notice}>
             Cargando revisión...
           </div>
         ) : null}
 
         {!isLoading && !reviewModel.recipe ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className={styles.warningNotice}>
             No encontré la receta para cocinar.
           </div>
         ) : null}
 
         {!isLoading && reviewModel.recipe && !isCookable ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className={styles.warningNotice}>
             Esta receta todavía no está lista para cocinar. Revisá los faltantes
             en el detalle.
           </div>
         ) : null}
 
         {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            <p className="m-0 font-semibold">{error.message}</p>
+          <div className={styles.errorNotice}>
+            <p className={styles.strong}>{error.message}</p>
           </div>
         ) : null}
 
@@ -261,9 +263,9 @@ export function CookRecipeScreen({
         ) : null}
 
         {visibleValidationErrors.length > 0 ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="m-0 font-semibold">Revisá antes de cocinar:</p>
-            <ul className="m-0 mt-2 grid gap-1 pl-5">
+          <div className={styles.warningNotice}>
+            <p className={styles.strong}>Revisá antes de cocinar:</p>
+            <ul className={styles.errorList}>
               {visibleValidationErrors.map((validationError) => (
                 <li key={validationError}>{validationError}</li>
               ))}
@@ -272,7 +274,7 @@ export function CookRecipeScreen({
         ) : null}
 
         {reviewModel.recipe && isCookable ? (
-          <form className="grid gap-5" onSubmit={submitCook}>
+          <form className={styles.form} onSubmit={submitCook}>
             <CookReviewSection
               title="Se descuenta"
               items={reviewModel.requiredItems}
@@ -298,9 +300,9 @@ export function CookRecipeScreen({
 
             <NoDeductSection items={reviewModel.noDeductItems} />
 
-            <div className="flex flex-wrap gap-2">
+            <div className={styles.actions}>
               <button
-                className="cursor-pointer rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+                className={styles.button}
                 type="submit"
                 disabled={isSaving || Boolean(cookResult)}
               >
@@ -308,10 +310,10 @@ export function CookRecipeScreen({
                   ? 'Cocinando'
                   : cookResult
                     ? 'Cocinado'
-                    : 'Confirmar y descontar'}
+                  : 'Confirmar y actualizar despensa'}
               </button>
               <button
-                className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                className={styles.secondaryButton}
                 type="button"
                 onClick={onBack}
                 disabled={isSaving}
@@ -332,14 +334,14 @@ type CookResultNoticeProps = {
 
 function CookResultNotice({ result }: CookResultNoticeProps) {
   return (
-    <section className="grid gap-2 rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-      <h2 className="m-0 text-base font-semibold">Inventario actualizado</h2>
-      <p className="m-0">
+    <section className={styles.successNotice}>
+      <h2 className={styles.subheading}>Inventario actualizado</h2>
+      <p className={styles.text}>
         Se actualizaron {result.inventory.length} item
         {result.inventory.length === 1 ? '' : 's'}.
       </p>
       {result.lowStockWarnings.length > 0 ? (
-        <p className="m-0 text-amber-800">
+        <p className={styles.warning}>
           Bajo stock: {formatAvailabilityItems(result.lowStockWarnings)}
         </p>
       ) : null}
@@ -365,9 +367,9 @@ function CookReviewSection({
   }
 
   return (
-    <section className="grid gap-3">
-      <h2 className="m-0 text-lg font-semibold">{title}</h2>
-      <div className="grid gap-2">
+    <section className={styles.section}>
+      <h2 className={styles.heading}>{title}</h2>
+      <div className={styles.stack}>
         {items.map((item) => (
           <CookReviewCard
             item={item}
@@ -403,14 +405,14 @@ function OptionalReviewSection({
   }
 
   return (
-    <section className="grid gap-3">
-      <div className="grid gap-1">
-        <h2 className="m-0 text-lg font-semibold">Opcionales</h2>
-        <p className="m-0 text-sm text-slate-500">
+    <section className={styles.section}>
+      <div className={styles.tightStack}>
+        <h2 className={styles.heading}>Opcionales</h2>
+        <p className={styles.muted}>
           Si están marcados, se descuentan. Si los desmarcás, no se usan.
         </p>
       </div>
-      <div className="grid gap-2">
+      <div className={styles.stack}>
         {items.map((item) => {
           const isSelected = optionalSelectionByItemId[item.item.id] ?? false;
 
@@ -455,21 +457,21 @@ function AlternativeReviewSection({
   }
 
   return (
-    <section className="grid gap-3">
-      <div className="grid gap-1">
-        <h2 className="m-0 text-lg font-semibold">Alternativas</h2>
-        <p className="m-0 text-sm text-slate-500">
+    <section className={styles.section}>
+      <div className={styles.tightStack}>
+        <h2 className={styles.heading}>Alternativas</h2>
+        <p className={styles.muted}>
           Elegí una opción por grupo antes de confirmar.
         </p>
       </div>
-      <div className="grid gap-3">
+      <div className={styles.section}>
         {groups.map((group) => (
           <article
-            className="grid gap-2 rounded-lg border border-slate-200 bg-white p-3"
+            className={styles.compactPanel}
             key={group.groupId}
           >
-            <h3 className="m-0 text-base font-semibold">{group.groupId}</h3>
-            <div className="grid gap-2">
+            <h3 className={styles.subheading}>{group.groupId}</h3>
+            <div className={styles.stack}>
               {group.options.map((item) => {
                 const selectedItemId =
                   alternativeSelectionByGroupId[group.groupId] ?? '';
@@ -514,29 +516,29 @@ function NoDeductSection({ items }: NoDeductSectionProps) {
   }
 
   return (
-    <section className="grid gap-3">
-      <div className="grid gap-1">
-        <h2 className="m-0 text-lg font-semibold">No se descuenta</h2>
-        <p className="m-0 text-sm text-slate-500">
+    <section className={styles.section}>
+      <div className={styles.tightStack}>
+        <h2 className={styles.heading}>No se descuenta</h2>
+        <p className={styles.muted}>
           Queda como contexto de la receta, pero no modifica inventario.
         </p>
       </div>
-      <div className="grid gap-2">
+      <div className={styles.stack}>
         {items.map((item) => (
           <article
-            className="rounded-lg border border-slate-200 bg-white p-3"
+            className={styles.compactPanel}
             key={item.item.id}
           >
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="m-0 text-base font-semibold">
+            <div className={styles.spread}>
+              <div className={styles.minWidth}>
+                <h3 className={styles.subheading}>
                   {item.item.name}
                 </h3>
-                <p className="m-0 text-xs text-slate-500">
-                  {item.item.id} · {formatRecipeQuantity(item)}
+                <p className={styles.smallMuted}>
+                  {formatRecipeQuantity(item)}
                 </p>
               </div>
-              <p className="m-0 text-sm font-semibold text-slate-500">
+              <p className={styles.neutral}>
                 No descuenta
               </p>
             </div>
@@ -569,23 +571,19 @@ function CookReviewCard({
 
   return (
     <article
-      className={`grid gap-3 rounded-lg border p-3 ${
-        isDisabled
-          ? 'border-slate-200 bg-slate-100 text-slate-500'
-          : 'border-slate-200 bg-white text-slate-950'
-      }`}
+      className={isDisabled ? styles.disabledPanel : styles.normalPanel}
     >
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="m-0 text-base font-semibold">{item.item.name}</h3>
-          <p className="m-0 text-xs text-slate-500">
-            {item.item.id} · stock {formatStock(item)}
+      <div className={styles.spread}>
+        <div className={styles.minWidth}>
+          <h3 className={styles.subheading}>{item.item.name}</h3>
+          <p className={styles.smallMuted}>
+            Disponible: {formatStock(item)}
           </p>
         </div>
         {hasToggle && onSelectedChange ? (
-          <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold text-slate-700">
+          <label className={styles.checkLabel}>
             <input
-              className="size-4 cursor-pointer accent-slate-900"
+              className={styles.checkbox}
               type="checkbox"
               checked={selected}
               onChange={(event) => onSelectedChange(event.target.checked)}
@@ -595,20 +593,21 @@ function CookReviewCard({
         ) : null}
       </div>
 
-      <label className="grid gap-1">
-        <span className="text-xs font-semibold uppercase text-slate-500">
+      <label className={styles.tightStack}>
+        <span className={styles.label}>
           Cantidad a descontar
         </span>
-        <div className="flex gap-2">
+        <div className={styles.inputRow}>
           <input
-            className="min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-500"
+            className={styles.input}
             inputMode="decimal"
+            aria-label={`Cantidad de ${item.item.name} a descontar`}
             value={quantity}
             disabled={isDisabled}
             onChange={(event) => onQuantityChange(event.target.value)}
           />
-          <span className="grid min-h-10 min-w-14 place-items-center rounded-md bg-slate-100 px-3 text-sm font-semibold text-slate-600">
-            {item.unit}
+          <span className={styles.unit}>
+            {displayLabel(item.unit)}
           </span>
         </div>
       </label>
@@ -930,11 +929,11 @@ function formatStock(item: CookReviewItem) {
     return 'sin stock';
   }
 
-  return `${item.inventoryItem.quantity} ${item.item.unit}`;
+  return `${item.inventoryItem.quantity} ${displayLabel(item.item.unit)}`;
 }
 
 function formatRecipeQuantity(item: CookReviewItem) {
-  return `${item.quantity} ${item.unit}`.trim();
+  return `${item.quantity} ${displayLabel(item.unit)}`.trim();
 }
 
 function formatAvailabilityItems(items: AvailabilityItem[]) {

@@ -1,25 +1,21 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { FoodVisual } from '@/components/FoodVisual';
+import { Icon } from '@/components/Icon';
 import { InventoryQuantityEditor } from '@/components/InventoryQuantityEditor';
 import { NON_PURCHASABLE_ITEM_KINDS } from '@/consts';
 import { useStore } from '@/store/useStore';
-import type {
-  InventoryItem,
-  Item,
-  UpdateInventoryItemPayload,
-} from '@/types';
+import type { InventoryItem, Item, UpdateInventoryItemPayload } from '@/types';
+import { displayLabel } from '@/utils/foodPresentation';
+import styles from './BrowseScreens.module.css';
 
-type InventoryRow = {
-  item: Item;
-  inventoryItem: InventoryItem | null;
-  unit: string;
-  storage: string;
-};
-
+type InventoryRow = { item: Item; inventoryItem: InventoryItem | null; unit: string; storage: string };
 type InventoryScreenProps = {
   onOpenItem?: (itemId: string) => void;
+  onAddItem?: () => void;
+  initialCategory?: string;
 };
 
-export function InventoryScreen({ onOpenItem }: InventoryScreenProps) {
+export function InventoryScreen({ onOpenItem, onAddItem, initialCategory = '' }: InventoryScreenProps) {
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
@@ -32,355 +28,122 @@ export function InventoryScreen({ onOpenItem }: InventoryScreenProps) {
   const loadItems = useStore((state) => state.loadItems);
   const loadInventory = useStore((state) => state.loadInventory);
   const updateInventoryItem = useStore((state) => state.updateInventoryItem);
+  const [search, setSearch] = useState('');
+  const [category, setCategory] = useState(initialCategory);
+  const [storage, setStorage] = useState('');
+  const [onlyLow, setOnlyLow] = useState(false);
 
   useEffect(() => {
-    if (!hasLoadedItems) {
-      void loadItems();
-    }
-
-    if (!hasLoadedInventory) {
-      void loadInventory();
-    }
+    if (!hasLoadedItems) void loadItems();
+    if (!hasLoadedInventory) void loadInventory();
   }, [hasLoadedItems, hasLoadedInventory, loadItems, loadInventory]);
 
   const isLoading = isLoadingItems || isLoadingInventory;
   const hasLoaded = hasLoadedItems && hasLoadedInventory;
-  const inventoryRows = buildInventoryRows(items, inventory);
-  const rowsByStorage = groupInventoryRowsByStorage(inventoryRows);
-  const lowStockCount = inventoryRows.filter((row) => isLowStockRow(row))
-    .length;
-
-  const refreshData = () => {
-    void loadItems();
-    void loadInventory();
-  };
+  const rows = buildInventoryRows(items, inventory);
+  const lowStockCount = rows.filter(isLowStockRow).length;
+  const categories = [...new Set(rows.map((row) => row.item.cat).filter(Boolean))].sort((a, b) => displayLabel(a).localeCompare(displayLabel(b), 'es'));
+  const storages = [...new Set(rows.map((row) => row.storage).filter(Boolean))].sort((a, b) => displayLabel(a).localeCompare(displayLabel(b), 'es'));
+  const query = normalize(search);
+  const filteredRows = rows.filter((row) =>
+    (!category || row.item.cat === category)
+    && (!storage || row.storage === storage)
+    && (!onlyLow || isLowStockRow(row))
+    && (!query || normalize(`${row.item.name} ${displayLabel(row.item.cat)} ${displayLabel(row.storage)}`).includes(query)),
+  );
+  const rowsByStorage = groupRows(filteredRows);
+  const hasFilters = Boolean(query || category || storage || onlyLow);
 
   return (
-    <main className="min-h-dvh bg-slate-50 px-4 py-5 text-slate-950 sm:px-6">
-      <section className="mx-auto grid w-full max-w-3xl gap-5">
-        <header className="grid gap-3">
-          <div className="grid gap-1">
-            <p className="m-0 text-sm font-bold uppercase text-emerald-700">
-              Volko&apos;s Food
-            </p>
-            <h1 className="m-0 text-3xl leading-none font-bold">Inventario</h1>
-            <p className="m-0 text-sm text-slate-600">
-              Stock actual de los items activos.
-            </p>
-          </div>
+    <main className={styles.screen}>
+      <header className={styles.header}>
+        <div>
+          <p className={styles.eyebrow}>Tu cocina, organizada</p>
+          <h1 className={styles.title}>Mi despensa</h1>
+          <p className={styles.intro}>Todo lo que tenés, a mano. Encontrá un alimento y actualizá su cantidad sin perderte entre formularios.</p>
+        </div>
+        <div className={styles.actions}>
+          <button className={styles.secondaryButton} type="button" disabled={isLoading} onClick={() => { void loadItems(); void loadInventory(); }} aria-label="Actualizar despensa">
+            <Icon name="refresh" size={16} /> {isLoading ? 'Actualizando…' : 'Actualizar'}
+          </button>
+          {onAddItem ? <button className={styles.button} type="button" onClick={onAddItem}><Icon name="plus" size={17} /> Agregar alimento</button> : null}
+        </div>
+      </header>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="m-0 text-sm text-slate-600">
-              {formatInventorySummary(
-                inventoryRows.length,
-                lowStockCount,
-                isLoading,
-                hasLoaded,
-              )}
-            </p>
-            <button
-              className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
-              type="button"
-              onClick={refreshData}
-              disabled={isLoading}
-            >
-              {isLoading ? 'Actualizando' : 'Actualizar'}
-            </button>
-          </div>
-        </header>
+      {error ? <div className={styles.errorNotice} role="alert">{error.message}</div> : null}
+      {dataIssues.length > 0 && !error ? <div className={styles.warningNotice}>Hay datos para revisar. Los alimentos disponibles se siguen mostrando.</div> : null}
+      {isLoading && !hasLoaded ? <div className={styles.notice} role="status">Preparando tu despensa…</div> : null}
 
-        {error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800">
-            <p className="m-0 font-semibold">{error.message}</p>
+      {rows.length > 0 ? <>
+        <div className={styles.toolbar}>
+          <label className={styles.search}>
+            <Icon name="search" size={18} />
+            <input aria-label="Buscar en la despensa" placeholder="Buscar un alimento…" value={search} onChange={(event) => setSearch(event.target.value)} />
+          </label>
+          <div className={styles.filters}>
+            <select className={styles.select} aria-label="Filtrar por categoría" value={category} onChange={(event) => setCategory(event.target.value)}>
+              <option value="">Todas las categorías</option>
+              {categories.map((value) => <option key={value} value={value}>{displayLabel(value)}</option>)}
+            </select>
+            <select className={styles.select} aria-label="Filtrar por ubicación" value={storage} onChange={(event) => setStorage(event.target.value)}>
+              <option value="">Todas las ubicaciones</option>
+              {storages.map((value) => <option key={value} value={value}>{displayLabel(value)}</option>)}
+            </select>
+            <button className={styles.filter} type="button" aria-pressed={onlyLow} onClick={() => setOnlyLow(!onlyLow)}>Por reponer <span className={styles.filterCount}>{lowStockCount}</span></button>
           </div>
-        ) : null}
-
-        {dataIssues.length > 0 ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
-            <p className="m-0 font-semibold">
-              Hay issues de datos para revisar.
-            </p>
-          </div>
-        ) : null}
-
-        {isLoading && !hasLoaded ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
-            Cargando inventario...
-          </div>
-        ) : null}
-
-        {!isLoading && hasLoaded && inventoryRows.length === 0 ? (
-          <div className="rounded-lg border border-slate-200 bg-white p-4 text-sm text-slate-600">
-            No hay items activos para mostrar.
-          </div>
-        ) : null}
-
-        {inventoryRows.length > 0 ? (
-          <div className="grid gap-4">
-            {Array.from(rowsByStorage.entries()).map(([storage, rows]) => (
-              <StorageSection
-                isSaving={isSaving}
-                key={storage}
-                onOpenItem={onOpenItem}
-                onSaveInventoryItem={updateInventoryItem}
-                rows={rows}
-                storage={storage}
-              />
-            ))}
-          </div>
-        ) : null}
-      </section>
+        </div>
+        <p className={styles.summary} aria-live="polite">{filteredRows.length} de {rows.length} elementos · {lowStockCount} por reponer</p>
+        {filteredRows.length > 0 ? [...rowsByStorage.entries()].map(([label, sectionRows]) => (
+          <section className={styles.section} key={label}>
+            <div className={styles.sectionHeading}><h2>{displayLabel(label) || 'Sin ubicación'}</h2><p>{sectionRows.length} elemento{sectionRows.length === 1 ? '' : 's'}</p></div>
+            <div className={styles.inventoryGrid}>{sectionRows.map((row) => <InventoryCard key={row.item.id} row={row} isSaving={isSaving} onOpenItem={onOpenItem} onSave={updateInventoryItem} />)}</div>
+          </section>
+        )) : <div className={styles.empty}>
+          <Icon name="search" size={30} /><h2>No encontramos ese alimento</h2><p>Probá con otro nombre o ampliá los filtros de tu despensa.</p>
+          {hasFilters ? <button className={styles.secondaryButton} type="button" onClick={() => { setSearch(''); setCategory(''); setStorage(''); setOnlyLow(false); }}>Limpiar filtros</button> : null}
+        </div>}
+      </> : !isLoading && hasLoaded && !error ? <div className={styles.empty}>
+        <FoodVisual category="vegetable" /><h2>Tu cocina empieza acá</h2><p>Agregá el primer alimento para ver qué tenés y empezar a conectar tu despensa con tus recetas.</p>
+        {onAddItem ? <button className={styles.button} type="button" onClick={onAddItem}><Icon name="plus" size={17} /> Agregar mi primer alimento</button> : null}
+      </div> : null}
     </main>
   );
 }
 
-type StorageSectionProps = {
-  storage: string;
-  rows: InventoryRow[];
-  isSaving: boolean;
-  onOpenItem?: (itemId: string) => void;
-  onSaveInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
-};
-
-function StorageSection({
-  storage,
-  rows,
-  isSaving,
-  onOpenItem,
-  onSaveInventoryItem,
-}: StorageSectionProps) {
-  return (
-    <section className="grid gap-3">
-      <div className="flex items-end justify-between gap-3">
-        <h2 className="m-0 text-lg font-semibold">
-          {capitalizeFirstLetter(storage)}
-        </h2>
-        <p className="m-0 text-sm text-slate-500">
-          {rows.length} item{rows.length === 1 ? '' : 's'}
-        </p>
-      </div>
-
-      <div className="grid gap-2">
-        {rows.map((row) => (
-          <InventoryItemCard
-            isSaving={isSaving}
-            key={row.item.id}
-            onOpenItem={onOpenItem}
-            onSaveInventoryItem={onSaveInventoryItem}
-            row={row}
-          />
-        ))}
-      </div>
-    </section>
-  );
+function InventoryCard({ row, isSaving, onOpenItem, onSave }: {
+  row: InventoryRow; isSaving: boolean; onOpenItem?: (itemId: string) => void;
+  onSave: (payload: UpdateInventoryItemPayload) => Promise<void>;
+}) {
+  const low = isLowStockRow(row);
+  const hasQuantity = Boolean(row.inventoryItem && row.inventoryItem.quantity > 0);
+  return <article className={styles.foodCard}>
+    <div className={styles.foodTop}>
+      <FoodVisual className={styles.foodVisual} value={row.item.img} category={row.item.cat} kind={row.item.kind} />
+      <div className={styles.foodInfo}><h3 className={styles.foodName}>{row.item.name}</h3><p className={styles.foodCategory}>{displayLabel(row.item.cat)}{row.item.kind === 'prep' ? ' · Preparación' : ''}</p></div>
+    </div>
+    <div className={styles.stockLine}>
+      <p className={styles.quantity}>{row.inventoryItem ? row.inventoryItem.quantity : '—'}<small>{row.inventoryItem ? displayLabel(row.unit) : 'Sin cantidad registrada'}</small></p>
+      <span className={`${styles.status} ${low ? styles.warning : !hasQuantity ? styles.neutral : ''}`}>{!row.inventoryItem ? 'Sin registro' : low ? 'Por reponer' : !hasQuantity ? 'Sin stock' : 'En tu cocina'}</span>
+    </div>
+    <details className={styles.details}>
+      <summary>Actualizar cantidad <Icon name="chevron-down" size={15} /></summary>
+      <InventoryQuantityEditor item={row.item} inventoryItem={row.inventoryItem} isSaving={isSaving} onSave={onSave} />
+    </details>
+    {onOpenItem ? <div className={styles.cardFooter}><span className={styles.summary}>{row.item.base ? 'Básico de cocina' : NON_PURCHASABLE_ITEM_KINDS.includes(row.item.kind) ? 'No entra en compras' : `Reponer desde ${row.item.low} ${displayLabel(row.unit)}`}</span><button className={styles.textButton} type="button" onClick={() => onOpenItem(row.item.id)}>Ver detalle <Icon name="arrow-right" size={14} /></button></div> : null}
+  </article>;
 }
 
-type InventoryItemCardProps = {
-  row: InventoryRow;
-  isSaving: boolean;
-  onOpenItem?: (itemId: string) => void;
-  onSaveInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
-};
-
-function InventoryItemCard({
-  row,
-  isSaving,
-  onOpenItem,
-  onSaveInventoryItem,
-}: InventoryItemCardProps) {
-  const status = getInventoryStatus(row);
-
-  return (
-    <article className="grid gap-3 rounded-lg border border-slate-200 bg-white p-4">
-      <div className="flex items-start gap-3">
-        <span className="grid size-11 shrink-0 place-items-center rounded-md bg-slate-100 text-2xl">
-          {row.item.img || '-'}
-        </span>
-
-        <div className="grid min-w-0 flex-1 gap-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
-            <div className="min-w-0">
-              <h2 className="m-0 text-lg leading-tight font-semibold">
-                {row.item.name}
-              </h2>
-              <p className="m-0 text-xs text-slate-500">{row.item.id}</p>
-            </div>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <p className={`m-0 text-sm font-semibold ${status.className}`}>
-                {status.label}
-              </p>
-              {onOpenItem ? (
-                <button
-                  className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
-                  type="button"
-                  onClick={() => onOpenItem(row.item.id)}
-                >
-                  Editar item
-                </button>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="grid gap-1 text-sm text-slate-700 sm:grid-cols-3">
-            <p className="m-0">Actual: {formatCurrentQuantity(row)}</p>
-            <p className="m-0">Low: {formatLowStock(row)}</p>
-            <p className="m-0">Guardado: {row.storage || '-'}</p>
-          </div>
-
-          <p className="m-0 text-sm text-slate-500">
-            Market: {formatList(row.item.market)}
-          </p>
-
-          <InventoryQuantityEditor
-            inventoryItem={row.inventoryItem}
-            isSaving={isSaving}
-            item={row.item}
-            onSave={onSaveInventoryItem}
-          />
-        </div>
-      </div>
-    </article>
-  );
+function buildInventoryRows(items: Item[], inventory: InventoryItem[]): InventoryRow[] {
+  const byItemId = new Map(inventory.filter((entry) => entry.active).map((entry) => [entry.itemId, entry]));
+  return items.filter((item) => item.active).map((item) => ({ item, inventoryItem: byItemId.get(item.id) ?? null, unit: item.unit, storage: item.storage }))
+    .sort((a, b) => displayLabel(a.storage).localeCompare(displayLabel(b.storage), 'es') || a.item.name.localeCompare(b.item.name, 'es'));
 }
-
-function buildInventoryRows(items: Item[], inventory: InventoryItem[]) {
-  const activeInventoryByItemId = new Map(
-    inventory
-      .filter((inventoryItem) => inventoryItem.active)
-      .map((inventoryItem) => [inventoryItem.itemId, inventoryItem]),
-  );
-
-  return items
-    .filter((item) => item.active)
-    .map((item) => {
-      const inventoryItem = activeInventoryByItemId.get(item.id) ?? null;
-
-      return {
-        item,
-        inventoryItem,
-        unit: item.unit,
-        storage: item.storage,
-      };
-    })
-    .sort((leftRow, rightRow) =>
-      compareInventoryRows(leftRow, rightRow),
-    );
+function groupRows(rows: InventoryRow[]) {
+  const result = new Map<string, InventoryRow[]>();
+  rows.forEach((row) => { const key = row.storage.trim(); result.set(key, [...(result.get(key) ?? []), row]); });
+  return result;
 }
-
-function groupInventoryRowsByStorage(rows: InventoryRow[]) {
-  const groupedRows = new Map<string, InventoryRow[]>();
-
-  rows.forEach((row) => {
-    const storage = getStorageLabel(row.storage);
-    const currentRows = groupedRows.get(storage) ?? [];
-    currentRows.push(row);
-    groupedRows.set(storage, currentRows);
-  });
-
-  return groupedRows;
-}
-
-function compareInventoryRows(leftRow: InventoryRow, rightRow: InventoryRow) {
-  const storageCompare = getSortValue(leftRow.storage).localeCompare(
-    getSortValue(rightRow.storage),
-    'es',
-  );
-
-  if (storageCompare !== 0) {
-    return storageCompare;
-  }
-
-  return leftRow.item.name.localeCompare(rightRow.item.name, 'es');
-}
-
-function getStorageLabel(storage: string) {
-  return storage.trim() || 'Sin storage';
-}
-
-function capitalizeFirstLetter(value: string) {
-  const trimmedValue = value.trim();
-
-  if (!trimmedValue) {
-    return value;
-  }
-
-  return `${trimmedValue.charAt(0).toLocaleUpperCase('es')}${trimmedValue.slice(1)}`;
-}
-
-function getSortValue(value: string) {
-  return value.trim() || 'zzz';
-}
-
 function isLowStockRow(row: InventoryRow) {
-  if (!row.inventoryItem || !isLowStockApplicable(row.item)) {
-    return false;
-  }
-
-  return row.inventoryItem.quantity <= row.item.low;
+  return Boolean(row.inventoryItem && !NON_PURCHASABLE_ITEM_KINDS.includes(row.item.kind) && row.inventoryItem.quantity <= row.item.low);
 }
-
-function isLowStockApplicable(item: Item) {
-  return !NON_PURCHASABLE_ITEM_KINDS.includes(item.kind);
-}
-
-function getInventoryStatus(row: InventoryRow) {
-  if (!row.inventoryItem) {
-    return {
-      label: 'Sin stock activo',
-      className: 'text-slate-500',
-    };
-  }
-
-  if (isLowStockRow(row)) {
-    return {
-      label: 'Bajo stock',
-      className: 'text-amber-700',
-    };
-  }
-
-  return {
-    label: 'OK',
-    className: 'text-emerald-700',
-  };
-}
-
-function formatInventorySummary(
-  itemCount: number,
-  lowStockCount: number,
-  isLoading: boolean,
-  hasLoaded: boolean,
-) {
-  if (isLoading) {
-    return 'Leyendo inventario';
-  }
-
-  if (!hasLoaded) {
-    return 'Pendiente de lectura';
-  }
-
-  return `${itemCount} item${itemCount === 1 ? '' : 's'} · ${lowStockCount} bajo stock`;
-}
-
-function formatCurrentQuantity(row: InventoryRow) {
-  if (!row.inventoryItem) {
-    return 'Sin stock activo';
-  }
-
-  return formatQuantity(row.inventoryItem.quantity, row.unit);
-}
-
-function formatLowStock(row: InventoryRow) {
-  if (!isLowStockApplicable(row.item)) {
-    return 'no aplica';
-  }
-
-  return formatQuantity(row.item.low, row.unit);
-}
-
-function formatQuantity(quantity: number, unit: string) {
-  return `${quantity} ${unit}`.trim();
-}
-
-function formatList(values: string[]) {
-  return values.length > 0 ? values.join(', ') : '-';
-}
+function normalize(value: string) { return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim(); }
