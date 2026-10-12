@@ -1,41 +1,32 @@
 .app { min-height: 100dvh; display: flex; flex-direction: column; }
-.header { background: var(--color-surface); border-bottom: 1px solid #e6d5c4; position: sticky; top: 0; z-index: 30; }
-.navInner { max-width: 1240px; margin: auto; padding: 16px 16px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.brand { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; color: var(--color-ink); font-weight: 700; font-size: 22px; letter-spacing: -1.2px; min-height: 44px; }
-.brandMark { display: grid; place-items: center; background: var(--color-sage); width: 36px; height: 36px; border-radius: 50%; transform: rotate(-10deg); }
+.kitchen { height: 100dvh; }
+.kitchen .content { min-height: 0; }
+.kitchen .footer, .kitchen .header { flex-shrink: 0; }
+.header { background: var(--color-bg); position: sticky; top: 0; z-index: 30; }
+.navInner { max-width: 1240px; margin: auto; padding: 10px 20px 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+.brand { display: flex; background: none; border: 0; padding: 0; color: var(--color-ink); font-weight: 700; font-size: 23px; letter-spacing: -1.2px; min-height: 44px; align-items: center; }
 .brandFood { font-weight: 400; margin-left: 3px; }
 .brandDot { color: var(--color-accent); }
 .nav { display: flex; order: 3; width: 100%; justify-content: space-between; gap: 4px; }
-.navLink { display: flex; align-items: center; justify-content: center; gap: 6px; background: none; border: 0; border-bottom: 3px solid transparent; min-height: 49px; padding: 8px 4px 11px; color: var(--color-muted); font-size: 13px; font-weight: 500; }
-.navLink:hover { color: var(--color-ink); }
-.navActive { color: var(--color-ink); border-bottom-color: var(--color-accent); }
+.navLink { display: flex; align-items: center; justify-content: center; gap: 6px; background: none; border: 0; border-bottom: 2px solid transparent; min-height: 44px; padding: 8px 4px; color: var(--color-muted); font-size: 12px; font-weight: 500; }
+.navLink:hover, .navActive { color: var(--color-ink); }
+.navActive { border-bottom-color: var(--color-ink); }
 .addMenu { position: relative; }
-.addButton { list-style: none; display: flex; align-items: center; gap: 7px; background: var(--color-ink); color: var(--color-surface); border-radius: 9px; padding: 10px 13px; min-height: 44px; font-size: 13px; font-weight: 600; cursor: pointer; }
+.addButton { list-style: none; display: flex; align-items: center; gap: 6px; background: var(--color-ink); color: var(--color-surface); border-radius: 24px; padding: 10px 14px; min-height: 44px; font-size: 13px; font-weight: 500; cursor: pointer; }
 .addButton::-webkit-details-marker { display: none; }
-.addButton:hover { background: #3c503f; }
-.addPopover { position: absolute; top: calc(100% + 12px); right: 0; width: 240px; padding: 8px; border: 1px solid var(--color-line); border-radius: 12px; background: var(--color-surface); box-shadow: 0 10px 30px #283b2e18; }
-.addPopover button { display: flex; align-items: center; gap: 14px; border: 0; padding: 14px; width: 100%; text-align: left; background: none; border-radius: 8px; }
-.addPopover button:hover { background: var(--color-sage); }
-.addPopover span { font-weight: 600; }
-.addPopover small { display: block; font-size: 12px; color: var(--color-muted); font-weight: 400; margin-top: 3px; }
-.content { flex: 1; outline: none; }
-.footer { max-width: 1200px; margin: 20px auto 0; padding: 26px 20px 30px; width: 100%; border-top: 1px solid #d6bdab; display: flex; flex-direction: column; gap: 20px; }
-.footerBrand { font-family: var(--font-display); font-size: 23px; letter-spacing: -1px; }
-.footer p { font-size: 12px; color: var(--color-muted); margin: 6px 0 0; }
-.footerLinks { display: flex; flex-wrap: wrap; gap: 4px 17px; align-items: center; }
-.footerLinks button { background: none; border: 0; font-size: 12px; color: var(--color-ink); padding: 8px 0; min-height: 44px; }
-.footerLinks button:hover { text-decoration: underline; text-underline-offset: 4px; }
-.footerLinks span { font-size: 11px; color: var(--color-muted); width: 100%; }
-.skipLink { position: fixed; top: -100px; left: 12px; z-index: 50; padding: 14px; background: var(--color-ink); color: white; }
+.addButton:hover { background: #6b402b; }
+.addPopover { position: absolute; top: calc(100% + 8px); right: 0; width: 220px; padding: 6px; border: 1px solid var(--color-line); border-radius: 14px; background: var(--color-surface); box-shadow: 0 10px 30px #492b1f18; }
+.addPopover button { display: flex; align-items: center; gap: 12px; border: 0; padding: 13px; width: 100%; text-align: left; background: none; border-radius: 9px; font-size: 14px; color: var(--color-ink); }
+.addPopover button:hover { background: var(--color-bg); }
+.content { flex: 1; outline: none; display: flex; flex-direction: column; }
+.footer { padding: 4px 24px; width: 100%; display: flex; justify-content: space-between; align-items: center; color: var(--color-muted); max-width: 1240px; margin: auto; }
+.footerBrand { font-size: 11px; }
+.footer button { background: none; border: 0; font-size: 11px; color: inherit; min-height: 44px; }
+.skipLink { position: fixed; top: -100px; left: 12px; z-index: 50; padding: 14px; background: var(--color-ink); color: var(--color-surface); }
 .skipLink:focus { top: 12px; }
 @media (min-width: 760px) {
-  .navInner { padding: 0 28px; min-height: 84px; gap: 20px; flex-wrap: nowrap; }
-  .brand { font-size: 25px; gap: 9px; }
-  .brandMark { width: 40px; height: 40px; }
+  .navInner { padding: 0 28px; min-height: 72px; gap: 20px; flex-wrap: nowrap; }
+  .brand { font-size: 25px; }
   .nav { order: 0; width: auto; gap: 26px; }
-  .navLink { min-height: 84px; padding: 0; font-size: 14px; }
-  .addButton { padding: 11px 17px; font-size: 14px; }
-  .footer { padding: 28px; flex-direction: row; justify-content: space-between; align-items: center; }
-  .footerLinks { justify-content: flex-end; }
-  .footerLinks span { text-align: right; }
+  .navLink { min-height: 60px; padding: 0; font-size: 14px; }
 }

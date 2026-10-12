@@ -20,6 +20,8 @@ import type {
 import styles from './AddRecipeScreen.module.css';
 
 type AddRecipeScreenProps = {
+  embedded?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   onSaved: (recipeId: string) => void;
   onBack?: () => void;
 };
@@ -56,7 +58,7 @@ const pickerKinds = [
   { value: 'supply', label: 'Insumos' },
 ] as const;
 
-export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
+export function AddRecipeScreen({ onSaved, onBack, embedded = false, onBusyChange }: AddRecipeScreenProps) {
   const items = useStore((state) => state.items);
   const recipes = useStore((state) => state.recipes);
   const isLoadingItems = useStore((state) => state.isLoadingItems);
@@ -64,6 +66,7 @@ export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
   const hasLoadedItems = useStore((state) => state.hasLoadedItems);
   const hasLoadedRecipes = useStore((state) => state.hasLoadedRecipes);
   const isSaving = useStore((state) => state.isSaving);
+  useEffect(() => { onBusyChange?.(isSaving); return () => onBusyChange?.(false); }, [isSaving, onBusyChange]);
   const error = useStore((state) => state.error);
   const loadItems = useStore((state) => state.loadItems);
   const loadRecipes = useStore((state) => state.loadRecipes);
@@ -200,16 +203,13 @@ export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
   };
 
   return (
-    <section className={styles.page} aria-labelledby="add-recipe-title">
+    <section className={styles.page} aria-label="Datos de la receta">
       {onBack ? <button type="button" className={styles.back} onClick={onBack} disabled={isSaving}><span aria-hidden="true">←</span> Volver a mi cocina</button> : null}
-      <header className={styles.heading}>
+      {!embedded ? <header className={styles.heading}>
         <div>
-          <p className={styles.eyebrow}>EL RECETARIO · NUEVA RECETA</p>
-          <h1 id="add-recipe-title">Tu próxima receta.</h1>
-          <p>Guardá eso que te gusta cocinar. El resto, a tu ritmo.</p>
+          <h1>Agregar receta</h1>
         </div>
-        <span className={styles.headingVisual} aria-hidden="true"><FoodVisual value="🥣" /></span>
-      </header>
+      </header> : null}
 
       {isLoadingInitialData ? (
         <div className={styles.notice} role="status">
@@ -237,7 +237,7 @@ export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
       <form onSubmit={submitRecipe} noValidate>
         <fieldset className={styles.formBody} disabled={isSaving || Boolean(partialSavedRecipeId)}>
           <section className={styles.section}>
-            <SectionHeader number="01" title="¿Qué vamos a preparar?" />
+            <SectionHeader title="Datos" />
             <label className={`${styles.field} ${styles.nameField}`}>
               <span>Nombre de la receta <span className={styles.required}>*</span></span>
               <input autoComplete="off" value={form.name} onChange={(event) => updateField('name', event.target.value)} placeholder="Ej. Tostadas con palta" aria-required="true" aria-invalid={hasTriedSubmit && !form.name.trim()} />
@@ -249,7 +249,7 @@ export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
           </section>
 
           <section className={styles.section}>
-            <SectionHeader number="02" title="Lo que lleva" subtitle="Buscá y tocá para sumar. Después, ajustá las cantidades." />
+            <SectionHeader title="Ingredientes y objetos" />
             <div className={styles.picker}>
               <label className={styles.search}>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 4.5 4.5" /></svg>
@@ -263,7 +263,7 @@ export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
                   const isSelected = selectedItemIds.has(item.id);
                   return (
                     <button key={item.id} type="button" className={`${styles.pickerItem} ${isSelected ? styles.picked : ''}`} onClick={() => addIngredient(item)} disabled={isSelected} aria-label={`${isSelected ? 'Ya agregado' : 'Agregar'}: ${item.name}`}>
-                      <span className={styles.pickerVisual}><FoodVisual value={item.img} category={item.cat} kind={item.kind} /></span>
+                      <span className={styles.pickerVisual}><FoodVisual name={item.name} value={item.img} category={item.cat} kind={item.kind} /></span>
                       <span>{item.name}</span><span className={styles.pickerAdd} aria-hidden="true">{isSelected ? '✓' : '+'}</span>
                     </button>
                   );
@@ -276,16 +276,16 @@ export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
                 <div className={styles.listHeading}><h3>En esta receta</h3><span aria-live="polite">{form.recipeItems.length} {form.recipeItems.length === 1 ? 'elemento' : 'elementos'}</span></div>
                 {form.recipeItems.map((row) => <RecipeItemFormRowView key={row.localId} recipeItem={row} item={itemById.get(row.itemId)} unitOptions={unitOptions} alternativeGroups={alternativeGroups} onUpdateField={updateRecipeItemField} onUpdateGroupId={updateRecipeItemGroupId} onRemove={() => setForm((current) => ({ ...current, recipeItems: current.recipeItems.filter((item) => item.localId !== row.localId) }))} />)}
               </div>
-            ) : <p className={styles.ingredientHint}>Tu receta empieza con un ingrediente. Elegilo arriba.</p>}
+            ) : null}
           </section>
 
           <section className={styles.section}>
-            <SectionHeader number="03" title="Contá cómo se hace" subtitle="Las instrucciones son opcionales. Si las sumás, escribilas a tu manera." />
+            <SectionHeader title="Preparación" />
             <TextareaField label="Preparación (opcional)" value={form.instructions} onChange={(value) => updateField('instructions', value)} placeholder={'1. Prepará los ingredientes.\n2. Contá los pasos a tu manera.\n3. ¡A la mesa!'} rows={6} />
           </section>
 
           <details className={styles.extras}>
-            <summary><span>Más detalles, a tu ritmo</span><span className={styles.extraLabel}>Opcional</span></summary>
+            <summary>Más detalles</summary>
             <div className={styles.extrasContent}>
               <TextareaField label="Una descripción corta" value={form.description} onChange={(value) => updateField('description', value)} placeholder="¿Qué hace especial a esta receta?" rows={2} />
               <div className={styles.twoColumns}>
@@ -308,7 +308,7 @@ export function AddRecipeScreen({ onSaved, onBack }: AddRecipeScreenProps) {
         </fieldset>
 
         <div className={styles.actionBar}>
-          <div className={styles.saveHint}><span aria-hidden="true">✦</span><span>{isSaving ? 'Guardando en tu recetario…' : partialSavedRecipeId ? 'Revisá la receta creada para continuar.' : 'Tu próxima comida, un poco más fácil.'}</span></div>
+          {partialSavedRecipeId ? <span className={styles.saveHint}>Revisá la receta creada.</span> : null}
           <button className={styles.saveButton} type="submit" disabled={isSaving || isLoadingInitialData || Boolean(partialSavedRecipeId)}>{isSaving ? 'Guardando…' : 'Guardar receta'}<span aria-hidden="true">→</span></button>
         </div>
       </form>
@@ -331,7 +331,7 @@ function RecipeItemFormRowView({ recipeItem, item, unitOptions, alternativeGroup
   return (
     <article className={styles.ingredientRow}>
       <div className={styles.ingredientMain}>
-        <span className={styles.rowVisual}><FoodVisual value={item?.img} category={item?.cat} kind={item?.kind} /></span>
+        <span className={styles.rowVisual}><FoodVisual name={item?.name} value={item?.img} category={item?.cat} kind={item?.kind} /></span>
         <div className={styles.ingredientName}>
           <h4>{item?.name ?? recipeItem.itemId}</h4>
           <p>{isAlternative ? 'Alternativa' : recipeItem.requirement === 'optional' ? 'Opcional' : recipeItem.requirement === 'base' ? 'Básico requerido' : item?.kind === 'tool' ? 'Utensilio' : item?.kind === 'supply' ? 'Insumo' : 'Ingrediente'}</p>
@@ -358,13 +358,11 @@ function RecipeItemFormRowView({ recipeItem, item, unitOptions, alternativeGroup
   );
 }
 
-function SectionHeader({ number, title, subtitle }: { number: string; title: string; subtitle?: string }) {
+function SectionHeader({ title }: { title: string }) {
   return (
     <div className={styles.sectionHeading}>
-      <span className={styles.sectionNumber}>{number}</span>
       <div>
         <h2>{title}</h2>
-        {subtitle ? <p>{subtitle}</p> : null}
       </div>
     </div>
   );

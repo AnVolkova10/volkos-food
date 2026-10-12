@@ -85,9 +85,6 @@ export function ShoppingListScreen() {
       <section className={styles.container}>
         <header className={styles.section}>
           <div className={styles.tightStack}>
-            <p className={styles.eyebrow}>
-              Un paseo al mercado
-            </p>
             <h1 className={styles.title}>Para reponer</h1>
             <p className={styles.muted}>
               Lo que está por terminarse, organizado por lugar de compra.
@@ -218,7 +215,7 @@ function ShoppingItemCard({
   return (
     <article className={styles.panel}>
       <div className={styles.mediaRow}>
-        <FoodVisual className={styles.smallVisual} value={entry.item.img} category={entry.item.cat} kind={entry.item.kind} />
+        <FoodVisual className={styles.smallVisual} name={entry.item.name} value={entry.item.img} category={entry.item.cat} kind={entry.item.kind} />
 
         <div className={styles.body}>
           <div className={styles.spread}>

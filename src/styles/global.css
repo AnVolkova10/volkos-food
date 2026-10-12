@@ -5,8 +5,8 @@
   font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-  --color-bg: #f5dfcc; --color-surface: #fffaf3; --color-ink: #283b2e;
-  --color-muted: #656a5d; --color-sage: #dcebcf; --color-accent: #b9502b; --color-line: #dacbb9;
+  --color-bg: #f5b982; --color-surface: #f9cda8; --color-ink: #492b1f;
+  --color-muted: #79553e; --color-sage: #dcebcf; --color-accent: #b9502b; --color-line: #d69b6b;
   color: var(--color-ink); background: var(--color-bg); font-synthesis: none;
   text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
 }

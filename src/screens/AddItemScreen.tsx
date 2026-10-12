@@ -1,6 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { FoodVisual } from '@/components/FoodVisual';
 import styles from './AddItemScreen.module.css';
 import {
   ITEM_CATEGORY_OPTIONS_BY_KIND,
@@ -76,13 +75,15 @@ const INITIAL_FORM_VALUES: ItemFormValues = {
 };
 
 type AddItemScreenProps = {
+  embedded?: boolean;
+  onBusyChange?: (busy: boolean) => void;
   itemId?: string;
   onBack?: () => void;
   onSaved?: (itemId: string) => void;
 };
 
 
-export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = {}) {
+export function AddItemScreen({ itemId, onBack, onSaved, embedded = false, onBusyChange }: AddItemScreenProps = {}) {
   const formId = useId();
   const items = useStore((state) => state.items);
   const inventory = useStore((state) => state.inventory);
@@ -110,6 +111,7 @@ export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = 
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [partialSaveMessage, setPartialSaveMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  useEffect(() => { onBusyChange?.(isSubmitting); return () => onBusyChange?.(false); }, [isSubmitting, onBusyChange]);
   const [advancedOpen, setAdvancedOpen] = useState(false);
   const idWasEdited = useRef(false);
   const submitting = useRef(false);
@@ -234,7 +236,11 @@ export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = 
         if (!addAnother) onSaved?.(savedItem.id);
         else requestAnimationFrame(() => formElement.current?.querySelector<HTMLInputElement>('[name="item-name"]')?.focus());
       } else onSaved?.(savedItem.id);
-      requestAnimationFrame(() => scrollToTop());
+      requestAnimationFrame(() => {
+        const dialog = formElement.current?.closest('dialog');
+        if (dialog) dialog.scrollTo({ top: 0, behavior: 'instant' });
+        else if (!embedded) scrollToTop();
+      });
     } finally {
       submitting.current = false;
       setIsSubmitting(false);
@@ -242,13 +248,11 @@ export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = 
   };
 
   return (
-    <main className={styles.screen}>
-      <header className={styles.header}>
+    <section className={styles.screen}>
+      {!embedded ? <header className={styles.header}>
         {onBack ? <button className={styles.back} type="button" onClick={onBack} disabled={isSubmitting}><span aria-hidden="true">←</span> Volver a mi cocina</button> : null}
-        <p className={styles.eyebrow}>{isEditMode ? 'TU COCINA, A TU MANERA' : 'UN POCO MÁS DE ORDEN'}</p>
-        <h1>{isEditMode ? `Editá ${itemToEdit?.name ?? 'tu alimento'}` : 'Sumá algo a tu cocina.'}</h1>
-        <p>{isEditMode ? 'Actualizá lo que tenés y dejá todo listo para la próxima receta.' : 'Un nombre, cuánto tenés y dónde lo guardás. Así de simple.'}</p>
-      </header>
+        <h1>{isEditMode ? 'Editar alimento u objeto' : 'Agregar alimento u objeto'}</h1>
+      </header> : null}
 
       {(isLoadingItems && !hasLoadedItems) || (isLoadingEditData && itemToEdit) ? <div className={styles.notice} role="status">Preparando tu cocina…</div> : null}
       {isEditMode && hasLoadedItems && !itemToEdit ? <div className={styles.warning} role="status">No encontramos ese alimento para editar.</div> : null}
@@ -265,8 +269,8 @@ export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = 
           <fieldset className={styles.formBody} disabled={disabled}>
             <div className={styles.fieldsColumn}>
               <section className={styles.panel} aria-labelledby={`${formId}-essential-heading`}>
-                <SectionHeader id={`${formId}-essential-heading`} number="01" title="Empecemos por lo esencial" subtitle="Lo que necesitás para encontrarlo y usarlo después." />
-                <TextField label="¿Qué querés agregar?" name="item-name" value={form.name} onChange={updateName} placeholder="Por ejemplo, tomates cherry" required prominent />
+                <SectionHeader id={`${formId}-essential-heading`} title="Datos" />
+                <TextField label="Nombre" name="item-name" value={form.name} onChange={updateName} placeholder="Ej. Tomates" required prominent />
                 <div className={styles.twoColumns}>
                   <SelectField label="Tipo" value={form.kind} onChange={(value) => updateKind(value as ItemKind)} options={ITEM_KIND_OPTIONS} />
                   <SelectField label="Categoría" value={form.cat} onChange={(value) => updateField('cat', value)} options={categoryOptions} placeholder="Elegí una categoría" required />
@@ -278,21 +282,20 @@ export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = 
               </section>
 
               <section className={styles.panel} aria-labelledby={`${formId}-stock-heading`}>
-                <SectionHeader id={`${formId}-stock-heading`} number="02" title="Lo que tenés en casa" subtitle="La cantidad actual, para saber qué podés cocinar." />
+                <SectionHeader id={`${formId}-stock-heading`} title="Stock" />
                 <CheckboxField label={isEditMode ? 'Actualizar también mi stock' : 'Ya lo tengo, sumarlo a mi stock'} checked={form.addInitialStock} onChange={(checked) => updateField('addInitialStock', checked)} />
                 {form.addInitialStock ? <div className={styles.quantityRow}>
                   <TextField label={`Cantidad (${unitOptions.find((option) => option.value === form.unit)?.label ?? form.unit})`} value={form.inventoryQuantity} onChange={(value) => updateField('inventoryQuantity', value)} inputMode="decimal" placeholder="1" required />
-                  <p className={styles.hint}>Podés ajustar esta cantidad cuando quieras desde tu cocina.</p>
                 </div> : <p className={styles.hint}>Queda en tu catálogo para usarlo en recetas. Podés sumar stock más adelante.</p>}
               </section>
 
               <section className={styles.advanced}>
                 <button className={styles.advancedToggle} type="button" aria-expanded={advancedOpen} aria-controls={`${formId}-additional-details`} onClick={() => setAdvancedOpen((open) => !open)}>
-                  <span><strong>Un poco más de detalle</strong><span>Imagen, vencimiento, precios y preferencias. Todo opcional.</span></span><span className={styles.expandIcon} aria-hidden="true">{advancedOpen ? '−' : '+'}</span>
+                  <span><strong>Más detalles</strong><span>Imagen, vencimiento, precios y preferencias</span></span><span className={styles.expandIcon} aria-hidden="true">{advancedOpen ? '−' : '+'}</span>
                 </button>
                 <div className={styles.advancedBody} id={`${formId}-additional-details`} hidden={!advancedOpen}>
                   <div className={styles.detailSection}>
-                    <h3>Hacelo tuyo</h3>
+                    <h3>Imagen y preferencias</h3>
                     <TextField label="Imagen o emoji" value={form.img} onChange={(value) => updateField('img', value)} placeholder="🍅 o una URL de imagen" />
                     <TextareaField label="Notas del alimento" value={form.notes} onChange={(value) => updateField('notes', value)} placeholder="Lo que te gustaría recordar" />
                     <MultiSelectField label="Preferencias alimentarias" values={form.diet} onChange={(values) => updateField('diet', values)} options={dietOptions} />
@@ -334,20 +337,8 @@ export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = 
                 </div>
               </section>
             </div>
-            <aside className={styles.preview} aria-label="Vista previa del alimento">
-              <span className={styles.previewEyebrow}>UN NUEVO LUGAR EN TU MESA</span>
-              <FoodVisual value={form.img} category={form.cat} kind={form.kind} className={styles.foodVisual} />
-              <h2>{form.name.trim() || 'Tu próximo ingrediente'}</h2>
-              <p>{categoryOptions.find((option) => option.value === form.cat)?.label ?? 'Un detalle que suma a tu cocina'}</p>
-              <div className={styles.previewMeta}>
-                <span>{form.addInitialStock ? `${form.inventoryQuantity || '0'} ${unitOptions.find((option) => option.value === form.unit)?.label ?? form.unit}` : 'Solo en el catálogo'}</span>
-                <span>{storageOptions.find((option) => option.value === form.storage)?.label ?? 'Sin ubicación'}</span>
-              </div>
-              <p className={styles.previewNote}>Menos cosas para recordar.<br />Más ganas de cocinar.</p>
-            </aside>
           </fieldset>
           <div className={styles.actions}>
-            <p>{savedCatalogItemId && partialSaveMessage ? 'Conservamos lo que ya se guardó.' : 'Tu cocina, un poquito más organizada.'}</p>
             <div className={styles.actionButtons}>
               {!isEditMode ? <button className={styles.secondaryButton} type="submit" value="another" disabled={disabled}>Guardar y cargar otro</button> : null}
               <button className={styles.primaryButton} type="submit" value="finish" disabled={disabled}>{isSubmitting ? 'Guardando…' : isEditMode ? 'Guardar cambios' : 'Guardar alimento'}<span aria-hidden="true">{isSubmitting ? '' : ' →'}</span></button>
@@ -355,12 +346,12 @@ export function AddItemScreen({ itemId, onBack, onSaved }: AddItemScreenProps = 
           </div>
         </form>
       ) : null}
-    </main>
+    </section>
   );
 }
 
-function SectionHeader({ id, number, title, subtitle }: { id: string; number: string; title: string; subtitle: string }) {
-  return <div className={styles.sectionHeader}><span aria-hidden="true">{number}</span><div><h2 id={id}>{title}</h2><p>{subtitle}</p></div></div>;
+function SectionHeader({ id, title }: { id: string; title: string }) {
+  return <div className={styles.sectionHeader}><h2 id={id}>{title}</h2></div>;
 }
 
 type TextFieldProps = {

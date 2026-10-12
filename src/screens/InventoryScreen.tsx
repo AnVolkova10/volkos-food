@@ -58,9 +58,7 @@ export function InventoryScreen({ onOpenItem, onAddItem, initialCategory = '' }:
     <main className={styles.screen}>
       <header className={styles.header}>
         <div>
-          <p className={styles.eyebrow}>Tu cocina, organizada</p>
-          <h1 className={styles.title}>Mi despensa</h1>
-          <p className={styles.intro}>Todo lo que tenés, a mano. Encontrá un alimento y actualizá su cantidad sin perderte entre formularios.</p>
+          <h1 className={styles.title}>Alimentos</h1>
         </div>
         <div className={styles.actions}>
           <button className={styles.secondaryButton} type="button" disabled={isLoading} onClick={() => { void loadItems(); void loadInventory(); }} aria-label="Actualizar despensa">
@@ -118,7 +116,7 @@ function InventoryCard({ row, isSaving, onOpenItem, onSave }: {
   const hasQuantity = Boolean(row.inventoryItem && row.inventoryItem.quantity > 0);
   return <article className={styles.foodCard}>
     <div className={styles.foodTop}>
-      <FoodVisual className={styles.foodVisual} value={row.item.img} category={row.item.cat} kind={row.item.kind} />
+      <FoodVisual className={styles.foodVisual} name={row.item.name} value={row.item.img} category={row.item.cat} kind={row.item.kind} />
       <div className={styles.foodInfo}><h3 className={styles.foodName}>{row.item.name}</h3><p className={styles.foodCategory}>{displayLabel(row.item.cat)}{row.item.kind === 'prep' ? ' · Preparación' : ''}</p></div>
     </div>
     <div className={styles.stockLine}>

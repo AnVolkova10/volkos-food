@@ -1,5 +1,29 @@
 # Volkos Food — Rediseño premium
 
+## Tanda activa · TODO de Notion y corrección visual del 11/10/2026
+
+Fuente: Personal / Projects / Volko’s Food, bloque Visual. La captura posterior de Ángela agrega mesa compacta sin scroll, íconos propios, fracciones en gris y acceso a recetas por alimento.
+
+**Resultado:** una mesa de objetos compacta, naranja, sin tarjetas ni rótulos permanentes; altas en modales completos.
+
+- [x] Quitar resúmenes, slogans y texto repetido de inicio y formularios.
+- [x] Navbar y superficies naranja; reemplazar verdes oscuros.
+- [x] Componer pilas irregulares con cantidades reales, ajustadas al espacio disponible.
+- [x] Reemplazar emojis del sistema por recursos propios; conservar URLs de imagen ingresadas.
+- [x] Mostrar fracciones enteras en gris, sin recortes por cantidad.
+- [x] Abrir edición y recetas relacionadas desde la selección de un objeto.
+- [x] Altas y edición en modales, con todos los campos y borradores de alta conservados al cerrar.
+- [ ] Validación funcional, TypeScript y revisión visual desktop/mobile.
+- [ ] Documentar limitaciones y entregar el resultado.
+
+**Aceptación:** el inventario actual entra sin scroll; las pilas se pueden seleccionar; los guardados preservan los contratos; cerrar un alta conserva su borrador durante la sesión.
+
+**Límites:** no incluye el Backlog de Notion (edición de recetas y revisión general de etiquetas de stock); sin cambios de backend, datos reales, commit, push ni publicación. No hay gate intermedio.
+
+---
+
+Las secciones siguientes registran la primera propuesta, sustituida visualmente por la tanda activa.
+
 ## [x] Una cocina clara desde el primer vistazo
 
 **Resultado:** inicio visual, navegación mobile first y lenguaje visual coherente en desktop.

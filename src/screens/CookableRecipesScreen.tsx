@@ -12,9 +12,16 @@ type CookableRecipesScreenProps = {
   onOpenRecipe: (recipeId: string) => void;
   onAddRecipe?: () => void;
   initialFilter?: RecipeFilter;
+  ingredientId?: string | null;
+  onClearIngredient?: () => void;
 };
 
-export function CookableRecipesScreen({ onOpenRecipe, onAddRecipe, initialFilter = 'all' }: CookableRecipesScreenProps) {
+export function CookableRecipesScreen({ onOpenRecipe, onAddRecipe, initialFilter = 'all', ingredientId, onClearIngredient }: CookableRecipesScreenProps) {
+  const recipeItems = useStore(state => state.recipeItems);
+  const items = useStore(state => state.items);
+  const hasLoadedRecipeItems = useStore(state => state.hasLoadedRecipeItems);
+  const isLoadingRecipeItems = useStore(state => state.isLoadingRecipeItems);
+  const loadRecipeItems = useStore(state => state.loadRecipeItems);
   const availableRecipes = useStore((state) => state.availableRecipes);
   const isLoading = useStore((state) => state.isLoadingAvailableRecipes);
   const hasLoaded = useStore((state) => state.hasLoadedAvailableRecipes);
@@ -23,10 +30,21 @@ export function CookableRecipesScreen({ onOpenRecipe, onAddRecipe, initialFilter
   const loadAvailableRecipes = useStore((state) => state.loadAvailableRecipes);
   const [filter, setFilter] = useState<RecipeFilter>(initialFilter);
   const [search, setSearch] = useState('');
+  const [ingredientError, setIngredientError] = useState<string | null>(null);
 
   useEffect(() => { if (!hasLoaded) void loadAvailableRecipes(); }, [hasLoaded, loadAvailableRecipes]);
+  useEffect(() => {
+    if (!ingredientId) return;
+    const unsubscribe = useStore.subscribe((state, previous) => {
+      if (previous.isLoadingRecipeItems && !state.isLoadingRecipeItems) setIngredientError(state.error?.message ?? null);
+    });
+    if (!useStore.getState().hasLoadedRecipeItems) void loadRecipeItems();
+    return unsubscribe;
+  }, [ingredientId, loadRecipeItems]);
 
-  const recipes = availableRecipes.filter((entry) => entry.recipe.active);
+  const matchingIds = new Set(recipeItems.filter(row => row.itemId === ingredientId).map(row => row.recipeId));
+  const recipes = availableRecipes.filter((entry) => entry.recipe.active && (!ingredientId || matchingIds.has(entry.recipe.id)));
+  const ingredientLoading = Boolean(ingredientId) && (!hasLoadedRecipeItems || isLoadingRecipeItems);
   const ready = recipes.filter(isReady);
   const almost = recipes.filter(isAlmost);
   const later = recipes.filter((entry) => !isReady(entry) && !isAlmost(entry));
@@ -45,9 +63,8 @@ export function CookableRecipesScreen({ onOpenRecipe, onAddRecipe, initialFilter
   return <main className={styles.screen}>
     <header className={styles.header}>
       <div>
-        <p className={styles.eyebrow}>Ideas que se vuelven comida</p>
-        <h1 className={styles.title}>Tu recetario</h1>
-        <p className={styles.intro}>Tus favoritas, tus próximos antojos y lo que podés cocinar con lo que ya tenés.</p>
+        <h1 className={styles.title}>Recetas</h1>
+        {ingredientId ? <button className={styles.filter} onClick={onClearIngredient}>Con {items.find(item => item.id === ingredientId)?.name ?? ingredientId} ×</button> : null}
       </div>
       <div className={styles.actions}>
         <button className={styles.secondaryButton} type="button" disabled={isLoading} onClick={() => void loadAvailableRecipes()} aria-label="Actualizar recetas"><Icon name="refresh" size={16} />{isLoading ? 'Actualizando…' : 'Actualizar'}</button>
@@ -55,8 +72,9 @@ export function CookableRecipesScreen({ onOpenRecipe, onAddRecipe, initialFilter
       </div>
     </header>
     {error ? <div className={styles.errorNotice} role="alert">{error.message}</div> : null}
+    {ingredientError ? <div className={styles.errorNotice} role="alert">{ingredientError} <button className={styles.secondaryButton} onClick={() => void loadRecipeItems()} disabled={isLoadingRecipeItems}>Reintentar</button></div> : null}
     {dataIssues.length > 0 && !error ? <div className={styles.warningNotice}>Hay datos para revisar en el recetario. Revisá los avisos de cada receta antes de cocinar.</div> : null}
-    {isLoading && !hasLoaded ? <div className={styles.notice} role="status">Buscando qué podés cocinar…</div> : null}
+    {(isLoading && !hasLoaded) || ingredientLoading ? <div className={styles.notice} role="status">Cargando recetas…</div> : null}
     {recipes.length > 0 ? <>
       <div className={styles.toolbar}>
         <label className={styles.search}><Icon name="search" size={18} /><input aria-label="Buscar recetas" placeholder="¿Qué te dan ganas de cocinar?" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
@@ -71,8 +89,8 @@ export function CookableRecipesScreen({ onOpenRecipe, onAddRecipe, initialFilter
           <button className={styles.secondaryButton} type="button" onClick={() => { setFilter('all'); setSearch(''); }}>Ver todas las recetas</button>
         </div>}
       </section>
-    </> : !isLoading && hasLoaded && !error ? <div className={styles.empty}>
-      <FoodVisual category="recipe" /><h2>Un recetario muy tuyo</h2><p>Guardá una receta que te guste. La conectamos con tu despensa para que sepas cuándo podés cocinarla.</p>
+    </> : !isLoading && !ingredientLoading && hasLoaded && !error && !ingredientError ? <div className={styles.empty}>
+      <FoodVisual category="recipe" /><h2>{ingredientId ? 'No hay recetas con este alimento' : 'Sin recetas'}</h2>
       {onAddRecipe ? <button className={styles.button} type="button" onClick={onAddRecipe}><Icon name="plus" size={17} /> Agregar mi primera receta</button> : null}
     </div> : null}
   </main>;
