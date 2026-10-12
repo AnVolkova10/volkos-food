@@ -1,39 +1,44 @@
 # Revisión del rediseño
 
-Fecha: 2026-10-11.
+Fecha: 2026-10-12.
 
 ## Resultado implementado
 
-«Tu cocina sobre la mesa»: inicio con inventario visual por categoría, recetas posibles y reposición. Navbar superior de cuatro destinos, altas agrupadas bajo Agregar y diagnóstico relegado al footer. Tipografía editorial Fraunces y DM Sans, servidas localmente; fondo durazno, superficies marfil y disponibilidad en salvia.
+Se ejecutó el bloque Visual del [TODO de Notion](https://app.notion.com/p/e038bf850ec94a079bbb0206e2772477) y la corrección posterior de Ángela. La home es una mesa compacta de objetos: sin tarjetas, filas ni etiquetas permanentes. La distribución irregular se ajusta al espacio disponible; el inventario actual se revisó sin scroll en desktop y mobile. Navbar y superficies usan naranja cálido, tinta marrón y acentos salvia claros. Se quitaron slogans y resúmenes redundantes.
 
-Inventario con búsqueda sin tildes, filtros de categoría/ubicación/reposición y edición de cantidad desplegable. Recetario con todas las disponibilidades del contrato, búsqueda y filtros. Compras, detalle y cocinar comparten la dirección visual.
+Las unidades contables repiten objetos; peso y volumen muestran una imagen representativa. Las fracciones conservan la silueta completa en gris. Seleccionar una pila revela nombre, cantidad exacta, Editar y Ver recetas; este último filtra las recetas relacionadas conservando la disponibilidad calculada por el backend.
 
-Las altas priorizan la tarea. Alimentos: nombre, categoría, unidad, stock y detalles opcionales. Recetas: selección visual con búsqueda, cantidades e instrucciones; requisitos y alternativas desplegables. Los IDs nuevos se sugieren determinísticamente y siguen siendo editables. Cambiar de sección conserva los borradores durante la sesión de la app. Un guardado tardío no cambia la pantalla si la persona ya navegó a otra sección.
+Alimentos y recetas se cargan en modales, con los campos existentes y detalles avanzados desplegables. Cerrar y reabrir conserva los borradores durante la sesión. Se mantiene el manejo de guardados parciales y el reintento de stock/precio sin duplicar alimentos. Los errores del inicio corresponden a las cargas de inventario y catálogo, sin reutilizar errores de otros formularios.
 
 ## Validación realizada
 
-- `npx tsc --noEmit --project tsconfig.app.json`: pasó en el conjunto final de componentes.
-- `git diff --check`: pasó.
-- Vite local: módulos TSX y CSS Modules de home, shell, altas, navegación secundaria y editor de cantidad respondieron HTTP 200. Ambas fuentes locales respondieron HTTP 200.
-- 12 comprobaciones deterministas, sin red ni escrituras reales: normalización y colisiones de IDs; decimales con coma; validación de alimentos y duplicados; preparaciones con low=0; preservación de unidades de precios; payloads de precios; ingredientes opcionales y cantidades; grupos one_of; ausencia de fila de inventario y exclusión de preparaciones en reposición; error frente a vacío real; onboarding vacío; conservación exacta de valores técnicos de constantes.
-- Revisión independiente de cargas paralelas y callbacks tardíos; corregidas pérdida de errores y navegación posterior al guardado.
-- Render del inicio en navegador con datos locales de prueba, usando API temporal en memoria fuera del repositorio.
-- Captura nativa del inicio desktop con los datos reales ya leídos por la app. Se inspeccionaron composición, agrupación, jerarquía y distribución de recetas. Después se aumentaron etiquetas de alimentos/cantidades y algunos controles para mejorar legibilidad.
-- Revisión React: selectores de Zustand, claves, estado derivado, borradores, labels, foco, requisitos y alternativas; no nuevas dependencias de runtime.
-- Backend, servicios, store, configuración Vite y contexto del proyecto no se modificaron. No hubo escrituras en la planilla real, commit, push ni publicación.
+- TypeScript: `npx tsc --noEmit --project tsconfig.app.json`.
+- `git diff --check`.
+- 7 pruebas permanentes en `tests/tableInventory.test.mjs`: cantidades, fracciones, límites, exclusión de stock inválido, distribución sin solapamientos en tres tamaños y correspondencia de imágenes.
+- 8 comprobaciones temporales de contratos de formularios: IDs, duplicados, decimales con coma, unidades, precios, preparaciones y alternativas de ingredientes.
+- 3 comprobaciones temporales del recetario: relación con el alimento, filtro de disponibilidad y resultado vacío.
+- Inspección visual de la mesa con datos reales en desktop y mobile. Se corrigió la escala excesiva de las pilas de papel. La medición mobile no mostró desbordamiento vertical ni horizontal.
+- Pruebas de navegador contra una API local aislada: borrador de alimento, cierre y retorno de foco, fallo parcial de stock, reintento sin duplicado y aparición del alimento en la mesa. Receta: selección de ingrediente, cantidad con coma, conservación del borrador al cerrar y creación confirmada en el registro de la API local.
+- Inspección visual del modal de alimento en desktop y de los dos atlas generados.
 
-## Límites y pendientes
+No se ejecutaron build/lint: el contexto del proyecto los reserva para commit + push. No se cambió el backend ni se escribieron datos de producción. No se hizo commit, push ni publicación.
 
-La captura de Chrome falló por timeout. La captura de Windows permitió inspeccionar desktop, pero la siguiente acción fue detenida porque la herramienta no pudo determinar la URL activa con la certeza requerida. No se continuó automatizando el navegador después de esa detención.
+## Límites y revisión pendiente
 
-Por lo tanto, **la revisión visual mobile, la reinspección visual tras los últimos ajustes y el recorrido completo de interacción en navegador siguen pendientes**. Los estilos responsive están implementados; no se afirma que fueron visualmente aprobados. Las comprobaciones deterministas no sustituyen esa revisión.
+El navegador dejó de estar disponible al final. Quedan pendientes la reinspección visual posterior a los últimos ajustes y un recorrido completo de formularios en mobile. La creación de la receta se verificó en la API local; no se verificó visualmente su pantalla posterior al guardado. La aprobación estética final corresponde a Ángela.
 
-Los guardados de receta siguen siendo secuenciales según el store existente. Si la receta se crea pero falla un ingrediente, la UI conserva el borrador, informa el guardado parcial y evita duplicarla. El backend actual no permite actualizar/reanudar esa receta desde el flujo; la UI ofrece revisar lo creado o empezar otra explícitamente. Los fallos de stock/precio de alimentos permiten reintentar usando el catálogo ya creado.
+Los alimentos conocidos usan ilustraciones propias de los atlas; nombres futuros sin correspondencia usan símbolos propios por categoría. No se muestra un emoji del sistema como fallback. Las URLs de imágenes ingresadas se conservan. Algunos recortes del atlas pueden requerir retoque artístico adicional.
 
-Los borradores se mantienen en memoria de componentes; una recarga o cierre de pestaña los descarta. No se añadió persistencia de datos personales en almacenamiento del navegador.
+Las pilas tienen un límite de 200 copias y un indicador de excedente; la cantidad exacta siempre está disponible al seleccionar. El ajuste al espacio permite mostrar el inventario actual completo, pero inventarios mucho mayores pueden reducir la facilidad de selección.
 
-No se ejecutaron build/lint: `docs/PROJECT_CONTEXT.md` los reserva para commit + push y esta tarea no autoriza publicación.
+Los borradores viven en memoria: recargar o cerrar la pestaña los descarta. Un guardado parcial de receta mantiene las limitaciones de recuperación del backend existente. El Backlog separado de Notion (edición de recetas y revisión general de etiquetas de stock) no formó parte de esta tanda.
 
-## Próximo resultado
+## Recursos visuales
 
-Inspeccionar mobile y recorrer alta de alimento, alta de receta, edición de cantidad y cocinar en un entorno de prueba. Luego, revisión subjetiva de Ángela con su contenido habitual.
+Modo: generación de imágenes nuevas con `image_gen`, fondo transparente. Recursos integrados:
+
+- `public/images/food-atlas.png`: atlas de 6 × 6 alimentos y utensilios comunes.
+- `public/images/food-atlas-pantry.png`: atlas de 6 × 6 alimentos de despensa y productos del catálogo.
+- `public/images/food-symbols.svg`: símbolos propios para categorías, papel y casos sin ilustración específica.
+
+Dirección de los prompts de generación: cuadrícula estricta de 6 × 6 celdas iguales, objetos individuales realistas y aislados, iluminación consistente, fondo transparente, sin textos, bordes ni fondos de celda. El segundo atlas pide margen amplio alrededor de cada objeto. El mapeo y los alias del catálogo se mantienen en `src/utils/foodArtwork.ts`; la composición no requiere Three.js ni dependencias nuevas.

@@ -13,8 +13,10 @@ Fuente: Personal / Projects / Volko’s Food, bloque Visual. La captura posterio
 - [x] Mostrar fracciones enteras en gris, sin recortes por cantidad.
 - [x] Abrir edición y recetas relacionadas desde la selección de un objeto.
 - [x] Altas y edición en modales, con todos los campos y borradores de alta conservados al cerrar.
-- [ ] Validación funcional, TypeScript y revisión visual desktop/mobile.
-- [ ] Documentar limitaciones y entregar el resultado.
+- [x] TypeScript y 18 comprobaciones específicas de distribución, formularios y filtro de recetas.
+- [x] Mesa revisada en desktop/mobile y altas probadas con API local aislada.
+- [x] Documentar limitaciones y entregar el resultado en `docs/REDESIGN_REVIEW.md`.
+- [ ] Reinspección tras los últimos ajustes y revisión completa de formularios en mobile: el navegador dejó de estar disponible al final de la sesión.
 
 **Aceptación:** el inventario actual entra sin scroll; las pilas se pueden seleccionar; los guardados preservan los contratos; cerrar un alta conserva su borrador durante la sesión.
 
