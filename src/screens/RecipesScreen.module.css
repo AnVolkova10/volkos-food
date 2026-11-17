@@ -14,7 +14,7 @@
 .note { font-size: 13.5px; line-height: 1.35; color: var(--ink-soft); }
 .meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--ink-faint); }
 .meta span { display: inline-flex; align-items: center; gap: 4px; }
-.withChip { gap: 8px; }
+button.withChip { gap: 8px; }
 
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; gap: 10px; }

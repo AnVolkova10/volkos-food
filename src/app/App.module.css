@@ -60,7 +60,7 @@
 @media (max-width: 760px) {
   .header { grid-template-columns: 1fr auto; padding: 0 8px 0 16px; }
   .brand { font-size: 21px; }
-  .desktopOnly { display: none; }
+  .tools .desktopOnly { display: none; }
 
   /* On a phone the sections move to the thumb. */
   .nav {

@@ -43,7 +43,7 @@ test('objects go to the tray of what they are', () => {
   assert.equal(familyOf(item('Lentejas cocidas', 'batch', 'prep')), 'prep');
 });
 
-test('amounts are drawn as up to three copies, the last one as full as the fraction', () => {
+test('amounts are drawn as up to three copies; the last one knows how much of it is left', () => {
   assert.deepEqual(stackOf(27, 'unit'), { copies: 3, fill: 1 });
   assert.deepEqual(stackOf(2, 'unit'), { copies: 2, fill: 1 });
   assert.deepEqual(stackOf(3.25, 'unit'), { copies: 3, fill: 0.25 });

@@ -30,18 +30,18 @@ La interfaz se rehízo completa sobre la dirección de [DESIGN_DIRECTION.md](DES
 
 - `npm test`: 15 pruebas (reparto de la mesa sin solapamientos en cuatro tamaños, ilustración para los 59 alimentos y objetos reales, reglas de cantidades, fechas y bandejas).
 - `npm run lint` y `npm run build` sin errores.
-- Recorrido con navegador a 1366 × 768, 1920 × 1080, 1024 × 600, 820 × 1100 y 390 × 780 contra una API local con una copia de los datos reales: mesa, ficha, reagrupado, búsqueda, recetas, detalle, cocinar, compras, alta y edición de alimento, alta de receta, ajustes.
+- Recorrido completo con navegador a 1366 × 768 y 390 × 780, sobre el build de producción, contra una API local con una copia de los datos reales: mesa, ficha, reagrupado, búsqueda, recetas, detalle, cocinar, compras, alta y edición de alimento, alta de receta, ajustes. La mesa sola se revisó además a 1920 × 1080, 1024 × 600 y 820 × 1100.
 - Escrituras verificadas en el registro de esa API local: tres toques seguidos en + generan un solo guardado; cerrar la ficha no pierde el cambio; `dueDate` vuelve intacto; alta de alimento, edición, receta con ingredientes, cocinar y reponer envían lo mismo que la versión anterior.
 - Lectura (solo lectura) contra el backend real: 60 objetos, sin errores, ninguna escritura.
 
-No se escribió nada en la planilla real durante el desarrollo.
+No se escribió nada en la planilla real durante el desarrollo: las escrituras se verificaron solo contra esa API local. Falta la primera prueba real de Ángela (cambiar una cantidad y confirmar en la planilla que la fecha de vencimiento sigue ahí).
 
 ## Límites conocidos
 
 - La primera apertura en un dispositivo sigue dependiendo de Apps Script (~6 s). Lo demás es inmediato.
 - En teléfono la cocina actual no entra sin scroll a un tamaño legible; la mesa se desplaza.
 - Un alimento nuevo sin ilustración muestra un símbolo por tipo hasta que se le elija una.
-- La fracción se dibuja como nivel (color abajo, gris arriba). Si se prefiere el objeto entero en gris, es un cambio de una línea en `FoodVisual`.
+- La fracción se dibuja como la silueta completa en gris, según la indicación original. Hay una alternativa lista, sin activar: mostrar en color la parte que queda (`FRACTION_STYLE` en `FoodVisual.tsx`).
 - Los borradores de alta viven en memoria: recargar la pestaña los descarta.
 - No hay edición de recetas: el backend no tiene esa acción.
 

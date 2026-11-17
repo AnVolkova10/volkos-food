@@ -6,8 +6,7 @@ import { Icon } from '@/components/Icon';
 import ui from '@/components/ui.module.css';
 import { useStore } from '@/store/useStore';
 import { displayLabel, STORAGE_ORDER } from '@/utils/foodPresentation';
-import { layoutMat } from '@/utils/matLayout';
-import type { MatOptions } from '@/utils/matLayout';
+import { DESKTOP_MAT, layoutMat, PHONE_MAT } from '@/utils/matLayout';
 import { formatQuantity, quantityBadge, stackOf } from '@/utils/quantity';
 import { buildEntries, buildTable, OUT_GROUP } from '@/utils/tableModel';
 import type { Grouping, TableEntry } from '@/utils/tableModel';
@@ -16,8 +15,6 @@ import { ItemCard } from './ItemCard';
 import styles from './MatScreen.module.css';
 
 const GROUPING_KEY = 'volkos-food:grouping';
-const DESKTOP: MatOptions = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 10, pad: 8, label: 26, minTray: 118 };
-const PHONE: MatOptions = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, minTray: 92 };
 const BASE_TILT = 21;
 const TILT_ROOM = 1.1;
 const PERSPECTIVE = 1900;
@@ -70,7 +67,7 @@ export function MatScreen() {
   }, []);
 
   const phone = size.width > 0 && size.width < 700;
-  const options = phone ? PHONE : DESKTOP;
+  const options = phone ? PHONE_MAT : DESKTOP_MAT;
   const frame = phone ? 8 : 16;
 
   const entries = useMemo(() => buildEntries(items, inventory), [items, inventory]);

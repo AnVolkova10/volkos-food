@@ -10,7 +10,7 @@ type FoodVisualProps = {
   img?: string;
   category?: string;
   kind?: string;
-  // Share of the object that is left (0–1). The rest keeps its shape, in grey.
+  // Share of the object that is left (0–1). A started one keeps its whole shape, in grey.
   fill?: number;
   ghost?: boolean;
   className?: string;
@@ -29,16 +29,20 @@ export function FoodVisual({ name = '', img = '', category = '', kind = 'ingredi
       : <Symbol name={fallbackSymbol(category, kind)} />;
 
   const partial = !ghost && fill < 1;
+  // 'grey' draws a started object whole and grey. 'level' keeps colour up to what is left.
   const level = (100 - height) / 2 + Math.max(0, Math.min(1, fill)) * height;
   const mask = `linear-gradient(to top, #000 ${level - 1.5}%, transparent ${level + 1.5}%)`;
+  const coloured = !ghost && (!partial || FRACTION_STYLE === 'level');
 
   return (
     <span className={`${styles.root} ${className ?? ''}`} aria-hidden="true">
       {partial || ghost ? <span className={`${styles.layer} ${ghost ? styles.ghost : styles.drained}`}>{content}</span> : null}
-      {!ghost ? <span className={styles.layer} style={partial ? { maskImage: mask, WebkitMaskImage: mask } : undefined}>{content}</span> : null}
+      {coloured ? <span className={styles.layer} style={partial ? { maskImage: mask, WebkitMaskImage: mask } : undefined}>{content}</span> : null}
     </span>
   );
 }
+
+const FRACTION_STYLE: 'grey' | 'level' = 'grey';
 
 function spriteStyle(artwork: Artwork): CSSProperties {
   const column = artwork.index % ATLAS_COLUMNS;

@@ -8,7 +8,7 @@
   .card { right: auto; bottom: auto; width: 316px; visibility: hidden; animation: none; }
   .card[data-floating] { visibility: visible; animation: card-pop .28s var(--spring); }
 }
-.close { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; }
+.card .close { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; }
 
 .head { display: flex; align-items: center; gap: 12px; padding-right: 32px; }
 .art { width: 72px; }

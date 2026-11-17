@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { layoutMat } from '../src/utils/matLayout.ts';
+import { DESKTOP_MAT as desktop, layoutMat, PHONE_MAT as phone } from '../src/utils/matLayout.ts';
 
-const desktop = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 12, pad: 10, label: 28, minTray: 118 };
-const phone = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, minTray: 92 };
 // The shape of the real kitchen: ten trays, sixty objects.
 const groups = [8, 5, 5, 9, 8, 8, 5, 4, 2, 6].map((count, index) => ({ id: `group-${index}`, count }));
 const EPSILON = 1e-6;

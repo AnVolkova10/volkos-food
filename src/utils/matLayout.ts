@@ -15,6 +15,9 @@ export type MatOptions = {
   minTray: number;
 };
 
+export const DESKTOP_MAT: MatOptions = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 10, pad: 8, label: 26, minTray: 118 };
+export const PHONE_MAT: MatOptions = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, minTray: 92 };
+
 export type MatSlot = { x: number; y: number };
 
 export type MatTray = {
