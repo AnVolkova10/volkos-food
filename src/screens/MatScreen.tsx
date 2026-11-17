@@ -1,0 +1,306 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { openPanel } from '@/app/router';
+import { FoodVisual } from '@/components/FoodVisual';
+import { Icon } from '@/components/Icon';
+import ui from '@/components/ui.module.css';
+import { useStore } from '@/store/useStore';
+import { displayLabel, STORAGE_ORDER } from '@/utils/foodPresentation';
+import { layoutMat } from '@/utils/matLayout';
+import type { MatOptions } from '@/utils/matLayout';
+import { formatQuantity, quantityBadge, stackOf } from '@/utils/quantity';
+import { buildEntries, buildTable, OUT_GROUP } from '@/utils/tableModel';
+import type { Grouping, TableEntry } from '@/utils/tableModel';
+import { normalizeText } from '@/utils/text';
+import { ItemCard } from './ItemCard';
+import styles from './MatScreen.module.css';
+
+const GROUPING_KEY = 'volkos-food:grouping';
+const DESKTOP: MatOptions = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 10, pad: 8, label: 26, minTray: 118 };
+const PHONE: MatOptions = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, minTray: 92 };
+const BASE_TILT = 21;
+const TILT_ROOM = 1.1;
+const PERSPECTIVE = 1900;
+
+const storage = { order: STORAGE_ORDER, label: displayLabel };
+
+// Where to hold the leaning table so it still sits centred and inside its room:
+// pushed back until the near edge keeps its real width, and lifted by half of
+// what the far edge loses to perspective.
+function tiltFrame(halfHeight: number) {
+  const angle = (BASE_TILT * Math.PI) / 180;
+  const depth = Math.sin(angle) * halfHeight;
+  const farScale = PERSPECTIVE / (PERSPECTIVE + 2 * depth);
+  return { '--depth': `${Math.round(depth)}px`, '--lift': `${Math.round((Math.cos(angle) * halfHeight * (1 - farScale)) / 2)}px` };
+}
+
+function readGrouping(): Grouping {
+  try { return localStorage.getItem(GROUPING_KEY) === 'storage' ? 'storage' : 'family'; } catch { return 'family'; }
+}
+
+export function MatScreen() {
+  const items = useStore(state => state.items);
+  const inventory = useStore(state => state.inventory);
+  const itemsStatus = useStore(state => state.status.items);
+  const inventoryStatus = useStore(state => state.status.inventory);
+  const loadAll = useStore(state => state.loadAll);
+
+  const [grouping, setGrouping] = useState<Grouping>(readGrouping);
+  const [query, setQuery] = useState('');
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [resizing, setResizing] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  const mat = useRef<HTMLDivElement>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
+
+  useLayoutEffect(() => {
+    const element = stage.current;
+    if (!element) return;
+    let timer: number | undefined;
+    const observer = new ResizeObserver(([entry]) => {
+      setSize({ width: Math.round(entry.contentRect.width), height: Math.round(entry.contentRect.height) });
+      setResizing(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => setResizing(false), 160);
+    });
+    observer.observe(element);
+    return () => { observer.disconnect(); window.clearTimeout(timer); };
+  }, []);
+
+  const phone = size.width > 0 && size.width < 700;
+  const options = phone ? PHONE : DESKTOP;
+  const frame = phone ? 8 : 16;
+
+  const entries = useMemo(() => buildEntries(items, inventory), [items, inventory]);
+  const groups = useMemo(() => buildTable(entries, grouping, storage), [entries, grouping]);
+  // Leaning the table back makes it look shorter, so it may be a little taller than the room it gets.
+  const layout = useMemo(
+    () => layoutMat(groups.map(group => ({ id: group.id, count: group.entries.length })), size.width - frame * 2, size.height * (phone ? 1 : TILT_ROOM) - frame * 2, options),
+    [groups, size.width, size.height, frame, phone, options],
+  );
+
+  const placed = useMemo(() => {
+    const result: { entry: TableEntry; x: number; y: number; order: number }[] = [];
+    let order = 0;
+    layout.trays.forEach((tray, trayIndex) => {
+      groups[trayIndex]?.entries.forEach((entry, index) => {
+        const slot = tray.slots[index];
+        if (slot) result.push({ entry, x: slot.x, y: slot.y, order: order++ });
+      });
+    });
+    // Stable DOM order keeps each object's element (and its motion) across regroupings.
+    return result.sort((a, b) => a.entry.item.id.localeCompare(b.entry.item.id));
+  }, [layout, groups]);
+
+  const needle = normalizeText(query);
+  const matches = useMemo(
+    () => (needle ? new Set(entries.filter(entry => normalizeText(entry.item.name).includes(needle)).map(entry => entry.item.id)) : null),
+    [entries, needle],
+  );
+  const selected = entries.find(entry => entry.item.id === selectedId) ?? null;
+  const flat = phone || !layout.fits;
+
+  // The table leans a little towards the pointer, like tilting a tray.
+  useEffect(() => {
+    const stageElement = stage.current;
+    const matElement = mat.current;
+    if (!stageElement || !matElement || flat || selectedId) return;
+    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let frameId = 0;
+    const target = { x: 0, y: 0 };
+    const current = { x: 0, y: 0 };
+    const tick = () => {
+      current.x += (target.x - current.x) * 0.08;
+      current.y += (target.y - current.y) * 0.08;
+      matElement.style.setProperty('--rx', `${BASE_TILT - current.y * 4}deg`);
+      matElement.style.setProperty('--ry', `${current.x * 4}deg`);
+      frameId = Math.abs(target.x - current.x) + Math.abs(target.y - current.y) > 0.002 ? requestAnimationFrame(tick) : 0;
+    };
+    const move = (event: PointerEvent) => {
+      const bounds = stageElement.getBoundingClientRect();
+      target.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+      target.y = ((event.clientY - bounds.top) / bounds.height) * 2 - 1;
+      if (!frameId) frameId = requestAnimationFrame(tick);
+    };
+    const leave = () => { target.x = 0; target.y = 0; if (!frameId) frameId = requestAnimationFrame(tick); };
+    stageElement.addEventListener('pointermove', move);
+    stageElement.addEventListener('pointerleave', leave);
+    return () => {
+      stageElement.removeEventListener('pointermove', move);
+      stageElement.removeEventListener('pointerleave', leave);
+      cancelAnimationFrame(frameId);
+    };
+  }, [flat, selectedId]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable], dialog');
+      if (event.key === '/' && !typing) { event.preventDefault(); searchInput.current?.focus(); }
+      if (event.key === 'Escape' && !event.defaultPrevented && !(event.target instanceof HTMLElement && event.target.closest('dialog'))) {
+        setSelectedId(null);
+        if (document.activeElement === searchInput.current) { setQuery(''); searchInput.current?.blur(); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const changeGrouping = (next: Grouping) => {
+    setGrouping(next);
+    setSelectedId(null);
+    try { localStorage.setItem(GROUPING_KEY, next); } catch { /* storage unavailable */ }
+  };
+  const select = (id: string, element: HTMLElement) => {
+    if (selectedId === id) { setSelectedId(null); return; }
+    setAnchor(element.getBoundingClientRect());
+    setSelectedId(id);
+  };
+
+  const loaded = itemsStatus.loaded && inventoryStatus.loaded;
+  const loadError = itemsStatus.error ?? inventoryStatus.error;
+  const loading = itemsStatus.loading || inventoryStatus.loading;
+  const firstMatch = matches ? placed.filter(({ entry }) => matches.has(entry.item.id)).sort((a, b) => a.order - b.order)[0] : null;
+
+  return (
+    <div className={styles.screen}>
+      <div className={styles.toolbar}>
+        <form
+          className={styles.search}
+          role="search"
+          onSubmit={event => {
+            event.preventDefault();
+            if (!firstMatch) return;
+            const element = mat.current?.querySelector<HTMLElement>(`[data-item="${CSS.escape(firstMatch.entry.item.id)}"]`);
+            if (element) { setSelectedId(null); requestAnimationFrame(() => select(firstMatch.entry.item.id, element)); }
+          }}
+        >
+          <Icon name="search" size={18} />
+          <input ref={searchInput} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Buscar en mi cocina" aria-label="Buscar en mi cocina" autoComplete="off" enterKeyHint="search" />
+          {query ? <button type="button" onClick={() => { setQuery(''); searchInput.current?.focus(); }} aria-label="Borrar búsqueda"><Icon name="close" size={16} /></button> : <kbd>/</kbd>}
+        </form>
+        <div className={ui.segmented} role="radiogroup" aria-label="Agrupar la mesa">
+          <button type="button" role="radio" className={ui.segment} aria-checked={grouping === 'family'} onClick={() => changeGrouping('family')}>Tipo</button>
+          <button type="button" role="radio" className={ui.segment} aria-checked={grouping === 'storage'} onClick={() => changeGrouping('storage')}>Lugar</button>
+        </div>
+      </div>
+
+      {loadError && loaded ? (
+        <div className={`${ui.warning} ${styles.banner}`} role="status">
+          No pudimos actualizar: estás viendo lo último que se guardó.
+          <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => void loadAll(true)} disabled={loading}>Reintentar</button>
+        </div>
+      ) : null}
+      {matches && matches.size === 0 ? (
+        <div className={`${ui.notice} ${styles.banner}`} role="status">
+          No hay «{query.trim()}» en tu cocina.
+          <button type="button" className={`${ui.button} ${ui.small}`} onClick={() => openPanel('alimento', undefined, { nombre: query.trim() })}><Icon name="plus" size={16} /> Agregar «{query.trim()}»</button>
+        </div>
+      ) : null}
+
+      <div ref={stage} className={`${styles.stage} ${flat ? styles.flat : ''} ${layout.fits ? '' : styles.scrolls}`} style={{ perspective: flat ? undefined : PERSPECTIVE }} onClick={event => { if (event.target === event.currentTarget) setSelectedId(null); }}>
+        {!loaded ? (
+          <div className={styles.placeholder} role="status">
+            {loadError && !loading ? <>
+              <p>No pudimos traer tu cocina.</p>
+              <p className={ui.hint}>{loadError.message}</p>
+              <button type="button" className={ui.button} onClick={() => void loadAll(true)}><Icon name="refresh" size={18} /> Reintentar</button>
+            </> : <>
+              <span className={styles.settingTable} aria-hidden="true"><i /><i /><i /></span>
+              <p>Poniendo la mesa…</p>
+            </>}
+          </div>
+        ) : entries.length === 0 ? (
+          <div className={styles.placeholder}>
+            <FoodVisual category="vegetable" className={styles.placeholderArt} />
+            <p>La mesa está vacía.</p>
+            <button type="button" className={ui.button} onClick={() => openPanel('alimento')}><Icon name="plus" size={18} /> Agregar el primer alimento</button>
+          </div>
+        ) : (
+          <div
+            ref={mat}
+            className={styles.mat}
+            data-resizing={resizing || undefined}
+            style={{
+              width: layout.width + frame * 2, height: layout.height + frame * 2,
+              '--frame': `${frame}px`, '--label': `${options.label}px`,
+              ...tiltFrame(layout.height / 2 + frame),
+            } as CSSProperties}
+            onClick={event => { if (event.target === event.currentTarget) setSelectedId(null); }}
+          >
+            {layout.trays.map((tray, index) => (
+              <div
+                key={tray.id}
+                className={`${styles.tray} ${tray.id === OUT_GROUP ? styles.trayOut : ''}`}
+                style={{ transform: `translate3d(${tray.x}px, ${tray.y}px, 0)`, width: tray.width, height: tray.height }}
+                onClick={() => setSelectedId(null)}
+              >
+                <span className={styles.trayLabel}>{groups[index]?.label}</span>
+              </div>
+            ))}
+            {placed.map(({ entry, x, y, order }) => (
+              <MatObject
+                key={entry.item.id}
+                entry={entry}
+                x={x} y={y} order={order} cell={layout.cell}
+                selected={selectedId === entry.item.id}
+                dimmed={Boolean(matches && !matches.has(entry.item.id))}
+                found={Boolean(matches?.has(entry.item.id))}
+                onSelect={select}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+
+      {selected ? <ItemCard key={selected.item.id} entry={selected} anchor={anchor} onClose={() => setSelectedId(null)} /> : null}
+    </div>
+  );
+}
+
+type MatObjectProps = {
+  entry: TableEntry; x: number; y: number; order: number; cell: number;
+  selected: boolean; dimmed: boolean; found: boolean;
+  onSelect: (id: string, element: HTMLElement) => void;
+};
+
+function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect }: MatObjectProps) {
+  const { item, quantity, out, low, dueInDays } = entry;
+  const stack = stackOf(quantity, item.unit);
+  const badge = quantityBadge(quantity, item.unit);
+  const copies = Math.max(1, stack.copies);
+  const dueSoon = dueInDays !== null && dueInDays <= 7;
+  const description = out ? 'se terminó' : formatQuantity(quantity, item.unit);
+  return (
+    <div
+      className={`${styles.slot} ${selected ? styles.selected : ''} ${dimmed ? styles.dimmed : ''} ${found ? styles.found : ''} ${out ? styles.out : ''}`}
+      style={{ transform: `translate3d(${x}px, ${y}px, 0)`, width: cell, height: cell, '--i': Math.min(order, 70) } as CSSProperties}
+    >
+      <button
+        type="button"
+        className={styles.object}
+        data-item={item.id}
+        aria-pressed={selected}
+        aria-label={`${item.name}, ${description}${low ? ', queda poco' : ''}${dueSoon ? ', vence pronto' : ''}`}
+        onClick={event => onSelect(item.id, event.currentTarget)}
+      >
+        <span className={styles.pile} data-copies={copies}>
+          {Array.from({ length: copies }, (_, index) => (
+            <FoodVisual
+              key={index}
+              className={styles.copy}
+              name={item.name} img={item.img} category={item.cat} kind={item.kind}
+              ghost={out}
+              fill={index === copies - 1 ? stack.fill : 1}
+            />
+          ))}
+        </span>
+        {badge ? <span className={styles.badge}>{badge}</span> : null}
+        {low ? <span className={styles.flagLow} aria-hidden="true" /> : null}
+        {dueSoon ? <span className={`${styles.flagDue} ${dueInDays !== null && dueInDays <= 2 ? styles.flagUrgent : ''}`} aria-hidden="true"><Icon name="clock" size={12} /></span> : null}
+        <span className={styles.tip} aria-hidden="true">{item.name}<small>{description}</small></span>
+      </button>
+    </div>
+  );
+}

@@ -1,0 +1,13 @@
+.panel { display: grid; gap: 28px; padding-bottom: 32px; }
+.heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 10px; }
+.heading h3 { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
+.list { display: grid; gap: 6px; }
+.list li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-s); }
+.grow { display: grid; flex: 1; min-width: 0; }
+.grow strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.grow small { font-size: 13px; color: var(--ink-faint); overflow-wrap: anywhere; }
+.dot { width: 10px; height: 10px; flex: none; border-radius: 50%; background: var(--ink-faint); }
+.dot[data-state='ok'] { background: #5c9440; }
+.dot[data-state='cache'] { background: #e28a1c; }
+.dot[data-state='error'] { background: var(--danger); }
+.art { width: 36px; }

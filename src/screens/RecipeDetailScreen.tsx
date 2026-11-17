@@ -1,711 +1,169 @@
-import { useEffect } from 'react';
+import { useState } from 'react';
+import { closePanel, goBack, openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
-import { displayLabel } from '@/utils/foodPresentation';
-import {
-  AVAILABILITY_STATE_LABELS,
-  COOKABLE_AVAILABILITY_STATES,
-} from '@/consts';
+import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
+import { Sheet } from '@/components/Sheet';
+import ui from '@/components/ui.module.css';
+import { AVAILABILITY_STATE_LABELS } from '@/consts';
 import { useStore } from '@/store/useStore';
-import styles from './SecondaryScreens.module.css';
-import type {
-  AvailabilityAlternativeGroup,
-  AvailabilityItem,
-  AvailableRecipe,
-  InventoryItem,
-  Item,
-  Recipe,
-  RecipeItem,
-} from '@/types';
+import type { AvailableRecipe } from '@/types';
+import { displayLabel } from '@/utils/foodPresentation';
+import { formatQuantity } from '@/utils/quantity';
+import { CookPanel } from './CookPanel';
+import { buildNotices, buildRecipeDetailRows, getAlternativeGroupLabel, getRowState, groupRowsByAlternative, isFoodRow, isNoDeductRow } from './recipeDetailModel';
+import type { RecipeDetailRow } from './recipeDetailModel';
+import { getMissingText, isAlmost, isReady } from './recipesModel';
+import page from './page.module.css';
+import styles from './RecipeDetailScreen.module.css';
 
-type RecipeDetailScreenProps = {
-  recipeId: string;
-  onBack: () => void;
-  onCookRecipe: (recipeId: string) => void;
-};
+// The card already says what is missing; the notices keep only what it does not.
+const SHOWN_ELSEWHERE = /^(Falta requerido|Falta básico|Opcional faltante|Herramienta faltante|Bajo stock|Falta una opción)/;
 
-type RecipeDetailRow = {
-  recipeItem: RecipeItem;
-  item: Item | null;
-  inventoryItem: InventoryItem | null;
-};
+export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; cooking: boolean }) {
+  const items = useStore(state => state.items);
+  const inventory = useStore(state => state.inventory);
+  const recipeItems = useStore(state => state.recipeItems);
+  const entry = useStore(state => state.availableRecipes.find(candidate => candidate.recipe.id === recipeId));
+  const availability = useStore(state => state.status.availableRecipes);
+  const recipeItemsStatus = useStore(state => state.status.recipeItems);
+  const plateItems = usePlateItems();
+  const [busy, setBusy] = useState(false);
+  const [session, setSession] = useState(0);
+  const [wasCooking, setWasCooking] = useState(false);
 
-type RowState = {
-  label: string;
-  className: string;
-};
+  // Each time the panel opens it starts clean.
+  if (cooking !== wasCooking) {
+    setWasCooking(cooking);
+    if (cooking) setSession(current => current + 1);
+  }
 
-export function RecipeDetailScreen({
-  recipeId,
-  onBack,
-  onCookRecipe,
-}: RecipeDetailScreenProps) {
-  const items = useStore((state) => state.items);
-  const inventory = useStore((state) => state.inventory);
-  const recipeItems = useStore((state) => state.recipeItems);
-  const availableRecipes = useStore((state) => state.availableRecipes);
-  const isLoadingItems = useStore((state) => state.isLoadingItems);
-  const isLoadingInventory = useStore((state) => state.isLoadingInventory);
-  const isLoadingRecipeItems = useStore((state) => state.isLoadingRecipeItems);
-  const isLoadingAvailableRecipes = useStore(
-    (state) => state.isLoadingAvailableRecipes,
-  );
-  const hasLoadedItems = useStore((state) => state.hasLoadedItems);
-  const hasLoadedInventory = useStore((state) => state.hasLoadedInventory);
-  const hasLoadedRecipeItems = useStore((state) => state.hasLoadedRecipeItems);
-  const hasLoadedAvailableRecipes = useStore(
-    (state) => state.hasLoadedAvailableRecipes,
-  );
-  const dataIssues = useStore((state) => state.dataIssues);
-  const loadItems = useStore((state) => state.loadItems);
-  const loadInventory = useStore((state) => state.loadInventory);
-  const loadRecipeItems = useStore((state) => state.loadRecipeItems);
-  const loadAvailableRecipes = useStore((state) => state.loadAvailableRecipes);
-
-  useEffect(() => {
-    if (!hasLoadedAvailableRecipes) {
-      void loadAvailableRecipes();
-    }
-
-    if (!hasLoadedItems) {
-      void loadItems();
-    }
-
-    if (!hasLoadedInventory) {
-      void loadInventory();
-    }
-
-    if (!hasLoadedRecipeItems) {
-      void loadRecipeItems();
-    }
-  }, [
-    hasLoadedAvailableRecipes,
-    hasLoadedItems,
-    hasLoadedInventory,
-    hasLoadedRecipeItems,
-    loadAvailableRecipes,
-    loadItems,
-    loadInventory,
-    loadRecipeItems,
-  ]);
-
-  const availableRecipe = availableRecipes.find(
-    (candidate) => candidate.recipe.id === recipeId,
-  );
-  const recipe = availableRecipe?.recipe ?? null;
-  const isLoadingDetail =
-    isLoadingAvailableRecipes
-    || isLoadingItems
-    || isLoadingInventory
-    || isLoadingRecipeItems;
-
-  const detailRows = buildRecipeDetailRows(
-    recipeId,
-    recipeItems,
-    items,
-    inventory,
-  );
-  const visibleRows = detailRows.filter((row) => row.item?.active ?? true);
-  const groupedRows = groupRowsByAlternative(visibleRows);
-  const ungroupedRows = visibleRows.filter((row) => !row.recipeItem.groupId);
-  const requiredRows = ungroupedRows.filter(
-    (row) => isFoodRow(row) && row.recipeItem.requirement === 'required'
-      && !isNoDeductRow(row),
-  );
-  const optionalRows = ungroupedRows.filter(
-    (row) => isFoodRow(row) && row.recipeItem.requirement === 'optional'
-      && !isNoDeductRow(row),
-  );
-  const baseRows = ungroupedRows.filter(
-    (row) => isFoodRow(row) && isNoDeductRow(row),
-  );
-  const toolRows = ungroupedRows.filter((row) => row.item?.kind === 'tool');
-  const supplyRows = ungroupedRows.filter((row) => row.item?.kind === 'supply');
-  const brokenRows = detailRows.filter((row) => !row.item);
-
-  return (
-    <main className={styles.screen}>
-      <section className={styles.container}>
-        <button
-          className={styles.secondaryButton}
-          type="button"
-          onClick={onBack}
-        >
-          <Icon name="arrow-left" size={16} /> Volver al recetario
-        </button>
-
-        {isLoadingDetail ? (
-          <div className={styles.notice}>
-            Cargando detalle...
-          </div>
-        ) : null}
-
-        {!recipe && !isLoadingDetail ? (
-          <div className={styles.warningNotice}>
-            No encontré la receta seleccionada en la disponibilidad actual.
-          </div>
-        ) : null}
-
-        {recipe ? (
-          <>
-            <RecipeHeader
-              recipe={recipe}
-              availableRecipe={availableRecipe}
-              onCookRecipe={onCookRecipe}
-            />
-
-            <DetailNotices
-              availableRecipe={availableRecipe}
-              dataIssues={dataIssues}
-              brokenRows={brokenRows}
-            />
-
-            <RecipeRowsSection
-              title="Ingredientes"
-              rows={requiredRows}
-              availableRecipe={availableRecipe}
-            />
-
-            <AlternativeGroupsSection
-              groupedRows={groupedRows}
-              availableRecipe={availableRecipe}
-            />
-
-            <RecipeRowsSection
-              title="Opcionales"
-              rows={optionalRows}
-              availableRecipe={availableRecipe}
-            />
-
-            <RecipeRowsSection
-              title="Básicos de cocina"
-              rows={baseRows}
-              availableRecipe={availableRecipe}
-            />
-
-            <RecipeRowsSection
-              title="Herramientas"
-              rows={toolRows}
-              availableRecipe={availableRecipe}
-            />
-
-            <RecipeRowsSection
-              title="Insumos"
-              rows={supplyRows}
-              availableRecipe={availableRecipe}
-            />
-
-            <RecipeTextSection title="Instrucciones" text={recipe.instructions} />
-            <RecipeTextSection title="Notas" text={recipe.notes} />
-          </>
-        ) : null}
-      </section>
-    </main>
-  );
-}
-
-type RecipeHeaderProps = {
-  recipe: Recipe;
-  availableRecipe: AvailableRecipe | undefined;
-  onCookRecipe: (recipeId: string) => void;
-};
-
-function RecipeHeader({
-  recipe,
-  availableRecipe,
-  onCookRecipe,
-}: RecipeHeaderProps) {
-  const canCook = Boolean(
-    availableRecipe
-      && COOKABLE_AVAILABILITY_STATES.includes(
-        availableRecipe.availabilityState,
-      ),
+  const back = (
+    <button type="button" className={`${ui.ghost} ${ui.small} ${page.back}`} onClick={() => goBack('/recetas')}>
+      <Icon name="arrow-left" size={17} /> Recetas
+    </button>
   );
 
-  return (
-    <header className={styles.header}>
-      <div className={styles.mediaRow}>
-        <FoodVisual className={styles.visual} value={recipe.img} category="recipe" />
-
-        <div className={styles.body}>
-          <div className={styles.spread}>
-            <div className={styles.minWidth}>
-              <p className={styles.eyebrow}>
-                Del recetario a tu mesa
-              </p>
-              <h1 className={styles.title}>
-                {recipe.name}
-              </h1>
-            </div>
-            <div className={styles.rightActions}>
-              {availableRecipe ? (
-                <p className={canCook ? styles.ok : styles.warning}>
-                  {AVAILABILITY_STATE_LABELS[availableRecipe.availabilityState]}
-                </p>
-              ) : null}
-              <button
-                className={styles.button}
-                type="button"
-                disabled={!canCook}
-                onClick={() => onCookRecipe(recipe.id)}
-              >
-                Cocinar esta receta <Icon name="arrow-right" size={16} />
-              </button>
-            </div>
-          </div>
-
-          {recipe.description ? (
-            <p className={styles.text}>{recipe.description}</p>
-          ) : null}
+  if (!entry) {
+    return (
+      <div className={`${page.page} ${page.narrow}`}>
+        {back}
+        <div className={page.cloth}>
+          {availability.loading && !availability.fresh
+            ? <div className={page.loading} role="status"><span className={ui.spinner} /> Abriendo la receta…</div>
+            : <div className={page.empty}><h2>No encontramos esa receta</h2><p>Puede que se haya archivado o que su identificador haya cambiado.</p></div>}
         </div>
       </div>
+    );
+  }
 
-      <dl className={styles.metaGrid}>
-        <MetaItem label="Momento" value={formatList(recipe.meal)} />
-        <MetaItem label="Ocasión" value={displayLabel(recipe.occasion)} />
-        <MetaItem
-          label="Tiempo"
-          value={recipe.time ? `${recipe.time} min` : ''}
-        />
-        <MetaItem label="Dificultad" value={displayLabel(recipe.difficulty)} />
-        <MetaItem
-          label="Porciones"
-          value={recipe.servings ? String(recipe.servings) : ''}
-        />
-      </dl>
-    </header>
-  );
-}
+  const { recipe } = entry;
+  const ready = isReady(entry);
+  const almost = isAlmost(entry);
+  const rows = buildRecipeDetailRows(recipeId, recipeItems, items, inventory);
+  const visibleRows = rows.filter(row => row.item?.active ?? true);
+  const grouped = groupRowsByAlternative(visibleRows);
+  const single = visibleRows.filter(row => !row.recipeItem.groupId);
+  const main = single.filter(row => isFoodRow(row) && row.recipeItem.requirement === 'required' && !isNoDeductRow(row));
+  const others: { title: string; rows: RecipeDetailRow[] }[] = [
+    { title: 'Opcionales', rows: single.filter(row => isFoodRow(row) && row.recipeItem.requirement === 'optional' && !isNoDeductRow(row)) },
+    { title: 'Básicos', rows: single.filter(row => isFoodRow(row) && isNoDeductRow(row)) },
+    { title: 'Utensilios', rows: single.filter(row => row.item?.kind === 'tool') },
+    { title: 'Insumos', rows: single.filter(row => row.item?.kind === 'supply') },
+  ].filter(section => section.rows.length > 0);
+  const notices = buildNotices(entry, [...availability.issues, ...recipeItemsStatus.issues], rows.filter(row => !row.item))
+    .filter(notice => !SHOWN_ELSEWHERE.test(notice));
+  const steps = recipe.instructions.split('\n').map(line => line.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean);
+  const missing = getMissingText(entry);
 
-type MetaItemProps = {
-  label: string;
-  value: string;
-};
-
-function MetaItem({ label, value }: MetaItemProps) {
   return (
-    <div className={styles.tightStack}>
-      <dt className={styles.label}>{label}</dt>
-      <dd className={styles.metaValue}>{value || '-'}</dd>
+    <div className={`${page.page} ${page.narrow}`}>
+      {back}
+      <article className={page.cloth}>
+        <header className={styles.hero}>
+          <RecipePlate className={styles.plate} items={plateItems(recipeId)} img={recipe.img} muted={!ready && !almost} />
+          <div className={styles.heroText}>
+            <span className={`${ui.pill} ${ready ? ui.pillOk : almost ? ui.pillWarn : ''}`}>
+              {ready ? <Icon name="check" size={13} /> : null}{AVAILABILITY_STATE_LABELS[entry.availabilityState]}
+            </span>
+            <h1 className={page.title}>{recipe.name}</h1>
+            {recipe.description ? <p className={styles.description}>{recipe.description}</p> : null}
+            <ul className={styles.meta}>
+              {recipe.time ? <li><Icon name="clock" size={16} />{recipe.time} min</li> : null}
+              {recipe.servings ? <li><Icon name="users" size={16} />{recipe.servings} {recipe.servings === 1 ? 'porción' : 'porciones'}</li> : null}
+              {recipe.difficulty ? <li>{displayLabel(recipe.difficulty)}</li> : null}
+              {recipe.meal.map(meal => <li key={meal}>{displayLabel(meal)}</li>)}
+            </ul>
+            <div className={styles.cta}>
+              <button type="button" className={ui.button} disabled={!ready} onClick={() => openPanel('cocinar')}><Icon name="pot" size={19} /> Cocinar</button>
+              {!ready && missing ? <span className={styles.missing}>{missing}</span> : null}
+            </div>
+          </div>
+        </header>
+
+        {notices.length > 0 ? <div className={`${ui.warning} ${styles.notices}`}><ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul></div> : null}
+
+        <div className={styles.columns}>
+          <div>
+            {!recipeItemsStatus.loaded ? <div className={page.loading} role="status"><span className={ui.spinner} /> Trayendo los ingredientes…</div> : null}
+            {main.length > 0 ? <RowsSection title="Ingredientes" rows={main} entry={entry} /> : null}
+            {[...grouped.entries()].map(([groupId, groupRows]) => (
+              <section key={groupId} className={styles.section}>
+                <h2 className={page.sectionTitle}>
+                  Uno de estos{getAlternativeGroupLabel(groupId, entry) === 'Sin opciones disponibles' ? <span>no hay ninguno</span> : null}
+                </h2>
+                <ul className={`${styles.rows} ${styles.alternatives}`}>{groupRows.map(row => <Row key={row.recipeItem.itemId} row={row} entry={entry} />)}</ul>
+              </section>
+            ))}
+            {others.map(section => <RowsSection key={section.title} title={section.title} rows={section.rows} entry={entry} />)}
+          </div>
+          {steps.length > 0 || recipe.notes ? (
+            <div>
+              {steps.length > 0 ? <>
+                <h2 className={page.sectionTitle}>Preparación</h2>
+                <ol className={styles.steps}>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+              </> : null}
+              {recipe.notes ? <>
+                <h2 className={page.sectionTitle}>Notas</h2>
+                <p className={styles.notes}>{recipe.notes}</p>
+              </> : null}
+            </div>
+          ) : null}
+        </div>
+      </article>
+
+      <Sheet open={cooking} title={`Cocinar ${recipe.name}`} busy={busy} onClose={() => { if (!busy) closePanel(); }}>
+        {session > 0 ? <CookPanel key={session} recipeId={recipeId} onBusyChange={setBusy} onClose={closePanel} /> : null}
+      </Sheet>
     </div>
   );
 }
 
-type DetailNoticesProps = {
-  availableRecipe: AvailableRecipe | undefined;
-  dataIssues: { message: string }[];
-  brokenRows: RecipeDetailRow[];
-};
-
-function DetailNotices({
-  availableRecipe,
-  dataIssues,
-  brokenRows,
-}: DetailNoticesProps) {
-  const notices = buildNotices(availableRecipe, dataIssues, brokenRows);
-
-  if (notices.length === 0) {
-    return null;
-  }
-
-  return (
-    <section className={styles.warningNotice}>
-      <h2 className={styles.subheading}>Faltantes y avisos</h2>
-      <ul className={styles.list}>
-        {notices.map((notice) => (
-          <li className={styles.listItem} key={notice}>
-            {notice}
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-}
-
-type RecipeRowsSectionProps = {
-  title: string;
-  rows: RecipeDetailRow[];
-  availableRecipe: AvailableRecipe | undefined;
-};
-
-function RecipeRowsSection({
-  title,
-  rows,
-  availableRecipe,
-}: RecipeRowsSectionProps) {
-  if (rows.length === 0) {
-    return null;
-  }
-
+function RowsSection({ title, rows, entry }: { title: string; rows: RecipeDetailRow[]; entry: AvailableRecipe }) {
   return (
     <section className={styles.section}>
-      <h2 className={styles.heading}>{title}</h2>
-      <div className={styles.stack}>
-        {rows.map((row, index) => (
-          <RecipeItemRow
-            row={row}
-            availableRecipe={availableRecipe}
-            key={`${row.recipeItem.recipeId}:${row.recipeItem.itemId}:${row.recipeItem.groupId}:${index}`}
-          />
-        ))}
-      </div>
+      <h2 className={page.sectionTitle}>{title}</h2>
+      <ul className={styles.rows}>{rows.map((row, index) => <Row key={`${row.recipeItem.itemId}:${index}`} row={row} entry={entry} />)}</ul>
     </section>
   );
 }
 
-type AlternativeGroupsSectionProps = {
-  groupedRows: Map<string, RecipeDetailRow[]>;
-  availableRecipe: AvailableRecipe | undefined;
-};
-
-function AlternativeGroupsSection({
-  groupedRows,
-  availableRecipe,
-}: AlternativeGroupsSectionProps) {
-  if (groupedRows.size === 0) {
-    return null;
-  }
-
+function Row({ row, entry }: { row: RecipeDetailRow; entry: AvailableRecipe }) {
+  const state = getRowState(row, entry);
+  const isTool = row.item?.kind === 'tool';
+  const amount = isTool ? '' : formatQuantity(row.recipeItem.quantity ?? 1, row.recipeItem.unit || row.item?.unit || '');
+  const stock = row.inventoryItem && row.item && !isTool ? formatQuantity(row.inventoryItem.quantity, row.item.unit) : '';
   return (
-    <section className={styles.section}>
-      <h2 className={styles.heading}>Alternativas</h2>
-      <div className={styles.section}>
-        {Array.from(groupedRows.entries()).map(([groupId, rows]) => (
-          <div
-            className={styles.compactPanel}
-            key={groupId}
-          >
-            <div className={styles.spreadCenter}>
-              <h3 className={styles.subheading}>{groupId}</h3>
-              <p className={styles.muted}>
-                {getAlternativeGroupLabel(groupId, availableRecipe)}
-              </p>
-            </div>
-            <div className={styles.stack}>
-              {rows.map((row, index) => (
-                <RecipeItemRow
-                  row={row}
-                  availableRecipe={availableRecipe}
-                  key={`${row.recipeItem.recipeId}:${row.recipeItem.itemId}:${row.recipeItem.groupId}:${index}`}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+    <li className={styles.row} data-tone={state.tone}>
+      <FoodVisual className={styles.art} name={row.item?.name} img={row.item?.img} category={row.item?.cat} kind={row.item?.kind} ghost={state.tone === 'missing'} />
+      <div className={styles.rowText}>
+        <strong>{row.item?.name ?? row.recipeItem.itemId}</strong>
+        <span>{[amount, row.recipeItem.notes].filter(Boolean).join(' · ')}</span>
       </div>
-    </section>
-  );
-}
-
-type RecipeItemRowProps = {
-  row: RecipeDetailRow;
-  availableRecipe: AvailableRecipe | undefined;
-};
-
-function RecipeItemRow({ row, availableRecipe }: RecipeItemRowProps) {
-  const rowState = getRowState(row, availableRecipe);
-  const itemName = row.item?.name ?? row.recipeItem.itemId;
-  const itemKind = row.item?.kind ?? 'dato';
-  const noDeduct = isNoDeductRow(row);
-
-  return (
-    <article className={styles.compactPanel}>
-      <div className={styles.spread}>
-        <div className={styles.minWidth}>
-          <h3 className={styles.subheading}>{itemName}</h3>
-          <p className={styles.smallMuted}>
-            {displayLabel(itemKind)}
-          </p>
-        </div>
-        <p className={rowState.className}>
-          {rowState.label}
-        </p>
-      </div>
-
-      <div className={styles.twoColumns}>
-        <p className={styles.text}>
-          Receta: {formatRecipeItemQuantity(row.recipeItem, row.item)}
-        </p>
-        <p className={styles.text}>Stock: {formatInventoryQuantity(row)}</p>
-      </div>
-
-      <div className={styles.actions}>
-        <Tag>{formatRequirement(row.recipeItem.requirement)}</Tag>
-        {noDeduct ? <Tag>No descuenta</Tag> : null}
-        {row.recipeItem.groupId ? <Tag>Una opción del grupo</Tag> : null}
-        {row.recipeItem.notes ? <Tag>{row.recipeItem.notes}</Tag> : null}
-      </div>
-    </article>
-  );
-}
-
-type RecipeTextSectionProps = {
-  title: string;
-  text: string;
-};
-
-function RecipeTextSection({ title, text }: RecipeTextSectionProps) {
-  if (!text) {
-    return null;
-  }
-
-  return (
-    <section className={styles.stack}>
-      <h2 className={styles.heading}>{title}</h2>
-      <div className={styles.notice}>
-        {text.split('\n').map((paragraph, index) => (
-          <p className={styles.text} key={`${paragraph}:${index}`}>
-            {paragraph}
-          </p>
-        ))}
-      </div>
-    </section>
-  );
-}
-
-type TagProps = {
-  children: string;
-};
-
-function Tag({ children }: TagProps) {
-  return (
-    <span className={styles.tag}>
-      {children}
-    </span>
-  );
-}
-
-function buildRecipeDetailRows(
-  recipeId: string,
-  recipeItems: RecipeItem[],
-  items: Item[],
-  inventory: InventoryItem[],
-) {
-  const itemById = new Map(items.map((item) => [item.id, item]));
-  const inventoryByItemId = new Map(
-    inventory
-      .filter((inventoryItem) => inventoryItem.active)
-      .map((inventoryItem) => [inventoryItem.itemId, inventoryItem]),
-  );
-
-  return recipeItems
-    .filter((recipeItem) => recipeItem.recipeId === recipeId)
-    .map((recipeItem) => ({
-      recipeItem,
-      item: itemById.get(recipeItem.itemId) ?? null,
-      inventoryItem: inventoryByItemId.get(recipeItem.itemId) ?? null,
-    }));
-}
-
-function groupRowsByAlternative(rows: RecipeDetailRow[]) {
-  const groupedRows = new Map<string, RecipeDetailRow[]>();
-
-  rows.forEach((row) => {
-    if (!row.recipeItem.groupId) {
-      return;
-    }
-
-    const currentRows = groupedRows.get(row.recipeItem.groupId) ?? [];
-    currentRows.push(row);
-    groupedRows.set(row.recipeItem.groupId, currentRows);
-  });
-
-  return groupedRows;
-}
-
-function isFoodRow(row: RecipeDetailRow) {
-  return row.item?.kind === 'ingredient' || row.item?.kind === 'prep';
-}
-
-function isNoDeductRow(row: RecipeDetailRow) {
-  return Boolean(row.item?.base || row.recipeItem.requirement === 'base');
-}
-
-function getRowState(
-  row: RecipeDetailRow,
-  availableRecipe: AvailableRecipe | undefined,
-): RowState {
-  if (!row.item) {
-    return {
-      label: 'Revisar dato',
-      className: styles.error,
-    };
-  }
-
-  if (hasAvailabilityItem(availableRecipe?.missingRequiredItems, row.item.id)
-    || hasAvailabilityItem(availableRecipe?.missingBaseItems, row.item.id)
-    || hasAvailabilityItem(availableRecipe?.missingOptionalItems, row.item.id)
-    || hasAvailabilityItem(availableRecipe?.missingTools, row.item.id)
-    || hasAlternativeOption(availableRecipe?.alternativeGroups, row.item.id)
-    || hasAlternativeOption(
-      availableRecipe?.missingAlternativeGroups,
-      row.item.id,
-    )) {
-    return {
-      label: 'Falta',
-      className: styles.warning,
-    };
-  }
-
-  if (hasAvailabilityItem(availableRecipe?.supplyWarnings, row.item.id)) {
-    return {
-      label: 'Aviso',
-      className: styles.warning,
-    };
-  }
-
-  if (hasAvailabilityItem(availableRecipe?.lowStockWarnings, row.item.id)) {
-    return {
-      label: 'Bajo stock',
-      className: styles.warning,
-    };
-  }
-
-  return {
-    label: 'Disponible',
-    className: styles.ok,
-  };
-}
-
-function getAlternativeGroupLabel(
-  groupId: string,
-  availableRecipe: AvailableRecipe | undefined,
-) {
-  const availableGroup = availableRecipe?.alternativeGroups.find(
-    (group) => group.groupId === groupId,
-  );
-
-  if (availableGroup) {
-    return `Opciones disponibles: ${formatAvailabilityItems(
-      availableGroup.availableOptions,
-    )}`;
-  }
-
-  const missingGroup = availableRecipe?.missingAlternativeGroups.find(
-    (group) => group.groupId === groupId,
-  );
-
-  if (missingGroup) {
-    return 'Sin opciones disponibles';
-  }
-
-  return 'Elegí una opción de este grupo';
-}
-
-function formatRecipeItemQuantity(recipeItem: RecipeItem, item: Item | null) {
-  const quantity = recipeItem.quantity ?? 1;
-  const unit = recipeItem.unit || item?.unit || '';
-
-  return `${quantity} ${displayLabel(unit)}`.trim();
-}
-
-function formatInventoryQuantity(row: RecipeDetailRow) {
-  if (!row.inventoryItem) {
-    return 'Sin stock activo';
-  }
-
-  const unit = row.item?.unit || '';
-
-  return `${row.inventoryItem.quantity} ${displayLabel(unit)}`.trim();
-}
-
-function formatRequirement(requirement: RecipeItem['requirement']) {
-  if (requirement === 'required') {
-    return 'Requerido';
-  }
-
-  if (requirement === 'optional') {
-    return 'Opcional';
-  }
-
-  return 'Base';
-}
-
-function formatList(values: string[] | string) {
-  if (Array.isArray(values)) {
-    return values.length > 0 ? values.map(displayLabel).join(', ') : '';
-  }
-
-  return values;
-}
-
-function buildNotices(
-  availableRecipe: AvailableRecipe | undefined,
-  dataIssues: { message: string }[],
-  brokenRows: RecipeDetailRow[],
-) {
-  const notices: string[] = [];
-
-  if (!availableRecipe) {
-    return notices;
-  }
-
-  pushNotice(
-    notices,
-    'Falta requerido',
-    availableRecipe.missingRequiredItems,
-  );
-  pushNotice(notices, 'Falta básico', availableRecipe.missingBaseItems);
-  pushNotice(notices, 'Opcional faltante', availableRecipe.missingOptionalItems);
-  pushNotice(notices, 'Herramienta faltante', availableRecipe.missingTools);
-  pushNotice(notices, 'Insumo para revisar', availableRecipe.supplyWarnings);
-  pushNotice(notices, 'Bajo stock', availableRecipe.lowStockWarnings);
-
-  availableRecipe.missingAlternativeGroups.forEach((group) => {
-    notices.push(
-      `Falta una opción de ${group.groupId}: ${formatAvailabilityItems(
-        group.missingOptions,
-      )}`,
-    );
-  });
-
-  availableRecipe.dataErrors.forEach((issue) => {
-    notices.push(issue.message);
-  });
-
-  brokenRows.forEach((row) => {
-    notices.push(`RecipeItems referencia un item inexistente: ${row.recipeItem.itemId}`);
-  });
-
-  dataIssues
-    .filter((issue) => issue.message.includes(availableRecipe.recipe.id))
-    .forEach((issue) => {
-      notices.push(issue.message);
-    });
-
-  return Array.from(new Set(notices));
-}
-
-function pushNotice(
-  notices: string[],
-  label: string,
-  items: AvailabilityItem[],
-) {
-  if (items.length === 0) {
-    return;
-  }
-
-  notices.push(`${label}: ${formatAvailabilityItems(items)}`);
-}
-
-function formatAvailabilityItems(items: AvailabilityItem[]) {
-  return items.map((item) => item.name).join(', ');
-}
-
-function hasAvailabilityItem(
-  items: AvailabilityItem[] | undefined,
-  itemId: string,
-) {
-  return Boolean(items?.some((item) => item.itemId === itemId));
-}
-
-function hasAlternativeOption(
-  groups: AvailabilityAlternativeGroup[] | undefined,
-  itemId: string,
-) {
-  return Boolean(
-    groups?.some((group) =>
-      group.missingOptions.some((item) => item.itemId === itemId),
-    ),
+      <span className={styles.state}>
+        {state.tone === 'ok' ? <Icon name="check" size={15} /> : state.tone === 'error' ? <Icon name="alert" size={15} /> : null}
+        {state.tone === 'ok' && stock ? `Hay ${stock}` : state.label}
+      </span>
+    </li>
   );
 }

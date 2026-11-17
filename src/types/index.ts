@@ -118,16 +118,6 @@ export type AvailableRecipe = {
   dataErrors: DataIssue[];
 };
 
-// Tipos de navegación interna del MVP, sin React Router al inicio.
-export type AppView =
-  | 'home'
-  | 'available'
-  | 'almost'
-  | 'inventory'
-  | 'recipeDetail'
-  | 'cookRecipe'
-  | 'shoppingCandidates';
-
 // Tipos de API y errores normalizados desde Apps Script.
 export type DataIssueSeverity = 'error' | 'warning';
 
@@ -154,56 +144,6 @@ export type ApiResponse<TData> = {
   errors: DataIssue[];
   meta: ApiResponseMeta;
 };
-
-// Store MVP: estado compartido mínimo mientras validamos el circuito de datos.
-export type StoreState = {
-  items: Item[];
-  inventory: InventoryItem[];
-  itemPrices: ItemPrice[];
-  recipes: Recipe[];
-  recipeItems: RecipeItem[];
-  availableRecipes: AvailableRecipe[];
-  isLoadingItems: boolean;
-  isLoadingInventory: boolean;
-  isLoadingItemPrices: boolean;
-  isLoadingRecipes: boolean;
-  isLoadingRecipeItems: boolean;
-  isLoadingAvailableRecipes: boolean;
-  isSaving: boolean;
-  error: DataIssue | null;
-  dataIssues: DataIssue[];
-  lastUpdatedAt: string | null;
-  hasLoadedItems: boolean;
-  hasLoadedInventory: boolean;
-  hasLoadedItemPrices: boolean;
-  hasLoadedRecipes: boolean;
-  hasLoadedRecipeItems: boolean;
-  hasLoadedAvailableRecipes: boolean;
-};
-
-export type StoreActions = {
-  loadItems: () => Promise<void>;
-  loadInventory: () => Promise<void>;
-  loadItemPrices: () => Promise<void>;
-  loadRecipes: () => Promise<void>;
-  loadRecipeItems: () => Promise<void>;
-  loadAvailableRecipes: () => Promise<void>;
-  addItem: (payload: AddItemPayload) => Promise<Item | null>;
-  updateItem: (payload: UpdateItemPayload) => Promise<Item | null>;
-  addRecipeWithItems: (
-    payload: AddRecipeWithItemsPayload,
-  ) => Promise<Recipe | null>;
-  upsertItemPrice: (
-    payload: UpsertItemPricePayload,
-  ) => Promise<ItemPrice | null>;
-  updateInventoryItem: (payload: UpdateInventoryItemPayload) => Promise<void>;
-  cookRecipe: (
-    payload: CookRecipePayload,
-  ) => Promise<CookRecipeResponseData | null>;
-  clearError: () => void;
-};
-
-export type Store = StoreState & StoreActions;
 
 export type AppsScriptAction =
   | 'migrateSchema'

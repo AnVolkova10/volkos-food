@@ -1,0 +1,102 @@
+import { openPanel } from '@/app/router';
+import { FoodVisual } from '@/components/FoodVisual';
+import { Icon } from '@/components/Icon';
+import ui from '@/components/ui.module.css';
+import { RESOURCE_KEYS, selectSyncing, useStore } from '@/store/useStore';
+import type { ResourceKey } from '@/store/useStore';
+import type { DataIssue } from '@/types';
+import { timeAgo } from '@/utils/dates';
+import styles from './SettingsPanel.module.css';
+
+const LABELS: Record<ResourceKey, string> = {
+  items: 'Alimentos y objetos',
+  inventory: 'Cantidades',
+  availableRecipes: 'Qué se puede cocinar',
+  recipeItems: 'Ingredientes de recetas',
+  recipes: 'Recetas',
+  itemPrices: 'Precios',
+};
+
+// Where the data comes from and whether the sheet has anything to fix.
+export function SettingsPanel() {
+  const state = useStore();
+  const syncing = useStore(selectSyncing);
+  const archived = state.items.filter(item => !item.active);
+  const issues = new Map<string, DataIssue>();
+  for (const key of RESOURCE_KEYS) {
+    for (const entry of state.status[key].issues) issues.set(`${entry.tab}:${entry.row}:${entry.code}:${entry.message}`, entry);
+  }
+
+  return (
+    <div className={styles.panel}>
+      <section>
+        <div className={styles.heading}>
+          <h3>Planilla</h3>
+          <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => void state.loadAll(true)} disabled={syncing}>
+            {syncing ? <span className={ui.spinner} /> : <Icon name="refresh" size={16} />} Actualizar todo
+          </button>
+        </div>
+        <ul className={styles.list}>
+          {RESOURCE_KEYS.map(key => {
+            const status = state.status[key];
+            return (
+              <li key={key}>
+                <span className={styles.dot} data-state={status.error ? 'error' : status.fresh ? 'ok' : 'cache'} aria-hidden="true" />
+                <span className={styles.grow}>
+                  <strong>{LABELS[key]}</strong>
+                  <small>
+                    {status.error ? status.error.message
+                      : status.loading ? 'Leyendo…'
+                      : status.fresh ? `Al día · ${timeAgo(status.updatedAt)}`
+                      : status.loaded ? `Guardado de la última vez · ${timeAgo(status.updatedAt)}` : 'Todavía sin leer'}
+                  </small>
+                </span>
+                <span className={ui.count}>{state[key].length}</span>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+
+      <section>
+        <div className={styles.heading}><h3>Para revisar en la planilla</h3></div>
+        {issues.size === 0 ? <p className={ui.hint}>Nada: los datos están en orden.</p> : (
+          <ul className={styles.list}>
+            {[...issues.values()].map((entry, index) => (
+              <li key={index}>
+                <span className={styles.dot} data-state={entry.severity === 'error' ? 'error' : 'cache'} aria-hidden="true" />
+                <span className={styles.grow}>
+                  <strong>{entry.message}</strong>
+                  <small>{[entry.tab, entry.row ? `fila ${entry.row}` : '', entry.field].filter(Boolean).join(' · ')}</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {archived.length > 0 ? (
+        <section>
+          <div className={styles.heading}><h3>Archivados</h3></div>
+          <ul className={styles.list}>
+            {archived.map(item => (
+              <li key={item.id}>
+                <FoodVisual className={styles.art} name={item.name} img={item.img} category={item.cat} kind={item.kind} ghost />
+                <span className={styles.grow}><strong>{item.name}</strong></span>
+                <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => openPanel('alimento', item.id)}>Editar</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <section>
+        <div className={styles.heading}><h3>Este dispositivo</h3></div>
+        <p className={ui.hint}>La app guarda una copia de la última lectura para abrir al instante. Si ves algo raro, borrala y volvé a leer la planilla.</p>
+        <button type="button" className={`${ui.quiet} ${ui.small}`} style={{ marginTop: 10 }} onClick={() => { state.clearCache(); void state.loadAll(true); state.notify('ok', 'Copia borrada: leyendo la planilla'); }}>
+          <Icon name="trash" size={16} /> Borrar la copia guardada
+        </button>
+      </section>
+    </div>
+  );
+}

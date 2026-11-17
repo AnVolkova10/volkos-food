@@ -1,0 +1,40 @@
+.dialog {
+  position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
+  margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: hidden;
+}
+.dialog::backdrop { background: rgb(59 34 22 / .42); backdrop-filter: blur(3px); animation: fade-in .25s ease-out; }
+.dialog.closing::backdrop { animation: fade-out .24s ease-in forwards; }
+
+.panel {
+  position: absolute; top: 0; right: 0; bottom: 0; width: min(520px, 100%);
+  display: flex; flex-direction: column;
+  background: var(--cloth); box-shadow: var(--shadow-l);
+  animation: slide-in .34s var(--ease);
+}
+.panel:focus { outline: none; }
+.wide .panel { width: min(680px, 100%); }
+.closing .panel { animation: slide-out .24s ease-in forwards; }
+
+.header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 16px 16px 12px 24px; flex: none;
+}
+.header h2 { font-family: var(--font-display); font-weight: 500; font-size: 24px; letter-spacing: -.01em; }
+.body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px 24px 0; }
+
+@keyframes slide-in { from { transform: translateX(100%); } }
+@keyframes slide-out { to { transform: translateX(100%); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+@keyframes sheet-down { to { transform: translateY(100%); } }
+@keyframes fade-out { to { opacity: 0; } }
+
+@media (max-width: 760px) {
+  .panel, .wide .panel {
+    top: auto; left: 0; width: 100%; height: min(94dvh, 100% - 24px);
+    border-radius: var(--radius-l) var(--radius-l) 0 0; animation-name: sheet-up;
+  }
+  .closing .panel { animation-name: sheet-down; }
+  .header { padding: 14px 10px 8px 18px; }
+  .header h2 { font-size: 21px; }
+  .body { padding: 4px 18px 0; }
+}

@@ -1,6 +1,6 @@
 # Volkos Food
 
-Tu cocina, a mano: una app personal para organizar alimentos, mantener recetas y saber qué cocinar con lo que ya hay en casa.
+Una app personal para ver qué hay en la cocina, mantener recetas y saber qué se puede cocinar con lo que ya hay en casa.
 
 ## Desarrollo local
 
@@ -9,26 +9,41 @@ npm install
 npm run dev
 ```
 
-Vite informa la dirección local disponible. La integración existente usa `VITE_APPS_SCRIPT_URL`, configurada localmente; no publicar su valor ni los datos de la planilla. Las instrucciones del backend están en [apps-script/README.md](apps-script/README.md).
+Vite informa la dirección local. La app lee y escribe a través de `VITE_APPS_SCRIPT_URL`, configurada localmente en `.env`; no publicar su valor ni los datos de la planilla. Las instrucciones del backend están en [apps-script/README.md](apps-script/README.md).
 
-## Experiencia
+```sh
+npm test        # reglas de la mesa, cantidades, fechas e ilustraciones
+npm run lint
+npm run build
+```
 
-- **Mi cocina:** inventario visual por categoría, recetas disponibles y alimentos para reponer.
-- **Alimentos:** búsqueda, filtros por categoría y ubicación, edición de stock y catálogo.
-- **Recetas:** recetario completo filtrado por disponibilidad y detalle para cocinar.
-- **Compras:** candidatos de reposición calculados con las reglas de stock existentes.
-- **Altas:** lo esencial primero; detalles opcionales desplegables e IDs sugeridos editables.
+## Qué hay
 
-Los borradores de alta se conservan al navegar mientras la aplicación siga abierta. Recargar o cerrar la pestaña los descarta. Un guardado completo limpia el formulario. Los guardados parciales se informan; el backend actual no permite reanudar automáticamente una receta parcialmente creada.
+- **Mesa:** todo lo que hay en la cocina sobre un mantel, en bandejas por tipo (o por lugar de guardado). Tocar un objeto abre su ficha: se cambia la cantidad ahí mismo y se guarda sola.
+- **Recetas:** el recetario ordenado por lo que se puede cocinar hoy, lo que casi y lo que queda para después. Cada receta se dibuja con sus ingredientes.
+- **Compras:** lo que llegó a su mínimo o se terminó, por lugar de compra, con «Ya compré» para reponer.
+- **Agregar:** alimento o receta en un panel lateral. Escribir un nombre conocido ya elige la ilustración y la categoría.
+- **Ajustes:** estado de la lectura de la planilla, avisos de datos, archivados y la copia guardada en el dispositivo.
 
-## Tecnología y documentación
+La app guarda en el dispositivo la última lectura de la planilla, así que abre al instante y se actualiza por detrás. Los formularios de alta conservan lo escrito si se cierran, mientras la pestaña siga abierta.
 
-React + TypeScript + Vite, Zustand, CSS Modules para la UI final y Google Apps Script + Sheets como integración existente. No se añadieron dependencias de runtime ni renderizado 3D. Las fuentes DM Sans y Fraunces se sirven localmente y sus licencias OFL están en `public/fonts/`.
+## Cómo está armada
 
-- [Dirección del rediseño](docs/DESIGN_DIRECTION.md)
+React + TypeScript + Vite, Zustand y CSS Modules. Google Apps Script + Sheets como backend. Sin dependencias de interfaz ni de 3D: la mesa usa transformaciones CSS.
+
+- `src/app/` — armazón, navegación por hash (`#/recetas`, `#/receta/<id>`, paneles con `?panel=`).
+- `src/store/useStore.ts` — datos, estado por recurso, copia local y cola de escrituras (una a la vez; las cantidades se muestran al instante y se confirman después).
+- `src/screens/*Model.ts` — reglas de formularios, cocina, compras y disponibilidad, sin interfaz.
+- `src/utils/matLayout.ts` — reparto de bandejas y objetos en la mesa.
+- `src/utils/foodArtwork.ts` — qué ilustración y qué bandeja le toca a cada nombre.
+- `src/assets/food-atlas.webp` — atlas de ilustraciones (9 × 9 celdas).
+
+Las fuentes DM Sans y Fraunces se sirven localmente; sus licencias OFL están en `public/fonts/`.
+
+## Documentación
+
+- [Dirección de diseño](docs/DESIGN_DIRECTION.md)
+- [Revisión del rediseño y pendientes](docs/REDESIGN_REVIEW.md)
 - [Plan operativo](docs/TODO.md)
-- [Revisión y límites de validación](docs/REDESIGN_REVIEW.md)
 - [Contexto del proyecto](docs/PROJECT_CONTEXT.md)
 - [MVP histórico](docs/TODO%20-%20MVP.md)
-
-La validación de código de este rediseño usa `npx tsc --noEmit --project tsconfig.app.json` y ejecución local. El contexto del proyecto reserva `build` y `lint` para una entrega autorizada con commit + push.

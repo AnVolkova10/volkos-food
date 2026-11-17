@@ -1,0 +1,23 @@
+/* Sizes are defaults that any caller's class can override, whatever the stylesheet order. */
+:where(.plate) { width: 100%; }
+.plate {
+  position: relative; display: block; aspect-ratio: 1; flex: none; border-radius: 50%;
+  background: radial-gradient(circle at 50% 46%, #fffdf8 0 54%, #f3e7d3 55% 62%, #fffaf0 63% 100%);
+  box-shadow: inset 0 -3px 6px rgb(92 52 20 / .12), 0 2px 4px rgb(74 43 24 / .14), 0 12px 18px -10px rgb(74 43 24 / .5);
+  transition: filter .3s;
+}
+.muted { filter: grayscale(.85) opacity(.75); }
+.piece, .photo { position: absolute; }
+.plate .photo { inset: 16%; width: auto; }
+.plate .piece { width: 50%; }
+.plate[data-count='1'] .piece { width: 68%; left: 16%; top: 14%; }
+.plate[data-count='2'] .piece:nth-child(1) { left: 9%; top: 20%; rotate: -8deg; }
+.plate[data-count='2'] .piece:nth-child(2) { left: 41%; top: 28%; rotate: 6deg; }
+.plate[data-count='3'] .piece:nth-child(1) { left: 8%; top: 12%; rotate: -8deg; }
+.plate[data-count='3'] .piece:nth-child(2) { left: 43%; top: 12%; rotate: 7deg; }
+.plate[data-count='3'] .piece:nth-child(3) { left: 25%; top: 40%; }
+.plate[data-count='4'] .piece { width: 44%; }
+.plate[data-count='4'] .piece:nth-child(1) { left: 10%; top: 9%; rotate: -8deg; }
+.plate[data-count='4'] .piece:nth-child(2) { left: 46%; top: 11%; rotate: 8deg; }
+.plate[data-count='4'] .piece:nth-child(3) { left: 9%; top: 44%; rotate: 5deg; }
+.plate[data-count='4'] .piece:nth-child(4) { left: 46%; top: 45%; rotate: -5deg; }

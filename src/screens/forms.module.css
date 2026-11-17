@@ -1,0 +1,97 @@
+/* Shared by the food and recipe forms. */
+.form { display: flex; flex-direction: column; min-height: 100%; }
+.fields { display: grid; gap: 22px; align-content: start; flex: 1; min-width: 0; margin: 0; padding: 0 0 24px; border: 0; }
+.fields:disabled { opacity: .7; }
+.group { display: grid; gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.group legend { padding: 0; margin-bottom: 8px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.span { grid-column: 1 / -1; }
+
+.hero { display: flex; align-items: center; gap: 14px; }
+.preview {
+  position: relative; width: 84px; height: 84px; flex: none; padding: 8px; border-radius: 22px;
+  background: var(--well); box-shadow: inset 0 2px 6px rgb(92 52 20 / .17), inset 0 -1px 0 rgb(255 255 255 / .75);
+  transition: transform .2s var(--spring);
+}
+.preview:hover { transform: scale(1.04); }
+.preview > span:last-child {
+  position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--paper); color: var(--ink-soft); box-shadow: var(--shadow-s);
+}
+.plate { width: 84px; flex: none; }
+.nameField { flex: 1; min-width: 0; }
+.nameField input {
+  width: 100%; padding: 6px 0; border: 0; border-bottom: 2px solid var(--line-strong); border-radius: 0; background: none; outline: none;
+  font-family: var(--font-display); font-size: 30px; font-weight: 500; letter-spacing: -.01em; transition: border-color .2s;
+}
+.nameField input::placeholder { color: var(--ink-faint); opacity: .8; }
+.nameField input:focus { border-color: var(--accent); }
+
+.amountRow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
+.amountRow > select:only-child { grid-column: 1 / -1; }
+
+.picker { display: grid; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--well); animation: rise-in .25s var(--ease); }
+.pickerGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.pickerGrid button { aspect-ratio: 1; padding: 4px; border-radius: 12px; transition: background-color .15s, transform .15s var(--ease); }
+.pickerGrid button:hover { background: rgb(255 250 243 / .8); transform: scale(1.08); }
+.pickerGrid button[aria-selected='true'] { background: var(--paper); box-shadow: inset 0 0 0 2px var(--accent); }
+.pickerAuto { font-size: 12px; font-weight: 700; color: var(--ink-soft); }
+
+.more { border-top: 1.5px solid var(--line); }
+.moreToggle { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 52px; font-weight: 600; color: var(--ink-soft); border-radius: 8px; }
+.moreToggle:hover { color: var(--ink); }
+.moreToggle svg { transition: transform .3s var(--ease); }
+.moreToggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+.moreBody { display: grid; gap: 20px; padding: 4px 0 8px; animation: rise-in .3s var(--ease); }
+.price { display: grid; grid-template-columns: 1.2fr .8fr 1.3fr; gap: 10px; margin: 0; padding: 12px; border: 0; border-radius: var(--radius); background: var(--well); }
+.price legend { float: left; width: 100%; grid-column: 1 / -1; padding: 0; margin-bottom: 2px; font-size: 14px; font-weight: 700; }
+
+.footer {
+  /* The main action comes first in the document (so Enter triggers it) and sits on the right. */
+  position: sticky; bottom: 0; z-index: 2; display: flex; flex-direction: row-reverse; gap: 10px;
+  margin: 0 -24px; padding: 14px 24px calc(14px + env(safe-area-inset-bottom));
+  background: linear-gradient(to bottom, rgb(249 239 223 / 0), var(--cloth) 34%);
+}
+.footer > :first-child { flex: 0 1 auto; min-width: 150px; }
+
+.waiting { display: grid; justify-items: center; gap: 14px; padding: 56px 16px; text-align: center; color: var(--ink-soft); }
+
+/* ── Recipe form ─────────────────────────────────────────────────── */
+.finder { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--well); }
+.finderBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.finderBar input { flex: 1 1 160px; min-height: 40px; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+.tile {
+  position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 4px 8px; border-radius: 14px;
+  font-size: 12px; font-weight: 500; line-height: 1.2; text-align: center; color: var(--ink-soft);
+  transition: background-color .15s, transform .18s var(--spring), box-shadow .15s;
+}
+.tile > span:first-child { width: 48px; }
+.tile:hover { background: rgb(255 250 243 / .8); }
+.tile:active { transform: scale(.94); }
+.tile[aria-pressed='true'] { background: var(--paper); color: var(--ink); box-shadow: inset 0 0 0 2px var(--accent); }
+.tile[aria-pressed='true']::after {
+  content: ''; position: absolute; top: 5px; right: 5px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center / 12px no-repeat;
+  animation: tick .25s var(--spring);
+}
+.emptyTiles { grid-column: 1 / -1; padding: 18px 8px; text-align: center; font-size: 14px; color: var(--ink-faint); }
+
+.rows { display: grid; gap: 8px; }
+.row { display: grid; gap: 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-s); animation: rise-in .28s var(--ease); }
+.rowMain { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 10px; align-items: center; }
+.rowMain h4 { font-size: 15px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rowMain p { font-size: 12px; color: var(--ink-faint); }
+.rowTools { display: flex; align-items: center; gap: 2px; }
+.rowAmount { display: grid; grid-template-columns: 88px minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.rowAmount input, .rowAmount select { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+.rowMore { display: grid; gap: 12px; padding-top: 4px; }
+
+@keyframes tick { from { transform: scale(0); } }
+
+@media (max-width: 760px) {
+  .footer { margin: 0 -18px; padding-left: 18px; padding-right: 18px; }
+  .footer > * { flex: 1 1 0; min-width: 0; padding: 0 10px; }
+  .nameField input { font-size: 26px; }
+  .price { grid-template-columns: 1fr 1fr; }
+}

@@ -1,6 +1,35 @@
-# Volkos Food — Rediseño premium
+# Volkos Food — Plan operativo
 
-## Tanda activa · TODO de Notion y corrección visual del 11/10/2026
+## Tanda activa · La mesa (17/11/2026)
+
+Rediseño completo de la interfaz y arreglos de estructura. Detalle en [REDESIGN_REVIEW.md](REDESIGN_REVIEW.md); dirección en [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md).
+
+- [x] Mesa en bandejas por tipo o por lugar, con perspectiva, sombras y cantidades dibujadas.
+- [x] Ficha rápida con cantidad que se guarda sola, Ver recetas y Editar.
+- [x] Recetas, detalle, cocinar, compras y ajustes rehechos.
+- [x] Altas en panel lateral: ilustración y categoría propuestas por el nombre, aviso de duplicado.
+- [x] Apertura instantánea con la última lectura guardada; estado por recurso; cola de escrituras.
+- [x] Navegación en la URL: el botón atrás cierra paneles y vuelve de pantalla.
+- [x] Atlas de ilustraciones recortado y unificado en WebP.
+- [x] Del backlog: «se terminó» distinto de «queda poco», buscador, aviso de vencimiento en la mesa.
+- [x] Pruebas, lint y build; recorrido en escritorio y teléfono contra una API local.
+- [ ] Revisión de Ángela en su teléfono y su pantalla.
+
+### Después (necesita cambios en Apps Script)
+
+- [ ] Una sola lectura al abrir (`getBootstrap`).
+- [ ] `LockService` en las escrituras.
+- [ ] `updateInventoryItem` sin pisar `dueDate` y `notes`.
+- [ ] Redondeo al descontar en `cookRecipe`.
+- [ ] Editar y archivar recetas.
+- [ ] Receta + ingredientes en una sola llamada.
+- [ ] Despliegue con `clasp` en vez de copiar y pegar.
+
+---
+
+Las secciones siguientes son el registro de la tanda de octubre, reemplazada visualmente por la actual.
+
+## Tanda del 11/10/2026 · TODO de Notion y corrección visual
 
 Fuente: Personal / Projects / Volko’s Food, bloque Visual. La captura posterior de Ángela agrega mesa compacta sin scroll, íconos propios, fracciones en gris y acceso a recetas por alimento.
 

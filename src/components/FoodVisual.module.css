@@ -1,4 +1,10 @@
-.root { display: inline-grid; place-items: center; vertical-align: middle; }
-.defaultSize { width: 100%; height: 100%; min-width: 24px; min-height: 24px; }
-.art { display: block; width: 100%; height: 100%; background-size: 600% 600%; background-repeat: no-repeat; }
-.image { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* The size is a default that any caller's class can override, whatever the stylesheet order. */
+:where(.root) { width: 100%; }
+.root { position: relative; display: block; aspect-ratio: 1; flex: none; }
+.layer { position: absolute; inset: 0; display: block; }
+.sprite, .image { display: block; width: 100%; height: 100%; }
+.sprite { background-repeat: no-repeat; }
+.image { object-fit: contain; }
+/* What is no longer there keeps its outline, without colour. */
+.drained { filter: grayscale(1) brightness(1.08); opacity: .42; }
+.ghost { filter: grayscale(1) brightness(1.1); opacity: .38; }

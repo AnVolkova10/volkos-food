@@ -1,0 +1,77 @@
+const COUNTABLE_UNITS = new Set([
+  'unit', 'unidad', 'unidades', 'u', 'units', 'bag', 'slice', 'flask',
+  'medium glass flask', 'plastic flask', 'big glass flask',
+]);
+
+const UNIT_LABELS: Record<string, [singular: string, plural: string]> = {
+  unit: ['unidad', 'unidades'],
+  bag: ['bolsa', 'bolsas'],
+  slice: ['rodaja', 'rodajas'],
+  flask: ['frasco', 'frascos'],
+  'medium glass flask': ['frasco mediano', 'frascos medianos'],
+  'plastic flask': ['frasco de plástico', 'frascos de plástico'],
+  'big glass flask': ['frasco grande', 'frascos grandes'],
+};
+
+const numberFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
+
+export function isCountable(unit: string) {
+  return COUNTABLE_UNITS.has(unit.trim().toLowerCase());
+}
+
+// Sheets and repeated subtraction leave binary noise (2.4000000000000004).
+export function roundQuantity(value: number) {
+  return Math.round(value * 1000) / 1000;
+}
+
+export function formatNumber(value: number) {
+  return numberFormat.format(roundQuantity(value));
+}
+
+export function unitLabel(unit: string, quantity = 2) {
+  const labels = UNIT_LABELS[unit.trim().toLowerCase()];
+  return labels ? labels[quantity === 1 ? 0 : 1] : unit;
+}
+
+export function formatQuantity(quantity: number, unit: string) {
+  const key = unit.trim().toLowerCase();
+  if (key === 'g' && quantity >= 1000) return `${formatNumber(quantity / 1000)} kg`;
+  if (key === 'ml' && quantity >= 1000) return `${formatNumber(quantity / 1000)} l`;
+  return `${formatNumber(quantity)} ${unitLabel(unit, quantity)}`.trim();
+}
+
+// Short text for the chip next to an object; empty when the drawing says it all.
+export function quantityBadge(quantity: number, unit: string) {
+  if (!Number.isFinite(quantity) || quantity <= 0) return '';
+  if (!isCountable(unit)) return formatQuantity(quantity, unit);
+  return quantity > 1 ? formatNumber(quantity) : '';
+}
+
+export type Stack = { copies: number; fill: number };
+
+// How an amount is drawn: up to three copies, and how full the last one is.
+export function stackOf(quantity: number, unit: string): Stack {
+  if (!Number.isFinite(quantity) || quantity <= 0) return { copies: 0, fill: 0 };
+  if (!isCountable(unit)) return { copies: 1, fill: 1 };
+  const rounded = roundQuantity(quantity);
+  const fraction = rounded % 1;
+  return { copies: Math.min(3, Math.ceil(rounded)), fill: fraction === 0 ? 1 : roundQuantity(fraction) };
+}
+
+export function quantityStep(unit: string) {
+  const key = unit.trim().toLowerCase();
+  if (key === 'g' || key === 'ml') return 50;
+  if (key === 'kg' || key === 'l') return 0.25;
+  return 1;
+}
+
+export function parseQuantity(text: string) {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed.replace(',', '.'));
+  return Number.isFinite(parsed) && parsed >= 0 ? roundQuantity(parsed) : null;
+}
+
+export function editableQuantity(quantity: number) {
+  return Number.isFinite(quantity) ? String(roundQuantity(quantity)).replace('.', ',') : '0';
+}

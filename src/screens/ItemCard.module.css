@@ -1,0 +1,27 @@
+.card {
+  position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(var(--tabbar) + 12px);
+  display: grid; gap: 14px; padding: 18px; border-radius: var(--radius-l);
+  background: var(--paper); box-shadow: var(--shadow-l), 0 0 0 1px rgb(74 43 24 / .06);
+  animation: card-up .32s var(--spring);
+}
+@media (min-width: 760px) {
+  .card { right: auto; bottom: auto; width: 316px; visibility: hidden; animation: none; }
+  .card[data-floating] { visibility: visible; animation: card-pop .28s var(--spring); }
+}
+.close { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; }
+
+.head { display: flex; align-items: center; gap: 12px; padding-right: 32px; }
+.art { width: 72px; }
+.title { min-width: 0; }
+.title h3 { font-family: var(--font-display); font-weight: 500; font-size: 23px; line-height: 1.12; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.title p { margin-top: 3px; font-size: 13px; color: var(--ink-faint); }
+
+.amount { display: grid; justify-items: center; gap: 6px; }
+.amount > :first-child { width: 100%; justify-content: space-between; }
+.status { display: flex; align-items: center; gap: 6px; min-height: 18px; font-size: 13px; color: var(--ink-faint); }
+
+.facts { display: flex; flex-wrap: wrap; gap: 6px; }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+@keyframes card-pop { from { opacity: 0; transform: scale(.86); } }
+@keyframes card-up { from { opacity: 0; transform: translateY(24px); } }

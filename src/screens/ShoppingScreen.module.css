@@ -1,0 +1,20 @@
+.list { display: grid; gap: 8px; }
+.row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px 10px 10px; border-radius: 18px;
+  background: var(--paper); box-shadow: var(--shadow-s); animation: rise-in .4s var(--ease) backwards;
+}
+.itemButton { flex: none; border-radius: 14px; transition: transform .2s var(--spring); }
+.itemButton:hover { transform: scale(1.08); }
+.art { width: 52px; }
+.text { display: grid; flex: 1 1 180px; min-width: 0; gap: 1px; }
+.text strong { font-size: 16px; font-weight: 600; }
+.text span { font-size: 13.5px; }
+.out { color: var(--danger); font-weight: 500; }
+.low { color: var(--warn); font-weight: 500; }
+.price { color: var(--ink-faint); }
+.restock { display: flex; align-items: center; gap: 8px; animation: rise-in .25s var(--ease); }
+.allGood { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); }
+
+@media (max-width: 760px) {
+  .restock { flex: 1 1 100%; justify-content: flex-end; }
+}

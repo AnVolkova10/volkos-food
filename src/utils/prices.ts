@@ -1,4 +1,5 @@
 import type { ItemPrice } from '@/types';
+import { formatQuantity, unitLabel } from './quantity';
 
 export function calculateUnitPrice(itemPrice: ItemPrice) {
   if (itemPrice.price === null || itemPrice.quantity <= 0) {
@@ -20,13 +21,11 @@ export function formatMoney(amount: number | null, currency: string) {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
   });
 
-  return `${currency || 'ARS'} ${formatter.format(amount)}`;
+  return `${!currency || currency === 'ARS' ? '$' : currency} ${formatter.format(amount)}`;
 }
 
 export function formatPricePresentation(itemPrice: ItemPrice) {
-  return `${formatMoney(itemPrice.price, itemPrice.currency)} por ${
-    itemPrice.quantity
-  } ${itemPrice.unit || 'unit'}`;
+  return `${formatMoney(itemPrice.price, itemPrice.currency)} por ${formatQuantity(itemPrice.quantity, itemPrice.unit || 'unit')}`;
 }
 
 export function formatUnitPrice(itemPrice: ItemPrice) {
@@ -37,7 +36,7 @@ export function formatUnitPrice(itemPrice: ItemPrice) {
     return '-';
   }
 
-  return `${formatMoney(unitPrice, itemPrice.currency)} / ${normalizedUnit.unit}`;
+  return `${formatMoney(unitPrice, itemPrice.currency)} / ${unitLabel(normalizedUnit.unit, 1)}`;
 }
 
 function getNormalizedPriceUnit(unit: string) {

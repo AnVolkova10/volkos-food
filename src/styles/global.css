@@ -1,28 +1,96 @@
-@import "tailwindcss";
 @font-face { font-family: 'DM Sans'; font-style: normal; font-weight: 400 700; font-display: swap; src: url('/fonts/dm-sans-latin.woff2') format('woff2'); }
 @font-face { font-family: 'Fraunces'; font-style: normal; font-weight: 400 600; font-display: swap; src: url('/fonts/fraunces-latin.woff2') format('woff2'); }
+
 :root {
-  font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
   --font-display: 'Fraunces', Georgia, serif;
   --font-body: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
-  --color-bg: #f5b982; --color-surface: #f9cda8; --color-ink: #492b1f;
-  --color-muted: #79553e; --color-sage: #dcebcf; --color-accent: #b9502b; --color-line: #d69b6b;
-  color: var(--color-ink); background: var(--color-bg); font-synthesis: none;
-  text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+
+  /* The floor under the cloth. */
+  --floor-light: #f8b97f;
+  --floor: #ef9d5b;
+  --floor-deep: #de8041;
+
+  /* The cloth everything sits on, and the paper of cards and panels. */
+  --cloth: #f9efdf;
+  --cloth-shade: #efdfc6;
+  --cloth-edge: #dcc4a0;
+  --well: rgb(126 78 36 / .09);
+  --paper: #fffaf3;
+
+  --ink: #3b2216;
+  --ink-soft: #6d4c39;
+  --ink-faint: #9b7c66;
+  --line: rgb(74 43 24 / .14);
+  --line-strong: rgb(74 43 24 / .28);
+
+  --accent: #c24e28;
+  --accent-deep: #a23d1c;
+  --accent-ink: #fff8ef;
+  --accent-soft: #fbe0cd;
+  --ok: #456f33;
+  --ok-soft: #dcebcf;
+  --warn: #a45a12;
+  --warn-soft: #fce6c2;
+  --danger: #ad2a20;
+  --danger-soft: #fadbd5;
+
+  --radius-s: 10px;
+  --radius: 16px;
+  --radius-l: 24px;
+  --shadow-s: 0 1px 2px rgb(74 43 24 / .12), 0 3px 10px rgb(74 43 24 / .07);
+  --shadow: 0 2px 4px rgb(74 43 24 / .12), 0 14px 32px -10px rgb(74 43 24 / .3);
+  --shadow-l: 0 4px 10px rgb(74 43 24 / .14), 0 36px 70px -24px rgb(74 43 24 / .5);
+
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --spring: cubic-bezier(.34, 1.45, .5, 1);
+
+  --header: 64px;
+  --tabbar: 0px;
+
+  color: var(--ink);
+  background: var(--floor);
+  font-family: var(--font-body);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
-* { box-sizing: border-box; }
-html { min-width: 320px; scrollbar-gutter: stable; }
-body { margin: 0; min-width: 320px; min-height: 100dvh; }
-button, input, textarea, select { font: inherit; }
-button, summary { -webkit-tap-highlight-color: transparent; }
-button { cursor: pointer; }
-button:disabled { cursor: wait; opacity: .6; }
-input, select, textarea { color: var(--color-ink); }
-input, select { min-height: 44px; }
-input[type='checkbox'], input[type='radio'] { min-height: auto; accent-color: var(--color-ink); }
+
+@media (max-width: 760px) {
+  :root { --header: 52px; --tabbar: calc(68px + env(safe-area-inset-bottom)); }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { min-width: 320px; -webkit-text-size-adjust: 100%; }
+html:has(dialog[open]) { overflow: hidden; }
+body {
+  margin: 0;
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 80% at 50% -10%, var(--floor-light) 0%, transparent 60%),
+    linear-gradient(180deg, var(--floor) 0%, var(--floor-deep) 100%) fixed;
+  background-color: var(--floor);
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
 button, a, input, select, textarea, summary { touch-action: manipulation; }
-:focus-visible { outline: 3px solid var(--color-accent); outline-offset: 4px; }
-::selection { background: var(--color-sage); color: var(--color-ink); }
+img { max-width: 100%; display: block; }
 [hidden] { display: none !important; }
-img { max-width: 100%; }
-@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
+:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+::selection { background: var(--accent-soft); color: var(--ink); }
+
+@keyframes fade-in { from { opacity: 0; } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-delay: 0s !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

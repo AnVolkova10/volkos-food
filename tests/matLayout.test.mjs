@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { layoutMat } from '../src/utils/matLayout.ts';
+
+const desktop = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 12, pad: 10, label: 28, minTray: 118 };
+const phone = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, minTray: 92 };
+// The shape of the real kitchen: ten trays, sixty objects.
+const groups = [8, 5, 5, 9, 8, 8, 5, 4, 2, 6].map((count, index) => ({ id: `group-${index}`, count }));
+const EPSILON = 1e-6;
+
+function assertTidy(layout, width, cell) {
+  const slots = [];
+  for (const tray of layout.trays) {
+    assert.ok(tray.x >= -EPSILON && tray.x + tray.width <= width + EPSILON, 'tray inside the table');
+    for (const slot of tray.slots) {
+      assert.ok(slot.x >= tray.x - EPSILON && slot.x + cell <= tray.x + tray.width + EPSILON, 'object inside its tray (x)');
+      assert.ok(slot.y >= tray.y - EPSILON && slot.y + cell <= tray.y + tray.height + EPSILON, 'object inside its tray (y)');
+      slots.push(slot);
+    }
+  }
+  layout.trays.forEach((tray, index) => layout.trays.slice(index + 1).forEach(other => {
+    const apart = tray.x + tray.width <= other.x + EPSILON || other.x + other.width <= tray.x + EPSILON
+      || tray.y + tray.height <= other.y + EPSILON || other.y + other.height <= tray.y + EPSILON;
+    assert.ok(apart, 'trays never overlap');
+  }));
+  slots.forEach((slot, index) => slots.slice(index + 1).forEach(other => {
+    assert.ok(Math.abs(slot.x - other.x) >= cell - EPSILON || Math.abs(slot.y - other.y) >= cell - EPSILON, 'objects never overlap');
+  }));
+}
+
+for (const [width, height] of [[1286, 665], [1840, 1000], [900, 520]]) {
+  test(`the whole kitchen fits a ${width} x ${height} table without scrolling`, () => {
+    const layout = layoutMat(groups, width, height, desktop);
+    assert.equal(layout.fits, true);
+    assert.ok(layout.height <= height);
+    assert.equal(layout.trays.length, groups.length);
+    assert.equal(layout.trays.reduce((total, tray) => total + tray.slots.length, 0), 60);
+    assert.ok(layout.cell >= desktop.minCell && layout.cell <= desktop.maxCell);
+    assertTidy(layout, width, layout.cell);
+  });
+}
+
+test('a phone scrolls with comfortable objects instead of shrinking them', () => {
+  const layout = layoutMat(groups, 358, 560, phone);
+  assert.equal(layout.fits, false);
+  assert.equal(layout.cell, phone.comfortCell);
+  assert.ok(layout.height > 560);
+  assertTidy(layout, 358, layout.cell);
+});
+
+test('a small kitchen does not blow objects up beyond the maximum', () => {
+  const layout = layoutMat([{ id: 'only', count: 3 }], 1200, 700, desktop);
+  assert.equal(layout.cell, desktop.maxCell);
+  assert.equal(layout.fits, true);
+});
+
+test('same input, same table; empty groups and empty rooms are ignored', () => {
+  assert.deepEqual(layoutMat(groups, 1286, 665, desktop), layoutMat(groups, 1286, 665, desktop));
+  assert.equal(layoutMat([{ id: 'empty', count: 0 }], 1000, 600, desktop).trays.length, 0);
+  assert.equal(layoutMat(groups, 0, 0, desktop).trays.length, 0);
+});
+
+test('trays keep the order they were given, in reading order', () => {
+  const layout = layoutMat(groups, 1286, 665, desktop);
+  assert.deepEqual(layout.trays.map(tray => tray.id), groups.map(group => group.id));
+  layout.trays.slice(1).forEach((tray, index) => {
+    const previous = layout.trays[index];
+    assert.ok(tray.y > previous.y || tray.x > previous.x);
+  });
+});

@@ -1,0 +1,14 @@
+.stack {
+  position: fixed; z-index: 60; left: 50%; bottom: calc(var(--tabbar) + 16px); transform: translateX(-50%);
+  display: grid; gap: 8px; justify-items: center; width: min(440px, 100% - 24px); pointer-events: none;
+}
+.toast {
+  display: flex; align-items: center; gap: 10px; max-width: 100%; padding: 10px 8px 10px 14px; border-radius: 999px;
+  background: var(--ink); color: var(--cloth); font-size: 14px; font-weight: 500; box-shadow: var(--shadow);
+  pointer-events: auto; animation: toast-in .35s var(--spring);
+}
+.toast span { min-width: 0; }
+.toast button { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; color: inherit; opacity: .7; }
+.toast button:hover { opacity: 1; background: rgb(255 255 255 / .14); }
+.error { background: var(--danger); color: #fff; border-radius: 18px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(14px) scale(.94); } }

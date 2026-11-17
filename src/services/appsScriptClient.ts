@@ -4,7 +4,8 @@ import type {
   DataIssue,
 } from '@/types';
 
-const REQUEST_TIMEOUT_MS = 15_000;
+// Apps Script re-reads the whole sheet on each call; writes can take a while.
+const REQUEST_TIMEOUT_MS = 30_000;
 
 export async function requestAppsScript<TData, TPayload = unknown>({
   action,

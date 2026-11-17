@@ -1,0 +1,129 @@
+// Lays the table out as an organizer: one tray per group, trays packed into
+// justified shelves, every object in a square cell. Pure and deterministic, so
+// the same inventory always lands in the same place.
+
+export type MatGroup = { id: string; count: number };
+
+export type MatOptions = {
+  minCell: number;
+  maxCell: number;
+  // Cell used when the table cannot fit and has to scroll anyway.
+  comfortCell: number;
+  gap: number;
+  pad: number;
+  label: number;
+  minTray: number;
+};
+
+export type MatSlot = { x: number; y: number };
+
+export type MatTray = {
+  id: string; x: number; y: number; width: number; height: number;
+  columns: number; rows: number; slots: MatSlot[];
+};
+
+export type MatLayout = { cell: number; trays: MatTray[]; width: number; height: number; fits: boolean };
+
+type Sized = { id: string; count: number; columns: number; rows: number; width: number; height: number };
+
+const MAX_BASE_ROWS = 4;
+const MAX_STRETCH = 1.45;
+
+export function layoutMat(groups: MatGroup[], width: number, height: number, options: MatOptions): MatLayout {
+  const filled = groups.filter(group => group.count > 0);
+  if (!filled.length || width <= 0 || height <= 0) return { cell: options.minCell, trays: [], width: Math.max(0, width), height: 0, fits: true };
+
+  let best: { cell: number; rows: number; height: number } | null = null;
+  for (let rows = 1; rows <= MAX_BASE_ROWS; rows++) {
+    for (let cell = options.maxCell; cell >= options.minCell; cell--) {
+      const total = measure(filled, width, cell, rows, options);
+      if (total > height) continue;
+      if (!best || cell > best.cell || (cell === best.cell && total > best.height)) best = { cell, rows, height: total };
+      break;
+    }
+  }
+
+  if (best) return { ...place(filled, width, best.cell, best.rows, options), fits: true };
+
+  // Nothing fits even at the smallest size: scroll with a comfortable one.
+  const cell = Math.max(options.minCell, Math.min(options.comfortCell, options.maxCell));
+  let shortest = { rows: 1, height: Infinity };
+  for (let rows = 1; rows <= MAX_BASE_ROWS; rows++) {
+    const total = measure(filled, width, cell, rows, options);
+    if (total < shortest.height) shortest = { rows, height: total };
+  }
+  return { ...place(filled, width, cell, shortest.rows, options), fits: false };
+}
+
+function size(groups: MatGroup[], width: number, cell: number, baseRows: number, o: MatOptions): Sized[] {
+  const maxColumns = Math.max(1, Math.floor((width - 2 * o.pad) / cell));
+  return groups.map(group => {
+    const wantedRows = Math.max(Math.min(baseRows, group.count), Math.ceil(group.count / maxColumns));
+    const columns = Math.min(maxColumns, Math.ceil(group.count / wantedRows));
+    const rows = Math.ceil(group.count / columns);
+    return {
+      id: group.id, count: group.count, columns, rows,
+      width: Math.min(width, Math.max(o.minTray, columns * cell + 2 * o.pad)),
+      height: o.label + rows * cell + o.pad,
+    };
+  });
+}
+
+function shelve(trays: Sized[], capacity: number, gap: number) {
+  const shelves: Sized[][] = [];
+  let used = 0;
+  for (const tray of trays) {
+    const current = shelves[shelves.length - 1];
+    if (current && used + gap + tray.width <= capacity) { current.push(tray); used += gap + tray.width; }
+    else { shelves.push([tray]); used = tray.width; }
+  }
+  return shelves;
+}
+
+// Same number of shelves as a greedy fill, but with the narrowest possible
+// widest shelf, so no shelf ends up holding a single stretched tray.
+function balance(trays: Sized[], width: number, gap: number) {
+  const target = shelve(trays, width, gap).length;
+  let low = Math.max(...trays.map(tray => tray.width));
+  let high = width;
+  while (high - low > 1) {
+    const middle = (low + high) / 2;
+    if (shelve(trays, middle, gap).length <= target) high = middle; else low = middle;
+  }
+  const balanced = shelve(trays, high, gap);
+  return balanced.length <= target ? balanced : shelve(trays, width, gap);
+}
+
+function measure(groups: MatGroup[], width: number, cell: number, baseRows: number, o: MatOptions) {
+  const shelves = balance(size(groups, width, cell, baseRows, o), width, o.gap);
+  return shelves.reduce((total, shelf) => total + Math.max(...shelf.map(tray => tray.height)), 0) + o.gap * (shelves.length - 1);
+}
+
+function place(groups: MatGroup[], width: number, cell: number, baseRows: number, o: MatOptions) {
+  const shelves = balance(size(groups, width, cell, baseRows, o), width, o.gap);
+  const trays: MatTray[] = [];
+  let y = 0;
+  for (const shelf of shelves) {
+    const natural = shelf.reduce((total, tray) => total + tray.width, 0);
+    const free = width - natural - o.gap * (shelf.length - 1);
+    const stretch = Math.min(MAX_STRETCH, 1 + free / natural);
+    const shelfWidth = natural * stretch + o.gap * (shelf.length - 1);
+    const shelfHeight = Math.max(...shelf.map(tray => tray.height));
+    let x = (width - shelfWidth) / 2;
+    for (const tray of shelf) {
+      const trayWidth = tray.width * stretch;
+      const step = (trayWidth - 2 * o.pad) / tray.columns;
+      const top = y + o.label + (shelfHeight - tray.height) / 2;
+      const slots: MatSlot[] = [];
+      for (let index = 0; index < tray.count; index++) {
+        const column = index % tray.columns;
+        const row = Math.floor(index / tray.columns);
+        slots.push({ x: x + o.pad + column * step + (step - cell) / 2, y: top + row * cell });
+      }
+      trays.push({ id: tray.id, x, y, width: trayWidth, height: shelfHeight, columns: tray.columns, rows: tray.rows, slots });
+      x += trayWidth + o.gap;
+    }
+    y += shelfHeight + o.gap;
+  }
+  return { cell, trays, width, height: y - o.gap };
+}
