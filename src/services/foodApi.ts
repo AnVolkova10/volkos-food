@@ -5,14 +5,9 @@ import type {
   AddRecipeItemResponseData,
   AddRecipePayload,
   AddRecipeResponseData,
-  AvailableRecipesResponseData,
-  CookRecipePayload,
-  CookRecipeResponseData,
-  InventoryResponseData,
-  ItemPricesResponseData,
-  ItemsResponseData,
-  RecipeItemsResponseData,
-  RecipesResponseData,
+  BootstrapResponseData,
+  ConsumeInventoryPayload,
+  ConsumeInventoryResponseData,
   UpdateItemPayload,
   UpdateItemResponseData,
   UpsertItemPricePayload,
@@ -22,53 +17,16 @@ import type {
 } from '@/types';
 import { requestAppsScript } from './appsScriptClient';
 
-export function getItems() {
-  return requestAppsScript<ItemsResponseData>({
-    action: 'getItems',
-    fallbackData: { items: [] },
-  });
-}
-
-export function getInventory() {
-  return requestAppsScript<InventoryResponseData>({
-    action: 'getInventory',
-    fallbackData: { inventory: [] },
-  });
-}
-
-export function getItemPrices() {
-  return requestAppsScript<ItemPricesResponseData>({
-    action: 'getItemPrices',
-    fallbackData: { itemPrices: [] },
-  });
-}
-
-export function getRecipes() {
-  return requestAppsScript<RecipesResponseData>({
-    action: 'getRecipes',
-    fallbackData: { recipes: [] },
-  });
-}
-
-export function getRecipeItems() {
-  return requestAppsScript<RecipeItemsResponseData>({
-    action: 'getRecipeItems',
-    fallbackData: { recipeItems: [] },
-  });
-}
-
-export function getAvailableRecipes() {
-  return requestAppsScript<AvailableRecipesResponseData>({
-    action: 'getAvailableRecipes',
-    fallbackData: { availableRecipes: [] },
+// Everything the app shows, in one request. What can be cooked is computed in the app (src/domain/availability.ts).
+export function getBootstrap() {
+  return requestAppsScript<BootstrapResponseData>({
+    action: 'getBootstrap',
+    fallbackData: { items: [], inventory: [], itemPrices: [], recipes: [], recipeItems: [] },
   });
 }
 
 export function updateInventoryItem(payload: UpdateInventoryItemPayload) {
-  return requestAppsScript<
-    UpdateInventoryItemResponseData,
-    UpdateInventoryItemPayload
-  >({
+  return requestAppsScript<UpdateInventoryItemResponseData, UpdateInventoryItemPayload>({
     action: 'updateInventoryItem',
     method: 'POST',
     payload,
@@ -95,10 +53,7 @@ export function addRecipe(payload: AddRecipePayload) {
 }
 
 export function addRecipeItem(payload: AddRecipeItemPayload) {
-  return requestAppsScript<
-    AddRecipeItemResponseData,
-    AddRecipeItemPayload
-  >({
+  return requestAppsScript<AddRecipeItemResponseData, AddRecipeItemPayload>({
     action: 'addRecipeItem',
     method: 'POST',
     payload,
@@ -116,10 +71,7 @@ export function updateItem(payload: UpdateItemPayload) {
 }
 
 export function upsertItemPrice(payload: UpsertItemPricePayload) {
-  return requestAppsScript<
-    UpsertItemPriceResponseData,
-    UpsertItemPricePayload
-  >({
+  return requestAppsScript<UpsertItemPriceResponseData, UpsertItemPricePayload>({
     action: 'upsertItemPrice',
     method: 'POST',
     payload,
@@ -127,31 +79,23 @@ export function upsertItemPrice(payload: UpsertItemPricePayload) {
   });
 }
 
-export function cookRecipe(payload: CookRecipePayload) {
-  return requestAppsScript<CookRecipeResponseData, CookRecipePayload>({
-    action: 'cookRecipe',
+// The app decides what cooking deducts; the backend checks the stock and applies it.
+export function consumeInventory(payload: ConsumeInventoryPayload) {
+  return requestAppsScript<ConsumeInventoryResponseData, ConsumeInventoryPayload>({
+    action: 'consumeInventory',
     method: 'POST',
     payload,
-    fallbackData: {
-      recipeId: payload.recipeId,
-      inventory: [],
-      lowStockWarnings: [],
-    },
+    fallbackData: { recipeId: payload.recipeId, inventory: [] },
   });
 }
 
 export const foodApi = {
-  getItems,
-  getInventory,
-  getItemPrices,
-  getRecipes,
-  getRecipeItems,
-  getAvailableRecipes,
+  getBootstrap,
   addItem,
   addRecipe,
   addRecipeItem,
   updateItem,
   upsertItemPrice,
   updateInventoryItem,
-  cookRecipe,
+  consumeInventory,
 };

@@ -11,3 +11,5 @@
 .dot[data-state='cache'] { background: #e28a1c; }
 .dot[data-state='error'] { background: var(--danger); }
 .art { width: 36px; }
+.keyForm { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.keyForm input { flex: 1 1 200px; min-width: 0; }

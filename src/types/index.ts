@@ -160,7 +160,9 @@ export type AppsScriptAction =
   | 'addItem'
   | 'addRecipe'
   | 'addRecipeItem'
-  | 'getShoppingListCandidates';
+  | 'getShoppingListCandidates'
+  | 'getBootstrap'
+  | 'consumeInventory';
 
 export type AppsScriptRequestMethod = 'GET' | 'POST';
 
@@ -169,6 +171,26 @@ export type AppsScriptRequestOptions<TData, TPayload = unknown> = {
   method?: AppsScriptRequestMethod;
   payload?: TPayload;
   fallbackData: TData;
+};
+
+// Everything the app reads, in one answer.
+export type BootstrapResponseData = {
+  items: Item[];
+  inventory: InventoryItem[];
+  itemPrices: ItemPrice[];
+  recipes: Recipe[];
+  recipeItems: RecipeItem[];
+};
+
+// Cooking as the app decides it: what is deducted and how much.
+export type ConsumeInventoryPayload = {
+  recipeId: string;
+  consumptions: { itemId: string; quantity: number; unit?: string }[];
+};
+
+export type ConsumeInventoryResponseData = {
+  recipeId: string;
+  inventory: InventoryItem[];
 };
 
 export type ItemsResponseData = {

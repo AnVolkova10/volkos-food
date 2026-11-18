@@ -3,6 +3,7 @@ import type {
   AppsScriptRequestOptions,
   DataIssue,
 } from '@/types';
+import { readWriteKey } from './writeKey';
 
 // Apps Script re-reads the whole sheet on each call; writes can take a while.
 const REQUEST_TIMEOUT_MS = 30_000;
@@ -45,7 +46,7 @@ export async function requestAppsScript<TData, TPayload = unknown>({
       method,
       body:
         method === 'POST'
-          ? JSON.stringify({ action, payload: payload ?? {} })
+          ? JSON.stringify(withWriteKey({ action, payload: payload ?? {} }))
           : undefined,
       headers:
         method === 'POST'
@@ -122,7 +123,8 @@ function normalizeApiResponse<TData>(
 
   return {
     ok: response.ok,
-    data: 'data' in response ? (response.data as TData) : fallbackData,
+    // A refusal answers data: null; the fallback keeps callers from reading fields of null.
+    data: isRecord(response.data) ? (response.data as TData) : fallbackData,
     errors: normalizeDataIssues(response.errors),
     meta: {
       ...(isRecord(response.meta) ? response.meta : {}),
@@ -178,4 +180,10 @@ function createErrorResponse<TData>({
       timestamp: new Date().toISOString(),
     },
   };
+}
+
+// Saves carry the device's key when there is one; without it the body stays as before.
+function withWriteKey<TBody extends object>(body: TBody) {
+  const key = readWriteKey();
+  return key ? { ...body, key } : body;
 }

@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { buildAvailableRecipes } from '@/domain/availability';
+import { consumptionsToSend, runningOutAfterCooking } from '@/domain/cooking';
 import { foodApi } from '@/services/foodApi';
 import type {
   AddItemPayload,
@@ -25,12 +27,18 @@ export type ResourceData = {
   itemPrices: ItemPrice[];
   recipes: Recipe[];
   recipeItems: RecipeItem[];
+  // Computed in the app from the four tabs above; it updates the moment any of them changes.
   availableRecipes: AvailableRecipe[];
 };
 
 export type ResourceKey = keyof ResourceData;
+type SheetKey = Exclude<ResourceKey, 'availableRecipes'>;
 
 export const RESOURCE_KEYS: ResourceKey[] = ['items', 'inventory', 'availableRecipes', 'recipeItems', 'recipes', 'itemPrices'];
+const SHEET_KEYS: SheetKey[] = ['items', 'inventory', 'itemPrices', 'recipes', 'recipeItems'];
+const AVAILABILITY_INPUTS: SheetKey[] = ['items', 'inventory', 'recipes', 'recipeItems'];
+// Which part of the app a data warning belongs to, by the tab it names.
+const KEY_BY_TAB: Record<string, SheetKey> = { Items: 'items', Inventory: 'inventory', ItemPrices: 'itemPrices', Recipes: 'recipes', RecipeItems: 'recipeItems' };
 
 export type ResourceStatus = {
   loading: boolean;
@@ -52,6 +60,7 @@ export type Store = ResourceData & {
   status: Record<ResourceKey, ResourceStatus>;
   pendingWrites: number;
   toasts: Toast[];
+  // Every tab comes in one request, so loading one part refreshes all of them.
   load: (key: ResourceKey, force?: boolean) => Promise<boolean>;
   loadAll: (force?: boolean) => Promise<void>;
   // Shows an amount on the table right away; `setQuantity` must follow to save it.
@@ -70,34 +79,16 @@ export type Store = ResourceData & {
 
 const CACHE_KEY = 'volkos-food:cache:v1';
 
-const RESOURCE_LABELS: Record<ResourceKey, string> = {
-  items: 'los alimentos',
-  inventory: 'el stock',
-  itemPrices: 'los precios',
-  recipes: 'las recetas',
-  recipeItems: 'los ingredientes de las recetas',
-  availableRecipes: 'qué se puede cocinar',
-};
-
-const fetchers: { [TKey in ResourceKey]: () => Promise<{ response: ApiResponse<unknown>; value: ResourceData[TKey] }> } = {
-  items: async () => { const response = await foodApi.getItems(); return { response, value: response.data.items }; },
-  inventory: async () => { const response = await foodApi.getInventory(); return { response, value: response.data.inventory }; },
-  itemPrices: async () => { const response = await foodApi.getItemPrices(); return { response, value: response.data.itemPrices }; },
-  recipes: async () => { const response = await foodApi.getRecipes(); return { response, value: response.data.recipes }; },
-  recipeItems: async () => { const response = await foodApi.getRecipeItems(); return { response, value: response.data.recipeItems }; },
-  availableRecipes: async () => { const response = await foodApi.getAvailableRecipes(); return { response, value: response.data.availableRecipes }; },
-};
-
-type CacheShape = { data: Partial<ResourceData>; updatedAt: Partial<Record<ResourceKey, string>> };
+type CacheShape = { data: Partial<Record<SheetKey, unknown[]>>; updatedAt: Partial<Record<ResourceKey, string>> };
 
 function readCache(): CacheShape {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null');
     if (!parsed || typeof parsed !== 'object') return { data: {}, updatedAt: {} };
     const { data, updatedAt } = parsed as Partial<CacheShape>;
-    const safeData: Record<string, unknown> = {};
-    for (const key of RESOURCE_KEYS) if (Array.isArray(data?.[key])) safeData[key] = data[key];
-    return { data: safeData as Partial<ResourceData>, updatedAt: updatedAt ?? {} };
+    const safeData: Partial<Record<SheetKey, unknown[]>> = {};
+    for (const key of SHEET_KEYS) if (Array.isArray(data?.[key])) safeData[key] = data[key];
+    return { data: safeData, updatedAt: updatedAt ?? {} };
   } catch {
     return { data: {}, updatedAt: {} };
   }
@@ -105,7 +96,7 @@ function readCache(): CacheShape {
 
 const cached = readCache();
 
-const initialStatus = (key: ResourceKey): ResourceStatus => ({
+const cachedStatus = (key: SheetKey): ResourceStatus => ({
   loading: false,
   loaded: Boolean(cached.data[key]),
   fresh: false,
@@ -114,12 +105,33 @@ const initialStatus = (key: ResourceKey): ResourceStatus => ({
   updatedAt: cached.updatedAt[key] ?? null,
 });
 
+// What can be cooked is ready when its four tabs are: its status follows theirs.
+function availabilityStatus(status: Record<ResourceKey, ResourceStatus>): ResourceStatus {
+  const inputs = AVAILABILITY_INPUTS.map(key => status[key]);
+  return {
+    loading: inputs.some(input => input.loading),
+    loaded: inputs.every(input => input.loaded),
+    fresh: inputs.every(input => input.fresh),
+    error: inputs.find(input => input.error)?.error ?? null,
+    issues: [],
+    updatedAt: inputs.reduce<string | null>((latest, input) => (input.updatedAt && (!latest || input.updatedAt > latest) ? input.updatedAt : latest), null),
+  };
+}
+
+const computeAvailability = (data: Pick<ResourceData, SheetKey>) => buildAvailableRecipes(data);
+
 const issue = (code: string, message: string): DataIssue => ({ severity: 'error', code, message });
 const firstError = (issues: DataIssue[]) => issues.find(entry => entry.severity === 'error') ?? null;
 const activeRow = (inventory: InventoryItem[], itemId: string) => inventory.find(row => row.itemId === itemId && row.active) ?? null;
 
-// Requests currently travelling, so two screens never ask for the same thing twice.
-const inflight = new Map<ResourceKey, Promise<boolean>>();
+function splitIssuesByKey(issues: DataIssue[]) {
+  const byKey = Object.fromEntries(SHEET_KEYS.map(key => [key, [] as DataIssue[]])) as Record<SheetKey, DataIssue[]>;
+  issues.forEach(entry => byKey[KEY_BY_TAB[entry.tab ?? ''] ?? 'items'].push(entry));
+  return byKey;
+}
+
+// The one request travelling, so screens never ask for the same thing twice.
+let inflight: Promise<boolean> | null = null;
 
 // Quantity edits show at once. `confirmed` keeps what the sheet last said for
 // items with an unsettled edit; `queued` keeps only the latest amount per item.
@@ -127,14 +139,13 @@ const confirmed = new Map<string, InventoryItem | null>();
 const queued = new Map<string, { quantity: number; resolvers: ((result: WriteResult<InventoryItem>) => void)[] }>();
 const writing = new Set<string>();
 
-// The backend takes no lock and rewrites whole rows: writes go one at a time.
+// Saves go one at a time from this device; the backend also serialises them with a lock.
 let writeTail: Promise<unknown> = Promise.resolve();
-let availabilityTimer: number | undefined;
 let toastId = 0;
 
 export const useStore = create<Store>((set, get) => {
-  const setStatus = (key: ResourceKey, patch: Partial<ResourceStatus>) =>
-    set(state => ({ status: { ...state.status, [key]: { ...state.status[key], ...patch } } }));
+  const setSheetStatus = (patch: Partial<ResourceStatus>) =>
+    set(state => ({ status: { ...state.status, ...Object.fromEntries(SHEET_KEYS.map(key => [key, { ...state.status[key], ...patch }])) } }));
 
   const write = <TResult,>(job: () => Promise<TResult>): Promise<TResult> => {
     set(state => ({ pendingWrites: state.pendingWrites + 1 }));
@@ -154,11 +165,6 @@ export const useStore = create<Store>((set, get) => {
     }
   };
 
-  const refreshAvailability = () => {
-    window.clearTimeout(availabilityTimer);
-    availabilityTimer = window.setTimeout(() => { void get().load('availableRecipes', true); }, 600);
-  };
-
   // A fresh read must not undo amounts the user just typed.
   const keepUnsettledQuantities = (serverRows: InventoryItem[]) => {
     if (!confirmed.size) return serverRows;
@@ -172,55 +178,63 @@ export const useStore = create<Store>((set, get) => {
     return rows;
   };
 
+  const loadSheet = (force: boolean): Promise<boolean> => {
+    if (inflight) return inflight;
+    if (!force && SHEET_KEYS.every(key => get().status[key].fresh)) return Promise.resolve(true);
+    setSheetStatus({ loading: true });
+    inflight = (async () => {
+      try {
+        const response = await foodApi.getBootstrap();
+        if (!response.ok) {
+          setSheetStatus({ loading: false, error: firstError(response.errors) ?? issue('load_failed', 'No pudimos leer la planilla.'), issues: response.errors });
+          return false;
+        }
+        const updatedAt = response.meta.timestamp ?? new Date().toISOString();
+        const issuesByKey = splitIssuesByKey(response.errors);
+        const inventory = keepUnsettledQuantities(response.data.inventory);
+        set(state => ({
+          items: response.data.items,
+          inventory,
+          itemPrices: response.data.itemPrices,
+          recipes: response.data.recipes,
+          recipeItems: response.data.recipeItems,
+          status: {
+            ...state.status,
+            ...Object.fromEntries(SHEET_KEYS.map(key => [key, { loading: false, loaded: true, fresh: true, error: null, issues: issuesByKey[key], updatedAt }])),
+          },
+        }));
+        return true;
+      } catch {
+        setSheetStatus({ loading: false, error: issue('unexpected_frontend_error', 'No pudimos leer la planilla.') });
+        return false;
+      } finally {
+        inflight = null;
+      }
+    })();
+    return inflight;
+  };
+
+  const initialData = {
+    items: (cached.data.items ?? []) as Item[],
+    inventory: (cached.data.inventory ?? []) as InventoryItem[],
+    itemPrices: (cached.data.itemPrices ?? []) as ItemPrice[],
+    recipes: (cached.data.recipes ?? []) as Recipe[],
+    recipeItems: (cached.data.recipeItems ?? []) as RecipeItem[],
+  };
+  const initialStatus = Object.fromEntries(SHEET_KEYS.map(key => [key, cachedStatus(key)])) as Record<ResourceKey, ResourceStatus>;
+  initialStatus.availableRecipes = availabilityStatus(initialStatus);
+
   return {
-    items: cached.data.items ?? [],
-    inventory: cached.data.inventory ?? [],
-    itemPrices: cached.data.itemPrices ?? [],
-    recipes: cached.data.recipes ?? [],
-    recipeItems: cached.data.recipeItems ?? [],
-    availableRecipes: cached.data.availableRecipes ?? [],
-    status: Object.fromEntries(RESOURCE_KEYS.map(key => [key, initialStatus(key)])) as Record<ResourceKey, ResourceStatus>,
+    ...initialData,
+    availableRecipes: computeAvailability(initialData),
+    status: initialStatus,
     pendingWrites: 0,
     toasts: [],
 
-    load: (key, force = false) => {
-      const travelling = inflight.get(key);
-      if (travelling) return travelling;
-      if (get().status[key].fresh && !force) return Promise.resolve(true);
-      setStatus(key, { loading: true });
-      const request = (async () => {
-        try {
-          const { response, value } = await fetchers[key]();
-          if (!response.ok) {
-            setStatus(key, {
-              loading: false,
-              error: firstError(response.errors) ?? issue('load_failed', `No pudimos leer ${RESOURCE_LABELS[key]}.`),
-              issues: response.errors,
-            });
-            return false;
-          }
-          const data = key === 'inventory' ? keepUnsettledQuantities(value as InventoryItem[]) : value;
-          set(state => ({
-            [key]: data,
-            status: {
-              ...state.status,
-              [key]: { loading: false, loaded: true, fresh: true, error: null, issues: response.errors, updatedAt: response.meta.timestamp ?? new Date().toISOString() },
-            },
-          }));
-          return true;
-        } catch {
-          setStatus(key, { loading: false, error: issue('unexpected_frontend_error', `No pudimos leer ${RESOURCE_LABELS[key]}.`) });
-          return false;
-        } finally {
-          inflight.delete(key);
-        }
-      })();
-      inflight.set(key, request);
-      return request;
-    },
+    load: (_key, force = false) => loadSheet(force),
 
     loadAll: async (force = false) => {
-      await Promise.all(RESOURCE_KEYS.map(key => get().load(key, force)));
+      await loadSheet(force);
     },
 
     showQuantity: (itemId, rawQuantity) => {
@@ -262,8 +276,8 @@ export const useStore = create<Store>((set, get) => {
         }
         queued.set(itemId, { quantity, resolvers: [resolve] });
         void write(async () => {
-          // The backend overwrites dueDate and notes with whatever it receives,
-          // so they must come from a read made during this visit.
+          // The date and notes sent back must come from a read made during this visit; the backend writes
+          // them only if they differ from the sheet.
           if (!get().status.inventory.fresh) await get().load('inventory');
           const job = queued.get(itemId);
           queued.delete(itemId);
@@ -289,7 +303,6 @@ export const useStore = create<Store>((set, get) => {
               confirmed.delete(itemId);
               set(state => ({ inventory: upsertInventoryRow(state.inventory, result.data) }));
             }
-            refreshAvailability();
           } else if (!newerEdit) {
             const previous = confirmed.get(itemId) ?? null;
             confirmed.delete(itemId);
@@ -309,7 +322,6 @@ export const useStore = create<Store>((set, get) => {
       const saved = response.data.inventoryItem;
       if (!response.ok || !saved) return failed(response, 'No se pudo guardar el stock.');
       set(state => ({ inventory: upsertInventoryRow(state.inventory, saved) }));
-      refreshAvailability();
       return { ok: true, data: saved };
     }, 'No se pudo guardar el stock.')),
 
@@ -318,7 +330,6 @@ export const useStore = create<Store>((set, get) => {
       const created = response.data.item;
       if (!response.ok || !created) return failed(response, 'No se pudo agregar el alimento.');
       set(state => ({ items: upsertBy(state.items, created, item => item.id === created.id) }));
-      refreshAvailability();
       return { ok: true, data: created };
     }, 'No se pudo agregar el alimento.')),
 
@@ -335,7 +346,6 @@ export const useStore = create<Store>((set, get) => {
         itemPrices: rename(state.itemPrices),
         recipeItems: rename(state.recipeItems),
       }));
-      refreshAvailability();
       return { ok: true, data: updated };
     }, 'No se pudo actualizar el alimento.')),
 
@@ -367,16 +377,18 @@ export const useStore = create<Store>((set, get) => {
         saved.push(row);
       }
       set(state => ({ recipeItems: [...state.recipeItems, ...saved] }));
-      refreshAvailability();
       return failure ?? { ok: true, data: created };
     }, 'No se pudo agregar la receta.')),
 
+    // The cook panel decided what is deducted; the backend checks the stock and applies exactly that.
     cookRecipe: payload => write(() => guarded<WriteResult<CookRecipeResponseData>>(async () => {
-      const response = await foodApi.cookRecipe(payload);
+      const consumptions = consumptionsToSend(payload.consumptionOverrides ?? []);
+      if (consumptions.length === 0) return { ok: true, data: { recipeId: payload.recipeId, inventory: [], lowStockWarnings: [] } };
+      const response = await foodApi.consumeInventory({ recipeId: payload.recipeId, consumptions });
       if (!response.ok) return failed(response, 'No se pudo descontar la receta.');
-      set(state => ({ inventory: response.data.inventory.reduce(upsertInventoryRow, state.inventory) }));
-      refreshAvailability();
-      return { ok: true, data: response.data };
+      const changed = response.data.inventory;
+      set(state => ({ inventory: changed.reduce(upsertInventoryRow, state.inventory) }));
+      return { ok: true, data: { recipeId: payload.recipeId, inventory: changed, lowStockWarnings: runningOutAfterCooking(get().items, changed) } };
     }, 'No se pudo descontar la receta.')),
 
     notify: (tone, message) => set(state => ({ toasts: [...state.toasts.slice(-2), { id: ++toastId, tone, message }] })),
@@ -397,17 +409,28 @@ function upsertInventoryRow(inventory: InventoryItem[], row: InventoryItem) {
   return upsertBy(inventory, row, candidate => candidate.itemId === row.itemId && candidate.active);
 }
 
+// What can be cooked follows its four tabs: any change to them recomputes it, at once.
+useStore.subscribe((state, previous) => {
+  const dataChanged = AVAILABILITY_INPUTS.some(key => state[key] !== previous[key]);
+  const statusChanged = AVAILABILITY_INPUTS.some(key => state.status[key] !== previous.status[key]);
+  if (!dataChanged && !statusChanged) return;
+  useStore.setState({
+    ...(dataChanged ? { availableRecipes: computeAvailability(state) } : {}),
+    status: { ...state.status, availableRecipes: availabilityStatus(state.status) },
+  });
+});
+
 // Keep the last answer from the sheet so the table is there the moment the app opens.
 let saveTimer: number | undefined;
 useStore.subscribe((state, previous) => {
-  if (RESOURCE_KEYS.every(key => state[key] === previous[key])) return;
+  if (SHEET_KEYS.every(key => state[key] === previous[key])) return;
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     const current = useStore.getState();
     const snapshot: CacheShape = { data: {}, updatedAt: {} };
-    for (const key of RESOURCE_KEYS) {
+    for (const key of SHEET_KEYS) {
       if (!current.status[key].loaded) continue;
-      (snapshot.data as Record<string, unknown>)[key] = current[key];
+      snapshot.data[key] = current[key];
       snapshot.updatedAt[key] = current.status[key].updatedAt ?? undefined;
     }
     try { localStorage.setItem(CACHE_KEY, JSON.stringify(snapshot)); } catch { /* storage full or unavailable */ }

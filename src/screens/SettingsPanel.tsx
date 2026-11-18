@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import ui from '@/components/ui.module.css';
+import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import { RESOURCE_KEYS, selectSyncing, useStore } from '@/store/useStore';
 import type { ResourceKey } from '@/store/useStore';
 import type { DataIssue } from '@/types';
@@ -16,6 +18,32 @@ const LABELS: Record<ResourceKey, string> = {
   recipes: 'Recetas',
   itemPrices: 'Precios',
 };
+
+// The key this device sends with every save. It only matters once WRITE_KEY is set in Apps Script.
+function WriteKeySection({ notify }: { notify: (tone: 'ok' | 'error', message: string) => void }) {
+  const [saved, setSaved] = useState(() => readWriteKey());
+  const [draft, setDraft] = useState('');
+  const store = (value: string, message: string) => {
+    if (!saveWriteKey(value)) { notify('error', 'Este navegador no deja guardar la clave.'); return; }
+    setSaved(readWriteKey());
+    setDraft('');
+    notify('ok', message);
+  };
+  return (
+    <section>
+      <div className={styles.heading}><h3>Clave para guardar</h3></div>
+      <p className={ui.hint}>
+        {saved ? 'Este dispositivo ya tiene la clave. ' : 'Este dispositivo no tiene clave. '}
+        Si en Apps Script cargaste la propiedad WRITE_KEY, solo pueden guardar los dispositivos que tengan la misma clave; leer no la necesita.
+      </p>
+      <form className={styles.keyForm} onSubmit={event => { event.preventDefault(); if (draft.trim()) store(draft, 'Clave guardada en este dispositivo'); }}>
+        <input className={ui.input} type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} placeholder={saved ? 'Cambiar la clave' : 'Escribí la clave'} aria-label="Clave para guardar" />
+        <button type="submit" className={`${ui.quiet} ${ui.small}`} disabled={!draft.trim()}>Guardar</button>
+        {saved ? <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => store('', 'Clave borrada de este dispositivo')}>Borrar</button> : null}
+      </form>
+    </section>
+  );
+}
 
 // Where the data comes from and whether the sheet has anything to fix.
 export function SettingsPanel() {
@@ -89,6 +117,8 @@ export function SettingsPanel() {
           </ul>
         </section>
       ) : null}
+
+      <WriteKeySection notify={state.notify} />
 
       <section>
         <div className={styles.heading}><h3>Este dispositivo</h3></div>
