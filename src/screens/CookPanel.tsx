@@ -12,8 +12,8 @@ import { splitRunningOut } from '@/utils/stockStatus';
 import {
   buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
   buildInitialQuantityState, validateCookReview,
-} from './cookModel';
-import type { CookReviewItem } from './cookModel';
+} from '@/domain/cooking';
+import type { CookReviewItem } from '@/domain/cooking';
 import forms from './forms.module.css';
 import styles from './CookPanel.module.css';
 
