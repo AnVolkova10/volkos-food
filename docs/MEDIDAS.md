@@ -1,72 +1,140 @@
-# Medidas — lista para completar
+# Medidas
 
-Decidido el 18/11: opción B para lo que se cuenta o se pesa y C para lo que se usa de a poco. Esta lista lleva la propuesta para cada uno de los 60 alimentos de hoy (31 por cantidad, 25 por estado, 4 por utensilio).
+Acordado con Ángela el 18/11. Reemplaza la lista anterior (opciones B + C). Lo que dice «falta» se completa antes de tocar la planilla.
 
-- **Cantidad:** lleva su medida real (unidades, g o ml) y, si viene en envase, cuánto trae. El stock se sigue cargando como hoy («1,5 paquetes», «¾ del frasco»); la app hace la cuenta.
-- **Estado:** solo hay, queda poco o no hay. Las recetas dicen «lleva sal», sin cantidad, y no se descuenta al cocinar.
-- **Utensilio:** se tiene o no.
+## La regla
 
-**Estado:** completa el 18/11 con las respuestas de Ángela. El contenido del frasco de arroz es estimado.
+Un alimento lleva número solo si la app lo puede mantener sola (se descuenta al cocinar) o si se cuenta de un vistazo. Si no, lleva estado.
 
-| Alimento              | Hoy                                | Cómo se lleva | Medida    | Envase          | Contenido | Nota                                                                      |
-| --------------------- | ---------------------------------- | ------------- | --------- | --------------- | --------- | ------------------------------------------------------------------------- |
-| Ajo                   | 0,7 unidad · mín. 0,1              | cantidad      | dientes   | cabeza          | 10        |                                                                           |
-| Arroz                 | 1 frasco grande · mín. 0,5         | cantidad      | g         | frasco grande   | 250       | Estimado: una bolsa de 500 g llena 2 frascos. Se puede afinar pesando uno |
-| Café                  | 70 g · mín. 20                     | cantidad      | g         | frasco          | 100       | El precio cargado es por 100 g                                            |
-| Cebolla               | 0 unidad · mín. 1                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Cebolla Morada        | 0 unidad · mín. 0                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Crema de leche        | 1 unidad · mín. 0                  | cantidad      | ml        | cajita          | 200       | Solo compra las de 200 ml                                                 |
-| Fideos                | 2,4 unidad · mín. 1                | cantidad      | g         | paquete         | 500       |                                                                           |
-| Huevo                 | 22 unidad · mín. 5                 | cantidad      | unidades  | —               | —         |                                                                           |
-| Lata de lentejas      | sin fila · mín. 0                  | cantidad      | latas     | —               | —         | Es el mismo alimento que «Lentejas»: se juntan en el Sprint 4             |
-| Leche                 | 1 unidad · mín. 1                  | cantidad      | ml        | cartón o sachet | 1000      |                                                                           |
-| Lentejas              | 3 unidad · mín. 0,5                | cantidad      | g         | lata            | 200       | Escurridas. Son de lata                                                   |
-| Lentejas cocidas      | sin fila · mín. 0                  | cantidad      | porciones | —               | —         | Preparación                                                               |
-| Limón                 | 3 unidad · mín. 1                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Milanesa de pollo     | 6 unidad · mín. 0                  | cantidad      | unidades  | —               | —         | El precio está por kg: 5 por kg (unos 200 g cada una)                     |
-| Milanesa de soja      | 7 unidad · mín. 2                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Milanesas de pescado  | 0 unidad · mín. 0                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Morrón                | 0 unidad · mín. 0,5                | cantidad      | unidades  | —               | —         |                                                                           |
-| Palta                 | 0 unidad · mín. 0                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Pan en rodajas        | 12 unidad · mín. 4                 | cantidad      | rodajas   | paquete         | 20        |                                                                           |
-| Pañuelitos            | 4 unidad · mín. 0                  | cantidad      | paquetes  | —               | —         | El precio es por pack de 6                                                |
-| Papa                  | 0 unidad · mín. 1                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Papel de cocina       | 120 rodaja · mín. 50               | cantidad      | paños     | rollo           | 200       | El rollo grande. El de 120 solo si no hay del grande                      |
-| Pechuga               | 4 unidad · mín. 0                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Postre de vainilla    | 2 unidad · mín. 0                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Queso Crema           | 300 g · mín. 0                     | cantidad      | g         | pote            | 180       |                                                                           |
-| Queso Rayado          | 1 unidad · mín. 0                  | cantidad      | g         | bolsa           | 175       | Confirmado                                                                |
-| Repollo colorado      | 0 unidad · mín. 0                  | cantidad      | unidades  | —               | —         | 0,5 = medio repollo                                                       |
-| Salsa de tomate       | 1,5 unidad · mín. 0                | cantidad      | g         | caja o frasco   | 520       |                                                                           |
-| Tapa de tarta         | 0 unidad · mín. 0                  | cantidad      | tapas     | paquete         | 2         |                                                                           |
-| Tapas de empanada     | 12 unidad · mín. 0                 | cantidad      | tapas     | paquete         | 12        |                                                                           |
-| Zapallito verde       | 0 unidad · mín. 0                  | cantidad      | unidades  | —               | —         |                                                                           |
-| Aceite                | 0,95 unidad · mín. 0,2             | estado        | —         | —               | —         |                                                                           |
-| Aceite de oliva       | 0,5 unidad · mín. 0                | estado        | —         | —               | —         |                                                                           |
-| Aceitunas             | 0,4 unidad · mín. 0                | estado        | —         | —               | —         |                                                                           |
-| Ají molido            | 4 frasco de plástico · mín. 0      | estado        | —         | —               | —         |                                                                           |
-| Alcaparras            | 0,3 unidad · mín. 0                | estado        | —         | —               | —         |                                                                           |
-| Azúcar                | 0,5 unidad · mín. 0,2              | estado        | —         | —               | —         |                                                                           |
-| Cereales              | 1,8 frasco grande · mín. 0         | estado        | —         | —               | —         |                                                                           |
-| Cereales de chocolate | 0,5 frasco grande · mín. 0         | estado        | —         | —               | —         |                                                                           |
-| Esencia de vainilla   | 0,8 unidad · mín. 0,1              | estado        | —         | —               | —         |                                                                           |
-| Jengibre              | 1 unidad · mín. 0                  | estado        | —         | —               | —         |                                                                           |
-| Ketchup               | 0,7 unidad · mín. 0                | estado        | —         | —               | —         |                                                                           |
-| Laurel                | 1,5 frasco grande · mín. 0         | estado        | —         | —               | —         |                                                                           |
-| Maíz para pochoclo    | 1,8 frasco grande · mín. 0         | estado        | —         | —               | —         |                                                                           |
-| Manteca               | 250 g · mín. 30                    | estado        | —         | —               | —         | En la v1 era el ejemplo de «queda poco»                                   |
-| Mayonesa              | 1,5 unidad · mín. 0,3              | estado        | —         | —               | —         |                                                                           |
-| Miel                  | 1 unidad · mín. 0                  | estado        | —         | —               | —         |                                                                           |
-| Mostaza               | 0,6 unidad · mín. 0                | estado        | —         | —               | —         |                                                                           |
-| Nueces                | 0,2 frasco de plástico · mín. 0    | estado        | —         | —               | —         |                                                                           |
-| Orégano               | 0,6 frasco mediano · mín. 0,2      | estado        | —         | —               | —         |                                                                           |
-| Pimentón ahumado      | 0,5 frasco de plástico · mín. 0,1  | estado        | —         | —               | —         |                                                                           |
-| Pimienta              | 0,4 frasco de plástico · mín. 0,05 | estado        | —         | —               | —         |                                                                           |
-| Provenzal             | 0,6 frasco mediano · mín. 0,1      | estado        | —         | —               | —         |                                                                           |
-| Sal                   | 1300 g · mín. 40                   | estado        | —         | —               | —         |                                                                           |
-| Salsa de soja         | 1 unidad · mín. 0                  | estado        | —         | —               | —         |                                                                           |
-| Yerba                 | 3 frasco grande · mín. 0,3         | estado        | —         | —               | —         |                                                                           |
-| Olla                  | 1 unidad · mín. 0                  | utensilio     | —         | —               | —         |                                                                           |
-| Sartén                | 1 unidad · mín. 0                  | utensilio     | —         | —               | —         |                                                                           |
-| Sartén grill          | 1 unidad · mín. 0                  | utensilio     | —         | —               | —         |                                                                           |
-| Wok                   | 1 unidad · mín. 0                  | utensilio     | —         | —               | —         |                                                                           |
+| Cómo se lleva | Qué se carga | En la receta | Al cocinar | Va a Compras |
+| --- | --- | --- | --- | --- |
+| **Se cuenta** | cuántos hay: 22 huevos, 3 latas | cuántos lleva | se descuenta | al llegar a su mínimo |
+| **Se mide** | cuánto queda, en envases: «2,4 paquetes», «¾ de frasco» | g, ml o porciones | se descuenta, convertido al envase | al llegar a su mínimo |
+| **Estado** | hay · queda poco · no hay | «lleva», sin cantidad | no se descuenta: al terminar, la app pregunta si quedó poco o se terminó | con «queda poco» o «no hay» |
+| **Utensilio** | se tiene o no | «lleva» | — | — |
+
+- Lo que va en frasco y no tiene gramos (arroz, cereales, maíz) se mide en **porciones**: cuántas veces alcanza un frasco lleno.
+- El envase es la etiqueta y el dibujo. La cuenta se hace con la medida.
+- `base` deja de usarse: lo que no se descuenta lo dice el estado. La columna queda en la planilla.
+- Van al backlog: convertir precios a la medida del alimento (M5) y migrar recetas y stock al cambiar la medida de un alimento (M7).
+
+## Envases
+
+Por la foto del 18/11. Falta: confirmar los nombres y cuál es el mediano.
+
+| Envase | Cómo es | Qué va ahí |
+| --- | --- | --- |
+| Frasco grande | vidrio alto, tapa negra (el de café) | arroz, cereales, cereales de chocolate, maíz para pochoclo, yerba, laurel, ají molido |
+| Frasco mediano | ¿el cuadrado de tapa dorada o el ancho de tapa blanca? | orégano, provenzal |
+| ¿? | el otro de los dos | — |
+| Especiero | el chico del condimentero | curry |
+| Frasco de plástico | pote redondo de plástico | pimienta, pimentón ahumado, nueces |
+
+## Los 61 alimentos
+
+### Se cuentan (22)
+
+El stock sigue como hoy; el mínimo también.
+
+| Alimento | Hoy | Se cuenta en | Nota |
+| --- | --- | --- | --- |
+| Huevo | 22 | unidades | |
+| Cebolla | 0 | unidades | |
+| Cebolla morada | 0 | unidades | Hoy «Cebolla Morada» |
+| Papa | 0 | unidades | |
+| Palta | 0 | unidades | Se puede usar media |
+| Limón | 3 | unidades | |
+| Morrón | 0 | unidades | |
+| Zapallito verde | 0 | unidades | |
+| Repollo colorado | 0 | unidades | 0,5 = medio repollo |
+| Pechuga | 4 | unidades | |
+| Milanesa de pollo | 6 | unidades | |
+| Milanesa de pescado | 10 | unidades | Hoy «Milanesas de pescado» |
+| Milanesa de soja | 7 | unidades | |
+| Milanesa de carne | 5 | unidades | Hoy «Milanesas de carne» |
+| Postre de vainilla | 2 | unidades | |
+| Pan en rodajas | 12 | rodajas | Paquete de 20 |
+| Tapas de empanada | 0 | tapas | Paquete de 12 |
+| Tapa de tarta | 0 | tapas | Paquete de 2 |
+| Lentejas | 3 | latas | Antes en gramos. Se junta con «Lata de lentejas», que se archiva |
+| Lentejas cocidas | sin fila | porciones | Preparación |
+| Pañuelitos | 6 | paquetes | |
+| Papel de cocina | 380 paños | rollos | Pasa a 1,9 rollos (de 200 paños) |
+
+### Se miden (10)
+
+El stock sigue en envases y el mínimo también; las recetas piden la medida.
+
+| Alimento | Hoy | Medida | Envase y contenido | Nota |
+| --- | --- | --- | --- | --- |
+| Fideos | 2,4 paquetes | g | paquete de 500 g | |
+| Crema de leche | 1 cajita | ml | cajita de 200 ml | |
+| Leche | 3 cartones | ml | cartón de 1000 ml | Hoy no se descuenta (`base`); pasa a descontarse |
+| Queso rallado | 1 bolsa | g | bolsa de 175 g | Hoy «Queso Rayado» y no se descuenta; pasa a descontarse |
+| Salsa de tomate | 1,5 cajas | g | caja de 520 g | |
+| Ajo | 0,7 cabezas | dientes | cabeza de 10 dientes | |
+| Arroz | 1,4 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes «250 g, estimado» |
+| Cereales | 1,8 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes iba por estado |
+| Cereales de chocolate | 0,5 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes iba por estado; la receta de hoy usa 0,3 frasco, unas 3 porciones por frasco |
+| Maíz para pochoclo | 0,5 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes iba por estado; la receta de hoy usa 0,05 frasco, unas 20 porciones por frasco |
+
+### Estado (24 + curry)
+
+Todos arrancan en «hay»: los números de hoy están por encima de su mínimo. Se corrige desde la mesa.
+
+| Alimento | Envase | Nota |
+| --- | --- | --- |
+| Sal | — | Hoy «1300 g» |
+| Azúcar | — | |
+| Aceite | — | |
+| Aceite de oliva | — | |
+| Manteca | — | Hoy «210 g» |
+| Queso crema | — | Hoy «300 g». Antes se iba a medir |
+| Café | — | Hoy «70 g». Antes se iba a medir |
+| Yerba | frasco grande | |
+| Laurel | frasco grande | |
+| Ají molido | frasco grande | Hoy «4 frascos de plástico» |
+| Orégano | frasco mediano | |
+| Provenzal | frasco mediano | |
+| Pimienta | frasco de plástico | |
+| Pimentón ahumado | frasco de plástico | |
+| Nueces | frasco de plástico | Hoy 0,2 de frasco: quizá «queda poco» |
+| Curry | especiero | Nuevo |
+| Mayonesa | — | |
+| Mostaza | — | |
+| Ketchup | — | |
+| Salsa de soja | — | |
+| Miel | — | |
+| Esencia de vainilla | — | |
+| Aceitunas | — | |
+| Alcaparras | — | |
+| Jengibre | — | |
+
+### Utensilios (4)
+
+Olla, Sartén, Sartén grill, Wok.
+
+## Las recetas, reescritas
+
+Las 34 filas de hoy, con la misma cantidad convertida a la medida nueva. Lo que va por estado y los utensilios quedan sin cantidad.
+
+| Receta | Lleva | Opcional | Uno de |
+| --- | --- | --- | --- |
+| Tostadas | pan 2 rodajas · sartén grill | palta ½ · orégano | queso crema · manteca |
+| Tostadas con huevo | pan 2 rodajas · huevo 1 · sartén | queso crema · pimienta | |
+| Avocado toast | pan 2 rodajas · palta ½ · huevo 1 · sal | limón 0,2 · pimienta | |
+| Fideos con crema | fideos 150 g · crema de leche 150 ml · sal · sartén | ajo 1 diente · morrón ½ · queso rallado 17,5 g | cebolla 1 · cebolla morada 1 |
+| Fideos con manteca | fideos 150 g · manteca · queso rallado 35 g | | |
+| Postrecito con cereales | postre de vainilla 1 · cereales de chocolate 1 porción | | |
+| Pochoclos | maíz 1 porción · azúcar · wok | | |
+
+- La sal de la avocado toast hoy es «básica» (no bloquea): pasa a obligatoria como las demás. Con la regla de abajo, si no hay sal la receta queda en «falta poco».
+- Hoy, cocinar fideos con manteca no descuenta el queso rallado; después, sí descuenta 35 g.
+
+## Al terminar de cocinar
+
+En «¡Buen provecho!» aparece lo que se usó y va por estado (la manteca, la sal), con un toque para marcar «queda poco» o «se terminó». Lo que se cuenta o se mide ya se descontó solo.
+
+## Qué se puede cocinar (E16)
+
+Propuesta, falta el OK: **para hoy** si tiene todo lo obligatorio; **falta poco** si falta una sola cosa obligatoria, sea alimento, estado o utensilio; **para después** si faltan dos o más. Lo opcional nunca cuenta, y «queda poco» no es faltar.

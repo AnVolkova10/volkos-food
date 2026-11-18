@@ -28,7 +28,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Diseño: la mesa en bandejas (aprobado el 17/11).
 - [x] Ilustraciones nuevas: mismo estilo, generadas con Codex con el prompt de `docs/DESIGN_DIRECTION.md`.
 - [x] App personal: sin cuentas ni usuarios.
-- [x] Medidas: B + C. Lo que se cuenta o pesa lleva su medida real (g, ml o unidades) y cuánto trae su envase; lo que se usa de a poco lleva solo un estado: hay, queda poco, no hay (18/11).
+- [x] Medidas: un alimento lleva número solo si la app lo mantiene sola o se cuenta de un vistazo; si no, lleva estado (hay, queda poco, no hay). Lo que va en frasco sin gramos se mide en porciones. El detalle, en `docs/MEDIDAS.md` (18/11).
 - [x] Primero la base, después las funciones nuevas. Lo de la v1 va al backlog (18/11).
 - [x] Una sola implementación del backend, la de la app; las viejas se borran. Las versiones no se pueden borrar: quedan en el historial del script (18/11).
 - [x] «Picante rojo» de la receta de Notion = ají molido (18/11).
@@ -87,21 +87,21 @@ Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La 
 - [x] Pasar a `src/domain/cooking.ts`, con tests, la lista de lo que se descuenta. Comparada con `cookRecipe` antes de quitarlo: el mismo stock en seis combinaciones; la única diferencia son las tostadas.
 - [x] Quitar lo que la app ya no usa: las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates`, `cookRecipe` y `Availability.gs` entero (versión 15). Probado en Google: responden «acción desconocida», y las 10 escrituras de prueba pasan con la clave.
 
-## Sprint 4 - Medidas (B + C)
+## Sprint 4 - Medidas
 
-Objetivo: que una cantidad signifique lo mismo en el stock, en las recetas y en los precios.
+Objetivo: que cada alimento se lleve de la forma más simple que sirva, y que cocinar descuente bien. Acordado el 18/11; el detalle está en `docs/MEDIDAS.md`.
 
-- [ ] Sumar columnas a `Items` sin cambiar las de hoy: cómo se lleva (cantidad o estado), medida real y contenido del envase.
-- [ ] Cargarlas con la lista de `docs/MEDIDAS.md` (completa).
-- [ ] Juntar «Lata de lentejas» con «Lentejas»: son el mismo alimento, en lata de 200 g escurridos.
-- [ ] Seguir guardando el stock como hoy, en envases («1,5 paquetes», «¾ del frasco»); la medida real sale del contenido del envase.
-- [ ] Llevar por estado (hay, queda poco, no hay) lo que se usa de a poco, sin números de relleno (M4).
-- [ ] Darle a `base` un solo significado (M14).
-- [ ] Pasos chicos en los botones − / + (M8).
-- [ ] Reescribir las 34 filas de recetas en medidas reales; `RecipeItems.unit` deja de usarse (M6).
-- [ ] Pedir migrar recetas y stock al cambiar la unidad de un alimento (M7).
-- [ ] Convertir los precios a la medida del alimento (M5).
-- [ ] Aceptar la cantidad vacía en una receta solo para utensilios (M11).
+- [x] Acordar la regla: se cuenta, se mide o va por estado. Precios y migraciones al backlog (18/11).
+- [ ] **Ángela:** revisar `docs/MEDIDAS.md` y completar lo que falta: nombres de los envases, porciones por frasco (arroz, cereales, cereales de chocolate, maíz) y el OK a la regla de «falta poco» (E16).
+- [ ] Sumar columnas sin tocar las de hoy: en `Items`, cómo se lleva, medida, envase y contenido; en `Inventory`, el estado.
+- [ ] Cargarlas con la lista revisada, con backup y vista previa. Corregir los nombres de la lista.
+- [ ] Juntar «Lata de lentejas» con «Lentejas» y sumar el curry.
+- [ ] Lo que va por estado: en la mesa, hay · queda poco · no hay en lugar del − / +; no se descuenta; «queda poco» y «no hay» van a Compras.
+- [ ] Lo que se mide: el stock sigue en envases y la app lo convierte con el contenido; − / + de a ¼ (M8).
+- [ ] Reescribir las 34 filas de recetas en la medida nueva; sin cantidad para lo que va por estado y para utensilios (M6, M11).
+- [ ] Al terminar de cocinar, marcar con un toque si quedó poco o se terminó lo que va por estado y se usó.
+- [ ] Qué se puede cocinar con las medidas nuevas, con la regla de «falta poco» acordada (E16). `base` deja de usarse (M14).
+- [ ] Publicar el backend con su prueba previa. Después de reescribir las recetas, volver a la 16 necesita el backup.
 
 ## Sprint 5 - Recetas
 
@@ -128,6 +128,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 - [ ] Pasar al repo los scripts de recorte y armado del atlas (hoy están en una carpeta temporal).
 - [ ] Listar los alimentos sin ilustración propia.
+- [ ] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, frasco de plástico) para lo que va en frasco.
 - [ ] Armar el prompt para Codex con esa lista.
 - [ ] Recortar la plancha, sumarla al atlas y asignar cada dibujo.
 
@@ -135,7 +136,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
 - [x] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel): es regla desde el 18/11.
-- [ ] **Cuándo una receta «falta poco» y cuándo está bloqueada (E16).** Hoy cuenta faltantes de a uno: falta 1 obligatorio → falta poco; faltan 1 obligatorio y 1 básico → bloqueada. La regla pasó al frontend sin cambios, para poder compararla con el backend. Decide: Ángela. Default: revisarla en el Sprint 4, con las medidas nuevas.
+- [ ] **Cuándo una receta «falta poco» y cuándo está bloqueada (E16).** Propuesta en `docs/MEDIDAS.md`: falta una sola cosa obligatoria → falta poco; dos o más → para después; lo opcional y «queda poco» no cuentan. Decide: Ángela. Default: así.
 - [x] **Lecturas con clave:** sí (18/11), hecho en la versión 16. Cierra que cualquiera vea la cocina; un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva datos.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
@@ -160,6 +161,8 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [ ] Preparaciones que se producen al cocinar y suman al stock.
 - [ ] Un vencimiento por compra.
 - [ ] Historial de precios y costo por receta.
+- [ ] Precios en la medida del alimento: un precio por kilo para algo que se cuenta en unidades (M5).
+- [ ] Al cambiar la medida de un alimento, ofrecer pasar sus recetas y su stock a la nueva (M7).
 - [ ] Unificar los ids viejos en inglés con los nuevos en castellano.
 - [ ] Borradores de alta que sobrevivan a recargar la pestaña.
 - [ ] Español e inglés (estaba en la v1).
