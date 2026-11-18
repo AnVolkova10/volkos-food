@@ -7,6 +7,12 @@ coverage/
 .env.*
 !.env.example
 
+# clasp (Apps Script CLI): holds the script id, kept out of git
+apps-script/.clasp.json
+
+# Direct spreadsheet access (scripts/sheets.mjs): its config is .env.sheets (ignored above); copies of the data
+.sheets-backups/
+
 *.local
 npm-debug.log*
 yarn-debug.log*

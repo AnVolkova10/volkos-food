@@ -1,57 +1,34 @@
 # Apps Script
 
-Fuente versionada del Google Apps Script web app de Volko's Food.
+Fuente versionada del Google Apps Script web app de Volko's Food. `Code.gs` y `appsscript.json` se suben y se publican con [clasp](https://github.com/google/clasp) desde esta carpeta; no se copia nada a mano en el editor.
 
-Este proyecto usa deploy manual por ahora: el repo guarda `apps-script/Code.gs`, pero Ángela copia su contenido al editor remoto de Apps Script y despliega una nueva versión.
+## Configuración (una vez por máquina)
 
-## Antes de desplegar
+- **Login:** `npx @google/clasp login` con la cuenta dueña de la planilla. Las credenciales quedan en `~/.clasprc.json`, fuera del repo.
+- **Proyecto:** `apps-script/.clasp.json`, ignorado por git, guarda el id del script: `{ "scriptId": "<id>", "rootDir": ".", "scriptExtensions": [".gs"] }`.
+- **Qué se sube:** `.claspignore` deja pasar solo `Code.gs` y `appsscript.json`; `npx @google/clasp status` lista qué se subiría.
+- **Planilla:** su id no está en el código. Vive en Apps Script → Configuración del proyecto → Propiedades del script, con el nombre `SPREADSHEET_ID`. Sin esa propiedad, cada pedido responde `missing_spreadsheet_id`.
+- **Windows:** correr clasp desde una ruta con la unidad en mayúscula (`C:/Users/...`). Con `c:`, clasp confunde la carpeta con un enlace y se niega a subir.
 
-- No pegar el `SPREADSHEET_ID` real en el repo.
-- Mantener en el repo el placeholder:
+Mantener `DEBUG_MODE = false` salvo una prueba manual puntual.
 
-```js
-const SPREADSHEET_ID = 'PASTE_SPREADSHEET_ID_HERE';
-```
+## Publicar
 
-- En Apps Script remoto, reemplazar ese placeholder por el ID real de la planilla.
-- Mantener `DEBUG_MODE = false` salvo prueba manual puntual.
-- Confirmar que la planilla tenga o pueda crear estas tabs MVP:
-  - `Items`
-  - `Inventory`
-  - `ItemPrices`
-  - `Recipes`
-  - `RecipeItems`
+Desde `apps-script/`. El id de la implementación que usa la app es lo que va entre `/s/` y `/exec` en `VITE_APPS_SCRIPT_URL`: no escribirlo en docs ni commits.
 
-## Deploy manual
+1. `npx @google/clasp push`: reemplaza los archivos del proyecto remoto. La app todavía no cambia.
+2. `npx @google/clasp version "descripción"`: crea una versión inmutable e imprime su número.
+3. Probar antes de tocar la app: `npx @google/clasp deploy -V <versión> -d "temporal"` crea una implementación con otra URL. Leer con `?action=getItems` y borrarla con `npx @google/clasp undeploy <id>`.
+4. `npx @google/clasp redeploy <id de la app> -V <versión> -d "descripción"`: la app pasa a esa versión. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
+5. Verificar con `?action=getItems` y `?action=getRecipes` en la URL de la app.
 
-1. Abrir el proyecto remoto de Google Apps Script vinculado a Volko's Food.
-2. Abrir el archivo remoto `Code.gs`.
-3. Copiar el contenido local de `apps-script/Code.gs`.
-4. Pegar ese contenido en el `Code.gs` remoto.
-5. En el remoto, reemplazar solo:
+Volver atrás: `npx @google/clasp redeploy <id de la app> -V <versión anterior>`. `npx @google/clasp deployments` y `npx @google/clasp versions` listan lo que hay; el listado puede tardar unos segundos en mostrar un cambio. No usar `deploy` para la app: crea otra URL.
 
-```js
-const SPREADSHEET_ID = 'PASTE_SPREADSHEET_ID_HERE';
-```
+## Configuración del web app
 
-por el valor real de la planilla.
+`appsscript.json` la fija: el script corre como quien lo publica (`USER_DEPLOYING`) y acepta pedidos sin login (`ANYONE_ANONYMOUS`). Cualquiera con la URL `/exec` puede leer y escribir la planilla, así que no hay que compartirla.
 
-6. Guardar el script remoto.
-7. Ir a `Deploy` > `Manage deployments`.
-8. Editar el deployment web app existente o crear uno nuevo si todavía no existe.
-9. Elegir `Version` > `New version`.
-10. Deployar.
-11. Copiar la URL `/exec` del web app.
-12. Si la URL `/exec` cambió, actualizar `VITE_APPS_SCRIPT_URL` en `.env` local.
-
-## Configuración esperada del web app
-
-Usar la configuración habitual para una API personal:
-
-- Execute as: `Me`.
-- Who has access: según el nivel de acceso que funcione con el frontend personal.
-
-Si el frontend devuelve errores de permisos, revisar primero el acceso del deployment y que se esté usando la URL `/exec`, no `/dev`.
+Si el frontend devuelve errores de permisos, revisar primero el acceso de la implementación y que se esté usando la URL `/exec`, no `/dev`.
 
 ## Pruebas manuales después del deploy
 
@@ -304,7 +281,5 @@ recipeId, itemId, quantity, unit, requirement, groupId, groupRule, notes
 
 - No versionar IDs reales, tokens ni URLs privadas.
 - No pegar contenido real de `.env` en issues, docs o commits.
-- `clasp` queda post-MVP.
-- `PropertiesService` queda post-MVP.
-- Si se crea un deployment nuevo y cambia la URL `/exec`, actualizar `VITE_APPS_SCRIPT_URL`.
-- Si el script crece mucho, recién ahí evaluar separar archivos o adoptar `clasp`.
+- Si alguna vez cambia la URL `/exec`, actualizar `VITE_APPS_SCRIPT_URL` en `.env` y en Vercel.
+- Si el script crece mucho, evaluar separarlo en varios archivos (`.claspignore` tiene que dejarlos pasar).

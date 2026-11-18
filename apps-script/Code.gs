@@ -1,4 +1,5 @@
-const SPREADSHEET_ID = 'PASTE_SPREADSHEET_ID_HERE';
+// The spreadsheet id is not in the code: it lives in Project Settings > Script properties > SPREADSHEET_ID.
+const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
 const DEBUG_MODE = false;
 
 const ITEMS_SHEET_NAME = 'Items';
@@ -164,7 +165,7 @@ function handleAction(method, action, payload) {
     return jsonResponse(false, null, [createIssue({
       severity: 'error',
       code: 'missing_spreadsheet_id',
-      message: 'Falta configurar SPREADSHEET_ID en Apps Script remoto.',
+      message: 'Falta la propiedad SPREADSHEET_ID en la configuración del proyecto de Apps Script.',
     })], { action });
   }
 
@@ -350,12 +351,16 @@ function parsePostBody(e) {
   };
 }
 
+function getSpreadsheetId() {
+  return String(PropertiesService.getScriptProperties().getProperty(SPREADSHEET_ID_PROPERTY) || '').trim();
+}
+
 function getSpreadsheet() {
-  return SpreadsheetApp.openById(SPREADSHEET_ID);
+  return SpreadsheetApp.openById(getSpreadsheetId());
 }
 
 function isSpreadsheetConfigured() {
-  return Boolean(SPREADSHEET_ID && SPREADSHEET_ID !== 'PASTE_SPREADSHEET_ID_HERE');
+  return Boolean(getSpreadsheetId());
 }
 
 function ensureSchema(spreadsheet) {
