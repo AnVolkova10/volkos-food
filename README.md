@@ -21,7 +21,7 @@ npm run build
 
 `npm run sheets -- check` lee la planilla sin pasar por Apps Script, con una cuenta de servicio de Google que solo tiene acceso a esa planilla. La configuración va en `.env.sheets`, ignorado por git: `SHEETS_SPREADSHEET_ID` y `SHEETS_KEY_FILE`, la ruta a la llave, guardada fuera del repo.
 
-- **Leer:** `check` compara pestañas y columnas con `Code.gs`; `read <Pestaña> [columna=valor]` devuelve filas; `backup` copia todo en `.sheets-backups/`, también ignorado.
+- **Leer:** `check` compara pestañas y columnas con el backend (`apps-script/`); `read <Pestaña> [columna=valor]` devuelve filas; `backup` copia todo en `.sheets-backups/`, también ignorado.
 - **Cambiar:** `set`, `append` y `delete` encuentran las filas por su clave (`id`, `itemId`, `recipeId` + `itemId`) y primero solo muestran lo que harían. Se aplican con `--yes --expect <código>` usando el código de esa vista previa: si la fila cambió desde entonces, no escriben. Antes de escribir guardan un backup de la pestaña.
 - **Altas:** van por la app, porque el backend las valida. Esto es para leer, respaldar y corregir.
 

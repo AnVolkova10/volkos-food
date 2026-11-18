@@ -1,12 +1,25 @@
 # Apps Script
 
-Fuente versionada del Google Apps Script web app de Volko's Food. `Code.gs` y `appsscript.json` se suben y se publican con [clasp](https://github.com/google/clasp) desde esta carpeta; no se copia nada a mano en el editor.
+Fuente versionada del Google Apps Script web app de Volko's Food. Los `.gs` de esta carpeta y `appsscript.json` se suben y se publican con [clasp](https://github.com/google/clasp) desde esta carpeta; no se copia nada a mano en el editor.
+
+## Archivos
+
+Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global, así que el orden no importa:  solo tiene literales y los demás los leen dentro de funciones.
+
+- : nombres de pestañas, columnas y límites.
+- : /, qué acción corre y bajo qué candado.
+- : la respuesta de siempre (, , , ) y cómo se pesan los errores.
+- : abrir la planilla, encabezados, leer y escribir filas.
+- : leer cada pestaña y validar las referencias.
+- , , : las acciones de escritura.
+- : qué se puede cocinar, para versiones viejas de la app (ver TODO).
+- : leer y escribir valores de celdas, sin acceso a la planilla.
 
 ## Configuración (una vez por máquina)
 
 - **Login:** `npx @google/clasp login` con la cuenta dueña de la planilla. Las credenciales quedan en `~/.clasprc.json`, fuera del repo.
 - **Proyecto:** `apps-script/.clasp.json`, ignorado por git, guarda el id del script: `{ "scriptId": "<id>", "rootDir": ".", "scriptExtensions": [".gs"] }`.
-- **Qué se sube:** `.claspignore` deja pasar solo `Code.gs` y `appsscript.json`; `npx @google/clasp status` lista qué se subiría.
+- **Qué se sube:** `.claspignore` deja pasar solo los `.gs` y `appsscript.json`; `npx @google/clasp status` lista qué se subiría.
 - **Planilla:** su id no está en el código. Vive en Apps Script → Configuración del proyecto → Propiedades del script, con el nombre `SPREADSHEET_ID`. Sin esa propiedad, cada pedido responde `missing_spreadsheet_id`.
 - **Windows:** correr clasp desde una ruta con la unidad en mayúscula (`C:/Users/...`). Con `c:`, clasp confunde la carpeta con un enlace y se niega a subir.
 
@@ -16,7 +29,7 @@ Mantener `DEBUG_MODE = false` salvo una prueba manual puntual.
 
 Desde `apps-script/`. El id de la implementación que usa la app es lo que va entre `/s/` y `/exec` en `VITE_APPS_SCRIPT_URL`: no escribirlo en docs ni commits.
 
-0. `npm test`: los tests corren `Code.gs` en Node contra una planilla en memoria (`tests/backend/`). Prueban la lógica del script, no el runtime de Google.
+0. `npm test`: los tests corren el backend en Node contra una planilla en memoria (`tests/backend/`). Prueban la lógica del script, no el runtime de Google.
 1. `npx @google/clasp push`: reemplaza los archivos del proyecto remoto. La app todavía no cambia.
 2. `npx @google/clasp version "descripción"`: crea una versión inmutable e imprime su número.
 3. Probar antes de tocar la app: `npx @google/clasp deploy -V <versión> -d "temporal"` crea una implementación con otra URL que usa la misma planilla.

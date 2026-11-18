@@ -74,7 +74,7 @@ Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
 Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La arquitectura es una propuesta.
 
 - [ ] Pasar al repo el script de publicación del backend (hoy en una carpeta temporal): push, versión, implementación temporal con lecturas y escrituras, backup antes y después, pase a la app.
-- [ ] Separar `Code.gs` por responsabilidad (rutas, respuestas, esquema, acceso a la planilla, validación, acciones) sin cambiar lo que hace. Ajustar `npm run sheets -- check`, su test y `.claspignore`, que suponen un solo archivo.
+- [x] Separar `Code.gs` por responsabilidad en 10 archivos sin cambiar lo que hace; `npm run sheets -- check`, su test y `.claspignore` leen todos los `.gs`.
 - [ ] Agregar `getBootstrap`: todo lo que necesita la app en un pedido, leyendo cada pestaña una vez.
 - [ ] Pasar la app a `getBootstrap`.
 - [ ] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta. El backend solo guarda y valida.
@@ -132,8 +132,8 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [ ] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel). Decide: Ángela. Default: commit sin push hasta que responda.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
-- [ ] **Proyecto viejo de Firebase.** Si estaba entre los que se apagaron el 18/11, se puede restaurar hasta el 18/12/2026 aprox. Decide: Ángela. Default: dejar que se borre.
-- [ ] **Papelera de OneDrive.** Vaciarla: pudo quedar una copia de la llave de la cuenta de servicio. Hace: Ángela.
+- [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).
+- [x] **Papelera de OneDrive:** no hace falta. OneDrive no corre ni tiene cuenta en esta PC, así que la llave nunca salió de acá (18/11).
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
 - [x] **Página «Old» de Notion:** leída el 18/11. Lo que sirve está en la sección 7 de la revisión y en el backlog.
 - [x] **Modelo de medidas:** B + C (18/11).

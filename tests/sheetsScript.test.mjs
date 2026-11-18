@@ -134,7 +134,7 @@ before(async () => {
 after(() => server?.close());
 beforeEach(reset);
 
-test('cells are written the way Code.gs writes them', () => {
+test('cells are written the way the backend writes them', () => {
   assert.deepEqual([columnName(1), columnName(12), columnName(26), columnName(27), columnName(53)], ['A', 'L', 'Z', 'AA', 'BA']);
   assert.equal(toCell(['breakfast', 'dinner']), 'breakfast, dinner');
   assert.equal(toCell(null), '');
@@ -144,7 +144,7 @@ test('cells are written the way Code.gs writes them', () => {
   assert.deepEqual(Object.keys(schema), ['Items', 'Inventory', 'ItemPrices', 'Recipes', 'RecipeItems']);
 });
 
-test('check compares the spreadsheet with Code.gs using a read-only token', async () => {
+test('check compares the spreadsheet with the backend using a read-only token', async () => {
   const result = await sheets('check');
   assert.ok(result.ok, result.out);
   assert.match(result.out, /Spreadsheet: Cocina de prueba/);
@@ -233,7 +233,7 @@ test('set refuses anything that could land on the wrong row', async () => {
   assert.equal(posts().length, 0);
 });
 
-test('append writes typed cells and lists like Code.gs, and never repeats a key', async () => {
+test('append writes typed cells and lists like the backend, and never repeats a key', async () => {
   const duplicate = await sheets('append', 'Recipes', '{"id":"toast","name":"Otra"}');
   assert.match(duplicate.out, /already has id=toast/);
   const keyless = await sheets('append', 'RecipeItems', '{"recipeId":"toast","quantity":1}');

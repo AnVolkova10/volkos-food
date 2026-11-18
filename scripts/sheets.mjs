@@ -1,7 +1,7 @@
 // Direct access to the Volko's Food spreadsheet through a Google service account, without Apps Script.
 // Create things through the app's API, which validates them; use this to read, back up and fix.
 //
-//   npm run sheets -- check                                 title, tabs and headers against Code.gs (read only)
+//   npm run sheets -- check                                 title, tabs and headers against the backend (read only)
 //   npm run sheets -- read <Tab> [column=value ...]         rows as JSON with their sheet row (read only)
 //   npm run sheets -- backup                                every tab into .sheets-backups/ (read only)
 //   npm run sheets -- set <Tab> <key=value ...> '<json>'    change cells of the one row the keys match
@@ -10,14 +10,14 @@
 //
 // Writes only preview. The preview prints a check code; `--yes --expect <code>` applies it. Applying re-reads
 // the tab and stops if the rows or the change differ from the preview, backs the tab up, and then writes only
-// the cells that change, typed the way Code.gs writes them (lists as "a, b", empty for null). Rows are always
+// the cells that change, typed the way the backend writes them (lists as "a, b", empty for null). Rows are always
 // found by their key columns, never by position: positions shift after any delete or manual edit.
 //
 // Config lives in .env.sheets (gitignored): SHEETS_KEY_FILE, the service account key kept outside the repo,
 // and SHEETS_SPREADSHEET_ID. Only that file is read, so a GOOGLE_APPLICATION_CREDENTIALS left in the
 // environment by another project is never used.
 import { createHash, createSign } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
@@ -158,8 +158,14 @@ function sheetsClient(config, token) {
   };
 }
 
-// The tabs and headers Code.gs works with, read from its *_SHEET_NAME and *_HEADERS constants.
-export function backendSchema(code = readFileSync(join(ROOT, 'apps-script', 'Code.gs'), 'utf8')) {
+// Every .gs file of the backend, in one string: Apps Script shares one global scope across them.
+function backendSource() {
+  const dir = join(ROOT, 'apps-script');
+  return readdirSync(dir).filter(name => name.endsWith('.gs')).sort().map(name => readFileSync(join(dir, name), 'utf8')).join('\n');
+}
+
+// The tabs and headers the backend works with, read from its *_SHEET_NAME and *_HEADERS constants.
+export function backendSchema(code = backendSource()) {
   const names = Object.fromEntries([...code.matchAll(/const (\w+)_SHEET_NAME = '([^']+)';/g)].map(([, prefix, name]) => [prefix, name]));
   const schema = {};
   for (const [, prefix, list] of code.matchAll(/const (\w+)_HEADERS = \[([\s\S]*?)\];/g)) {
@@ -168,7 +174,7 @@ export function backendSchema(code = readFileSync(join(ROOT, 'apps-script', 'Cod
   return schema;
 }
 
-// Same rules as formatCellValue in Code.gs.
+// Same rules as formatCellValue in apps-script/Values.gs.
 export function toCell(value, column) {
   if (Array.isArray(value)) return value.map(String).join(', ');
   if (value === null || value === undefined) return '';
@@ -243,7 +249,7 @@ async function check(client) {
   }
   const others = meta.tabs.map(tab => tab.title).filter(title => !schema[title]);
   if (others.length) console.log(`  Other tabs: ${others.join(', ')}`);
-  if (problems) fail(`${problems} tab(s) do not match Code.gs.`);
+  if (problems) fail(`${problems} tab(s) do not match the backend.`);
 }
 
 async function setRow(client, config, tab, args, flags) {
