@@ -13,7 +13,12 @@ Rediseño completo de la interfaz y arreglos de estructura. Detalle en [REDESIGN
 - [x] Atlas de ilustraciones recortado y unificado en WebP.
 - [x] Del backlog: «se terminó» distinto de «queda poco», buscador, aviso de vencimiento en la mesa.
 - [x] Pruebas, lint y build; recorrido en escritorio y teléfono contra una API local.
-- [ ] Revisión de Ángela en su teléfono y su pantalla.
+- [x] Revisión de Ángela: aprobada desde `main` el 17/11; las mejoras se anotan aparte.
+
+### Herramientas (18/11/2026)
+
+- [x] Backend publicado con `clasp` (ver [apps-script/README.md](../apps-script/README.md)). El ID de la planilla salió del código: lo lee de las propiedades del script. La app usa la versión 9.
+- [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla: `npm run sheets` lee, compara con `Code.gs`, respalda y corrige con vista previa.
 
 ### Después (necesita cambios en Apps Script)
 
@@ -23,7 +28,7 @@ Rediseño completo de la interfaz y arreglos de estructura. Detalle en [REDESIGN
 - [ ] Redondeo al descontar en `cookRecipe`.
 - [ ] Editar y archivar recetas.
 - [ ] Receta + ingredientes en una sola llamada.
-- [ ] Despliegue con `clasp` en vez de copiar y pegar.
+- [ ] Una clave para la URL `/exec`: hoy acepta lecturas y escrituras de cualquiera que la tenga.
 
 ---
 

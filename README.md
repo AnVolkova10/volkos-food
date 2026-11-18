@@ -12,10 +12,18 @@ npm run dev
 Vite informa la dirección local. La app lee y escribe a través de `VITE_APPS_SCRIPT_URL`, configurada localmente en `.env`; no publicar su valor ni los datos de la planilla. Las instrucciones del backend están en [apps-script/README.md](apps-script/README.md).
 
 ```sh
-npm test        # reglas de la mesa, cantidades, fechas e ilustraciones
+npm test        # reglas de la mesa, cantidades, fechas, ilustraciones y el acceso directo a la planilla
 npm run lint
 npm run build
 ```
+
+## Acceso directo a la planilla
+
+`npm run sheets -- check` lee la planilla sin pasar por Apps Script, con una cuenta de servicio de Google que solo tiene acceso a esa planilla. La configuración va en `.env.sheets`, ignorado por git: `SHEETS_SPREADSHEET_ID` y `SHEETS_KEY_FILE`, la ruta a la llave, guardada fuera del repo.
+
+- **Leer:** `check` compara pestañas y columnas con `Code.gs`; `read <Pestaña> [columna=valor]` devuelve filas; `backup` copia todo en `.sheets-backups/`, también ignorado.
+- **Cambiar:** `set`, `append` y `delete` encuentran las filas por su clave (`id`, `itemId`, `recipeId` + `itemId`) y primero solo muestran lo que harían. Se aplican con `--yes --expect <código>` usando el código de esa vista previa: si la fila cambió desde entonces, no escriben. Antes de escribir guardan un backup de la pestaña.
+- **Altas:** van por la app, porque el backend las valida. Esto es para leer, respaldar y corregir.
 
 ## Qué hay
 

@@ -1,0 +1,359 @@
+// Direct access to the Volko's Food spreadsheet through a Google service account, without Apps Script.
+// Create things through the app's API, which validates them; use this to read, back up and fix.
+//
+//   npm run sheets -- check                                 title, tabs and headers against Code.gs (read only)
+//   npm run sheets -- read <Tab> [column=value ...]         rows as JSON with their sheet row (read only)
+//   npm run sheets -- backup                                every tab into .sheets-backups/ (read only)
+//   npm run sheets -- set <Tab> <key=value ...> '<json>'    change cells of the one row the keys match
+//   npm run sheets -- append <Tab> '<json | json[]>'        add rows at the end
+//   npm run sheets -- delete <Tab> <key=value ...>          remove the matching row (--all for several)
+//
+// Writes only preview. The preview prints a check code; `--yes --expect <code>` applies it. Applying re-reads
+// the tab and stops if the rows or the change differ from the preview, backs the tab up, and then writes only
+// the cells that change, typed the way Code.gs writes them (lists as "a, b", empty for null). Rows are always
+// found by their key columns, never by position: positions shift after any delete or manual edit.
+//
+// Config lives in .env.sheets (gitignored): SHEETS_KEY_FILE, the service account key kept outside the repo,
+// and SHEETS_SPREADSHEET_ID. Only that file is read, so a GOOGLE_APPLICATION_CREDENTIALS left in the
+// environment by another project is never used.
+import { createHash, createSign } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const GOOGLE_API = 'https://sheets.googleapis.com/v4';
+const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token';
+const READ_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
+const WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
+const READ_OPTIONS = 'valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING';
+// The columns that identify a row in each tab the backend owns. Only these tabs can be written.
+const KEYS = {
+  Items: ['id'],
+  Inventory: ['itemId'],
+  ItemPrices: ['itemId', 'market'],
+  Recipes: ['id'],
+  RecipeItems: ['recipeId', 'itemId'],
+};
+const USAGE = `Usage:
+  node scripts/sheets.mjs check | backup
+  node scripts/sheets.mjs read <Tab> [column=value ...]
+  node scripts/sheets.mjs set <Tab> <key=value ...> '<json>' [--yes --expect <code>]
+  node scripts/sheets.mjs append <Tab> '<json | json[]>' [--yes --expect <code>]
+  node scripts/sheets.mjs delete <Tab> <key=value ...> [--all] [--force] [--yes --expect <code>]`;
+
+class Stop extends Error {}
+const fail = message => {
+  throw new Stop(message);
+};
+
+function isLoopback(url) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(hostname);
+  } catch {
+    return false;
+  }
+}
+
+function loadConfig() {
+  const apiBase = process.env.SHEETS_API_BASE ?? GOOGLE_API;
+  if (apiBase !== GOOGLE_API && !isLoopback(apiBase)) fail('SHEETS_API_BASE only takes a loopback address (for tests).');
+  // Under the test runner nothing may fall back to the real config, the real backups or Google.
+  if (process.env.NODE_TEST_CONTEXT && !(process.env.SHEETS_ENV_FILE && process.env.SHEETS_BACKUP_DIR && isLoopback(apiBase))) {
+    fail('Under the test runner, SHEETS_ENV_FILE, SHEETS_BACKUP_DIR and a loopback SHEETS_API_BASE are required.');
+  }
+  const envFile = process.env.SHEETS_ENV_FILE ?? join(ROOT, '.env.sheets');
+  if (!existsSync(envFile)) fail(`Missing ${relative(ROOT, envFile)}: it holds SHEETS_KEY_FILE and SHEETS_SPREADSHEET_ID.`);
+  const env = parseEnv(readFileSync(envFile, 'utf8'));
+  const spreadsheetId = env.SHEETS_SPREADSHEET_ID?.trim() ?? '';
+  const keyFile = env.SHEETS_KEY_FILE?.trim() ?? '';
+  if (!/^[\w-]{20,}$/.test(spreadsheetId)) fail('SHEETS_SPREADSHEET_ID is missing or is not a spreadsheet id.');
+  if (!keyFile || !existsSync(keyFile)) fail(`The key file in SHEETS_KEY_FILE does not exist: ${keyFile || '(empty)'}`);
+  return { apiBase, spreadsheetId, keyFile, backupDir: process.env.SHEETS_BACKUP_DIR ?? join(ROOT, '.sheets-backups') };
+}
+
+async function getToken(config, scope) {
+  let key;
+  try {
+    key = JSON.parse(readFileSync(config.keyFile, 'utf8'));
+  } catch {
+    fail('The key file is not valid JSON.');
+  }
+  if (key.type !== 'service_account' || !key.client_email || !key.private_key) fail('The key file is not a service account key.');
+  const tokenUri = key.token_uri || GOOGLE_TOKEN;
+  if (tokenUri !== GOOGLE_TOKEN && !isLoopback(tokenUri)) fail('The key file points at an unexpected token address.');
+  const now = Math.floor(Date.now() / 1000);
+  const encode = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const unsigned = `${encode({ alg: 'RS256', typ: 'JWT' })}.${encode({ iss: key.client_email, scope, aud: tokenUri, iat: now, exp: now + 3600 })}`;
+  const signature = createSign('RSA-SHA256').update(unsigned).sign(key.private_key).toString('base64url');
+  const response = await fetch(tokenUri, {
+    method: 'POST',
+    headers: { 'content-type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${unsigned}.${signature}` }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok || !body.access_token) fail(`Google did not accept the key (${response.status}${body.error ? ` ${body.error}` : ''}).`);
+  return body.access_token;
+}
+
+export function columnName(number) {
+  let name = '';
+  for (let rest = number; rest > 0; rest = Math.floor((rest - 1) / 26)) name = String.fromCharCode(65 + ((rest - 1) % 26)) + name;
+  return name;
+}
+
+const quoteTab = title => `'${title.replace(/'/g, "''")}'`;
+
+function sheetsClient(config, token) {
+  const call = async (path, { method = 'GET', body } = {}) => {
+    const response = await fetch(`${config.apiBase}/spreadsheets/${config.spreadsheetId}${path}`, {
+      method,
+      headers: { authorization: `Bearer ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await response.json().catch(() => ({}));
+    // Only the status and Google's message are shown: the request itself carries the spreadsheet id.
+    if (!response.ok) fail(`Google Sheets answered ${response.status}: ${data.error?.message ?? 'no details'}`);
+    return data;
+  };
+  return {
+    async meta() {
+      const data = await call('?fields=properties.title,sheets.properties(sheetId,title)');
+      return { title: data.properties?.title ?? '', tabs: (data.sheets ?? []).map(sheet => sheet.properties) };
+    },
+    async tab(title) {
+      const data = await call(`/values/${encodeURIComponent(quoteTab(title))}?${READ_OPTIONS}`);
+      const raw = data.values ?? [];
+      const headers = (raw[0] ?? []).map(String);
+      const rows = raw.slice(1).map((cells, index) => ({
+        row: index + 2,
+        values: Object.fromEntries(headers.map((header, column) => [header, cells[column] ?? ''])),
+      }));
+      return { headers, rows, raw };
+    },
+    setCells(cells) {
+      return call('/values:batchUpdate', {
+        method: 'POST',
+        body: {
+          valueInputOption: 'RAW',
+          data: cells.map(cell => ({ range: `${quoteTab(cell.tab)}!${columnName(cell.column)}${cell.row}`, values: [[cell.value]] })),
+        },
+      });
+    },
+    append(tab, rows) {
+      return call(`/values/${encodeURIComponent(quoteTab(tab))}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, {
+        method: 'POST',
+        body: { values: rows },
+      });
+    },
+    deleteRows(sheetId, rows) {
+      // Bottom-up, so each removal leaves the rows still to remove where they were.
+      const requests = [...rows].sort((a, b) => b - a).map(row => ({
+        deleteDimension: { range: { sheetId, dimension: 'ROWS', startIndex: row - 1, endIndex: row } },
+      }));
+      return call(':batchUpdate', { method: 'POST', body: { requests } });
+    },
+  };
+}
+
+// The tabs and headers Code.gs works with, read from its *_SHEET_NAME and *_HEADERS constants.
+export function backendSchema(code = readFileSync(join(ROOT, 'apps-script', 'Code.gs'), 'utf8')) {
+  const names = Object.fromEntries([...code.matchAll(/const (\w+)_SHEET_NAME = '([^']+)';/g)].map(([, prefix, name]) => [prefix, name]));
+  const schema = {};
+  for (const [, prefix, list] of code.matchAll(/const (\w+)_HEADERS = \[([\s\S]*?)\];/g)) {
+    if (names[prefix]) schema[names[prefix]] = [...list.matchAll(/'([^']+)'/g)].map(match => match[1]);
+  }
+  return schema;
+}
+
+// Same rules as formatCellValue in Code.gs.
+export function toCell(value, column) {
+  if (Array.isArray(value)) return value.map(String).join(', ');
+  if (value === null || value === undefined) return '';
+  if (['string', 'number', 'boolean'].includes(typeof value)) return value;
+  return fail(`${column}: a cell takes text, a number, true/false or a list.`);
+}
+
+const checkCode = value => createHash('sha256').update(JSON.stringify(value)).digest('hex').slice(0, 10);
+const keyLabel = (tab, values) => KEYS[tab].map(key => `${key}=${values[key]}`).join(' ');
+
+function parseJson(text, what) {
+  try {
+    return JSON.parse(text ?? '');
+  } catch {
+    return fail(`${what} must be valid JSON.`);
+  }
+}
+
+function parseSelector(args, headers, tab, { all }) {
+  const selector = {};
+  for (const arg of args) {
+    const at = arg.indexOf('=');
+    if (at < 1) fail(`Expected column=value, got "${arg}".`);
+    const column = arg.slice(0, at);
+    if (!headers.includes(column)) fail(`${tab} has no column "${column}".`);
+    selector[column] = arg.slice(at + 1);
+  }
+  const keys = KEYS[tab] ?? [];
+  if (!all && keys.some(key => !(key in selector))) fail(`Rows of ${tab} are found by ${keys.map(key => `${key}=…`).join(' ')}.`);
+  return selector;
+}
+
+const matching = (rows, selector) => rows.filter(({ values }) => Object.entries(selector).every(([column, value]) => String(values[column]) === value));
+
+async function backup(client, config, titles, label) {
+  const meta = await client.meta();
+  const tabs = {};
+  for (const title of titles ?? meta.tabs.map(tab => tab.title)) tabs[title] = (await client.tab(title)).raw;
+  mkdirSync(config.backupDir, { recursive: true });
+  const file = join(config.backupDir, `${new Date().toISOString().replace(/[:.]/g, '-')}-${label}.json`);
+  writeFileSync(file, `${JSON.stringify({ takenAt: new Date().toISOString(), title: meta.title, tabs }, null, 2)}\n`);
+  return relative(ROOT, file) || file;
+}
+
+function confirm(flags, code) {
+  if (!flags.yes) {
+    console.log(`Preview only. To apply: --yes --expect ${code}`);
+    return false;
+  }
+  if (flags.expect !== code) fail('The rows or the change differ from the preview. Run the preview again.');
+  return true;
+}
+
+async function check(client) {
+  const schema = backendSchema();
+  const meta = await client.meta();
+  console.log(`Spreadsheet: ${meta.title}`);
+  let problems = 0;
+  for (const [title, expected] of Object.entries(schema)) {
+    if (!meta.tabs.some(tab => tab.title === title)) {
+      console.log(`  ✗ ${title}: missing tab`);
+      problems++;
+      continue;
+    }
+    const { headers, rows } = await client.tab(title);
+    const missing = expected.filter(header => !headers.includes(header));
+    const extra = headers.filter(header => header && !expected.includes(header));
+    const filled = rows.filter(({ values }) => Object.values(values).some(value => value !== '')).length;
+    if (missing.length) problems++;
+    const notes = [missing.length && `missing ${missing.join(', ')}`, extra.length && `extra ${extra.join(', ')}`].filter(Boolean).join('; ');
+    console.log(`  ${missing.length ? '✗' : '✓'} ${title}: ${filled} rows${notes ? ` (${notes})` : ''}`);
+  }
+  const others = meta.tabs.map(tab => tab.title).filter(title => !schema[title]);
+  if (others.length) console.log(`  Other tabs: ${others.join(', ')}`);
+  if (problems) fail(`${problems} tab(s) do not match Code.gs.`);
+}
+
+async function setRow(client, config, tab, args, flags) {
+  const change = parseJson(args.at(-1), 'The new values');
+  if (!change || typeof change !== 'object' || Array.isArray(change)) fail('set takes one JSON object with the new values.');
+  const table = await client.tab(tab);
+  const selector = parseSelector(args.slice(0, -1), table.headers, tab, { all: false });
+  for (const column of Object.keys(change)) {
+    if (!table.headers.includes(column)) fail(`${tab} has no column "${column}".`);
+    if (KEYS[tab].includes(column)) fail(`${column} identifies the row and is not changed here: whatever points to it would break.`);
+  }
+  const found = matching(table.rows, selector);
+  if (found.length !== 1) fail(`${found.length} rows match; set needs exactly one.${found.map(({ row }) => ` Row ${row}.`).join('')}`);
+  const [target] = found;
+  const cells = Object.entries(change)
+    .map(([column, value]) => ({ column, before: target.values[column], after: toCell(value, column) }))
+    .filter(cell => cell.before !== cell.after);
+  console.log(`${tab}, row ${target.row} (${keyLabel(tab, target.values)})`);
+  if (!cells.length) return console.log('  Nothing to change.');
+  cells.forEach(cell => console.log(`  ${cell.column}: ${JSON.stringify(cell.before)} → ${JSON.stringify(cell.after)}`));
+  if (!confirm(flags, checkCode({ tab, row: target.row, values: target.values, cells }))) return;
+  console.log(`Backup: ${await backup(client, config, [tab], `${tab}-before-set`)}`);
+  await client.setCells(cells.map(cell => ({ tab, column: table.headers.indexOf(cell.column) + 1, row: target.row, value: cell.after })));
+  const [after] = matching((await client.tab(tab)).rows, selector);
+  console.log(`Saved. Now: ${JSON.stringify(Object.fromEntries(cells.map(cell => [cell.column, after?.values[cell.column]])))}`);
+}
+
+async function appendRows(client, config, tab, args, flags) {
+  const payload = parseJson(args[0], 'The rows');
+  const list = Array.isArray(payload) ? payload : [payload];
+  if (!list.length || list.some(row => !row || typeof row !== 'object' || Array.isArray(row))) fail('append takes a JSON object or a list of objects.');
+  const table = await client.tab(tab);
+  const keys = KEYS[tab];
+  const seen = new Set();
+  for (const row of list) {
+    const unknown = Object.keys(row).filter(column => !table.headers.includes(column));
+    if (unknown.length) fail(`${tab} has no column ${unknown.map(column => `"${column}"`).join(', ')}.`);
+    if (keys.some(key => typeof row[key] !== 'string' || !row[key].trim())) fail(`Every new row of ${tab} needs ${keys.join(' and ')}.`);
+    const label = keyLabel(tab, row);
+    if (seen.has(label)) fail(`${label} appears twice in the new rows.`);
+    seen.add(label);
+    if (matching(table.rows, Object.fromEntries(keys.map(key => [key, row[key]]))).length) fail(`${tab} already has ${label}.`);
+  }
+  const values = list.map(row => table.headers.map(header => (header in row ? toCell(row[header], header) : '')));
+  console.log(`${tab}: ${list.length} new row(s)`);
+  values.forEach(cells => console.log(`  ${JSON.stringify(Object.fromEntries(table.headers.map((header, index) => [header, cells[index]]).filter(([, value]) => value !== '')))}`));
+  if (!confirm(flags, checkCode({ tab, headers: table.headers, values }))) return;
+  console.log(`Backup: ${await backup(client, config, [tab], `${tab}-before-append`)}`);
+  await client.append(tab, values);
+  const rows = (await client.tab(tab)).rows;
+  const saved = list.map(row => matching(rows, Object.fromEntries(keys.map(key => [key, row[key]])))[0]);
+  console.log(`Saved in row(s) ${saved.map(found => found?.row ?? '?').join(', ')}.`);
+}
+
+async function deleteRows(client, config, tab, args, flags) {
+  const table = await client.tab(tab);
+  if (table.headers.includes('active') && !flags.force) {
+    fail(`${tab} has an "active" column: archive with set … '{"active":false}', or add --force to remove the row.`);
+  }
+  const selector = parseSelector(args, table.headers, tab, { all: flags.all });
+  if (!Object.keys(selector).length) fail('Give at least one column=value.');
+  const found = matching(table.rows, selector);
+  if (!found.length) fail('No row matches.');
+  if (found.length > 1 && !flags.all) fail(`${found.length} rows match; add --all to remove all of them.`);
+  console.log(`${tab}: remove ${found.length} row(s)`);
+  found.forEach(({ row, values }) => console.log(`  row ${row}: ${JSON.stringify(values)}`));
+  if (!confirm(flags, checkCode({ tab, rows: found.map(({ row, values }) => [row, values]) }))) return;
+  console.log(`Backup: ${await backup(client, config, [tab], `${tab}-before-delete`)}`);
+  const { tabs } = await client.meta();
+  await client.deleteRows(tabs.find(entry => entry.title === tab).sheetId, found.map(({ row }) => row));
+  const left = matching((await client.tab(tab)).rows, selector).length;
+  console.log(left ? `Warning: ${left} matching row(s) still there.` : 'Removed.');
+}
+
+async function main(argv) {
+  const flags = { yes: false, all: false, force: false, expect: '' };
+  const args = [];
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index];
+    if (arg === '--yes') flags.yes = true;
+    else if (arg === '--all') flags.all = true;
+    else if (arg === '--force') flags.force = true;
+    else if (arg === '--expect') flags.expect = argv[++index] ?? '';
+    else args.push(arg);
+  }
+  const [command, tab, ...rest] = args;
+  if (!['check', 'backup', 'read', 'set', 'append', 'delete'].includes(command)) fail(USAGE);
+  if (['read', 'set', 'append', 'delete'].includes(command) && !tab) fail(USAGE);
+  if (['set', 'append', 'delete'].includes(command) && !KEYS[tab]) fail(`Only these tabs can be written: ${Object.keys(KEYS).join(', ')}.`);
+  if (flags.yes && !flags.expect) fail('--yes needs --expect <code>: run the preview first and use its code.');
+
+  const config = loadConfig();
+  // The write scope is only requested to apply a previewed change.
+  const client = sheetsClient(config, await getToken(config, flags.yes ? WRITE_SCOPE : READ_SCOPE));
+  if (command === 'check') return check(client);
+  if (command === 'backup') return console.log(`Backup: ${await backup(client, config, null, 'all')}`);
+  if (command === 'read') {
+    const table = await client.tab(tab);
+    const selector = parseSelector(rest, table.headers, tab, { all: true });
+    return console.log(JSON.stringify(matching(table.rows, selector).map(({ row, values }) => ({ row, ...values })), null, 2));
+  }
+  if (command === 'set') return setRow(client, config, tab, rest, flags);
+  if (command === 'append') return appendRows(client, config, tab, rest, flags);
+  return deleteRows(client, config, tab, rest, flags);
+}
+
+const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+if (process.argv[1] && samePath(resolve(process.argv[1]), fileURLToPath(import.meta.url))) {
+  main(process.argv.slice(2)).catch(error => {
+    console.error(error instanceof Stop ? error.message : `Unexpected error: ${error?.message ?? error}`);
+    process.exitCode = 1;
+  });
+}
