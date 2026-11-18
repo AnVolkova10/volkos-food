@@ -173,12 +173,24 @@ function handleAction(method, action, payload) {
 
   // Only migrateSchema creates tabs or columns. Reads and saves report a broken sheet instead of changing it.
   if (action === 'migrateSchema') {
-    const schemaResult = ensureSchema(spreadsheet);
-    return jsonResponse(!hasBlockingErrors(schemaResult.errors), schemaResult, schemaResult.errors, {
-      action,
+    return withScriptLock(action, function () {
+      const schemaResult = ensureSchema(spreadsheet);
+      return jsonResponse(!hasBlockingErrors(schemaResult.errors), schemaResult, schemaResult.errors, {
+        action,
+      });
     });
   }
 
+  if (writeActions.indexOf(action) !== -1) {
+    return withScriptLock(action, function () {
+      return handleWriteAction(spreadsheet, action, payload);
+    });
+  }
+
+  return handleReadAction(spreadsheet, action);
+}
+
+function handleWriteAction(spreadsheet, action, payload) {
   if (action === 'updateInventoryItem') {
     return updateInventoryItem(spreadsheet, payload, action);
   }
@@ -206,6 +218,11 @@ function handleAction(method, action, payload) {
   if (action === 'addRecipeItem') {
     return addRecipeItem(spreadsheet, payload, action);
   }
+
+  return unknownAction(action);
+}
+
+function handleReadAction(spreadsheet, action) {
 
   if (action === 'getItemPrices') {
     const itemsResult = readItems(spreadsheet);
@@ -248,6 +265,29 @@ function handleAction(method, action, payload) {
   }
 
   return unknownAction(action);
+}
+
+const LOCK_WAIT_MS = 20000;
+
+// Saves run one at a time: the lock covers the reads a save makes and its writes, and the writes reach the
+// sheet before another save can read it.
+function withScriptLock(action, work) {
+  const lock = LockService.getScriptLock();
+
+  if (!lock.tryLock(LOCK_WAIT_MS)) {
+    return jsonResponse(false, null, [createIssue({
+      severity: 'error',
+      code: 'busy',
+      message: 'La planilla está ocupada con otro guardado. Probá de nuevo en unos segundos.',
+    })], { action });
+  }
+
+  try {
+    return work();
+  } finally {
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+  }
 }
 
 function unknownAction(action) {
@@ -1484,22 +1524,50 @@ function updateInventoryItem(spreadsheet, payload, action) {
     })], { action });
   }
 
-  const inventoryItem = {
-    itemId: itemId,
-    quantity: quantity,
-    dueDate: parseString(payload.dueDate),
-    notes: parseString(payload.notes),
-    updatedAt: new Date().toISOString(),
-    active: typeof payload.active === 'boolean' ? payload.active : true,
-  };
+  const updatedAt = new Date().toISOString();
 
-  if (activeRows.length === 1) {
-    writeObjectToRow(sheet, context.headerMap, activeRows[0], inventoryItem);
-  } else {
-    appendObjectRow(sheet, context.headerMap, inventoryItem);
+  if (activeRows.length === 0) {
+    const created = {
+      itemId: itemId,
+      quantity: quantity,
+      dueDate: parseString(payload.dueDate),
+      notes: parseString(payload.notes),
+      updatedAt: updatedAt,
+      active: typeof payload.active === 'boolean' ? payload.active : true,
+    };
+    appendObjectRow(sheet, context.headerMap, created);
+    return jsonResponse(true, { inventoryItem: created }, [], { action });
   }
 
-  return jsonResponse(true, { inventoryItem: inventoryItem }, [], { action });
+  // The app sends back the date and notes it read (the date as an ISO string): a field is written only when
+  // it differs from what the cell holds, so an untouched date cell keeps its type.
+  const current = readRowObject(sheet, context.headerMap, activeRows[0]);
+  const changes = { quantity: quantity, updatedAt: updatedAt };
+
+  if (hasOwn(payload, 'dueDate') && parseString(payload.dueDate) !== parseDateString(current.dueDate)) {
+    changes.dueDate = parseString(payload.dueDate);
+  }
+
+  if (hasOwn(payload, 'notes') && parseString(payload.notes) !== parseString(current.notes)) {
+    changes.notes = parseString(payload.notes);
+  }
+
+  if (typeof payload.active === 'boolean') {
+    changes.active = payload.active;
+  }
+
+  const saved = writeObjectToRow(sheet, context.headerMap, activeRows[0], changes);
+
+  return jsonResponse(true, {
+    inventoryItem: {
+      itemId: itemId,
+      quantity: quantity,
+      dueDate: parseDateString(saved.dueDate),
+      notes: parseString(saved.notes),
+      updatedAt: updatedAt,
+      active: parseBoolean(saved.active, true, INVENTORY_SHEET_NAME, activeRows[0], 'active', []),
+    },
+  }, [], { action });
 }
 
 function cookRecipe(spreadsheet, payload, action) {
@@ -1595,7 +1663,9 @@ function cookRecipe(spreadsheet, payload, action) {
     );
   });
 
-  consumptions.forEach(function (consumption) {
+  const totals = sumConsumptionsByItem(consumptions);
+
+  totals.forEach(function (consumption) {
     const inventoryItem = activeInventoryById[consumption.item.id];
     const inventoryUnit = consumption.item.unit;
 
@@ -1610,7 +1680,7 @@ function cookRecipe(spreadsheet, payload, action) {
       return;
     }
 
-    if (inventoryUnit !== consumption.unit) {
+    if (consumption.unitConflict || inventoryUnit !== consumption.unit) {
       errors.push(createIssue({
         tab: INVENTORY_SHEET_NAME,
         id: consumption.item.id,
@@ -1622,7 +1692,7 @@ function cookRecipe(spreadsheet, payload, action) {
       return;
     }
 
-    if (inventoryItem.quantity < consumption.quantity) {
+    if (roundQuantity(inventoryItem.quantity - consumption.quantity) < 0) {
       errors.push(createIssue({
         tab: INVENTORY_SHEET_NAME,
         id: consumption.item.id,
@@ -1640,19 +1710,19 @@ function cookRecipe(spreadsheet, payload, action) {
 
   const inventorySheet = spreadsheet.getSheetByName(INVENTORY_SHEET_NAME);
   const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
+  const rowByItemId = indexActiveInventoryRows(inventorySheet, context.headerMap);
+  const updatedAt = new Date().toISOString();
   const updatedInventory = [];
 
-  consumptions.forEach(function (consumption) {
-    const rows = findInventoryRows(inventorySheet, context.headerMap, consumption.item.id, true);
-    const rowNumber = rows[0];
+  totals.forEach(function (consumption) {
     const currentInventory = activeInventoryById[consumption.item.id];
-    const updatedItem = Object.assign({}, currentInventory, {
-      quantity: currentInventory.quantity - consumption.quantity,
-      updatedAt: new Date().toISOString(),
-    });
+    const quantity = roundQuantity(currentInventory.quantity - consumption.quantity);
 
-    writeObjectToRow(inventorySheet, context.headerMap, rowNumber, updatedItem);
-    updatedInventory.push(updatedItem);
+    writeObjectToRow(inventorySheet, context.headerMap, rowByItemId[consumption.item.id], {
+      quantity: quantity,
+      updatedAt: updatedAt,
+    });
+    updatedInventory.push(Object.assign({}, currentInventory, { quantity: quantity, updatedAt: updatedAt }));
   });
 
   const lowStockWarnings = updatedInventory
@@ -1682,6 +1752,47 @@ function cookRecipe(spreadsheet, payload, action) {
     inventory: updatedInventory,
     lowStockWarnings: lowStockWarnings,
   }, [], { action });
+}
+
+// The same food can appear in more than one row of a recipe: it is checked and deducted once, with the total.
+function sumConsumptionsByItem(consumptions) {
+  const byId = {};
+  const order = [];
+
+  consumptions.forEach(function (consumption) {
+    const id = consumption.item.id;
+
+    if (!byId[id]) {
+      byId[id] = { item: consumption.item, quantity: 0, unit: consumption.unit, unitConflict: false };
+      order.push(id);
+    }
+
+    if (byId[id].unit !== consumption.unit) {
+      byId[id].unitConflict = true;
+    }
+
+    byId[id].quantity = roundQuantity(byId[id].quantity + consumption.quantity);
+  });
+
+  return order.map(function (id) { return byId[id]; });
+}
+
+function indexActiveInventoryRows(sheet, headerMap) {
+  const rowByItemId = {};
+  const lastRow = sheet.getLastRow();
+
+  if (lastRow < 2) return rowByItemId;
+
+  sheet.getRange(2, 1, lastRow - 1, sheet.getLastColumn()).getValues().forEach(function (row, index) {
+    const itemId = parseString(row[headerMap.itemId - 1]);
+    const active = parseBoolean(row[headerMap.active - 1], true, INVENTORY_SHEET_NAME, index + 2, 'active', []);
+
+    if (itemId && active && !rowByItemId[itemId]) {
+      rowByItemId[itemId] = index + 2;
+    }
+  });
+
+  return rowByItemId;
 }
 
 function addConsumptionForAlternativeGroup(
@@ -1845,21 +1956,27 @@ function addItem(spreadsheet, payload, action) {
 function updateItem(spreadsheet, payload, action) {
   const originalId = parseString(payload.originalId);
   const errors = [];
+  const existingItems = readItems(spreadsheet).rows;
+  const existingById = indexBy(existingItems, 'id');
+  const current = existingById[originalId] || {};
+  const pick = function (field, parse) {
+    return hasOwn(payload, field) ? parse(payload[field]) : current[field];
+  };
   const item = {
-    id: parseString(payload.id),
-    name: parseString(payload.name),
-    kind: parseString(payload.kind),
-    cat: parseString(payload.cat),
-    unit: parseString(payload.unit),
-    img: parseString(payload.img),
-    market: parseList(payload.market),
-    storage: parseString(payload.storage),
-    diet: parseList(payload.diet),
-    taste: parseList(payload.taste),
-    base: typeof payload.base === 'boolean' ? payload.base : false,
-    low: parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors),
-    notes: parseString(payload.notes),
-    active: typeof payload.active === 'boolean' ? payload.active : true,
+    id: hasOwn(payload, 'id') ? parseString(payload.id) : originalId,
+    name: pick('name', parseString),
+    kind: pick('kind', parseString),
+    cat: pick('cat', parseString),
+    unit: pick('unit', parseString),
+    img: pick('img', parseString),
+    market: pick('market', parseList),
+    storage: pick('storage', parseString),
+    diet: pick('diet', parseList),
+    taste: pick('taste', parseList),
+    base: hasOwn(payload, 'base') ? parseBoolean(payload.base, false, ITEMS_SHEET_NAME, null, 'base', errors) : current.base,
+    low: hasOwn(payload, 'low') ? parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors) : current.low,
+    notes: pick('notes', parseString),
+    active: hasOwn(payload, 'active') ? parseBoolean(payload.active, true, ITEMS_SHEET_NAME, null, 'active', errors) : current.active,
   };
 
   if (!originalId) {
@@ -1895,9 +2012,6 @@ function updateItem(spreadsheet, payload, action) {
       message: 'low debe ser un número mayor o igual a 0.',
     }));
   }
-
-  const existingItems = readItems(spreadsheet).rows;
-  const existingById = indexBy(existingItems, 'id');
 
   if (!existingById[originalId]) {
     errors.push(createIssue({
@@ -2275,21 +2389,25 @@ function replaceSheetFieldValue(spreadsheet, sheetName, headers, field, previous
   }
 
   const lastRow = context.sheet.getLastRow();
-  const lastColumn = context.sheet.getLastColumn();
 
   if (lastRow < 2) {
     return;
   }
 
-  const values = context.sheet.getRange(2, 1, lastRow - 1, lastColumn).getValues();
+  const columnRange = context.sheet.getRange(2, context.headerMap[field], lastRow - 1, 1);
+  const values = columnRange.getValues();
+  let changed = false;
 
-  values.forEach(function (row, index) {
-    const currentValue = parseString(row[context.headerMap[field] - 1]);
-
-    if (currentValue === previousValue) {
-      context.sheet.getRange(index + 2, context.headerMap[field]).setValue(nextValue);
+  values.forEach(function (row) {
+    if (parseString(row[0]) === previousValue) {
+      row[0] = nextValue;
+      changed = true;
     }
   });
+
+  if (changed) {
+    columnRange.setValues(values);
+  }
 }
 
 function findItemPriceRows(sheet, headerMap, itemId, market, activeOnly) {
@@ -2320,11 +2438,41 @@ function createItemPriceLookupKey(itemId, market) {
   return parseString(itemId).toLowerCase() + '::' + parseString(market).toLowerCase();
 }
 
+// Reads the row once, changes only the given fields and writes it back in one call. The data tabs hold no
+// formulas, so writing the untouched cells back keeps them as they were (dates stay dates).
 function writeObjectToRow(sheet, headerMap, rowNumber, objectValue) {
+  const range = sheet.getRange(rowNumber, 1, 1, sheet.getLastColumn());
+  const row = range.getValues()[0];
+
   Object.keys(objectValue).forEach(function (field) {
     if (!headerMap[field]) return;
-    sheet.getRange(rowNumber, headerMap[field]).setValue(formatCellValue(objectValue[field]));
+    row[headerMap[field] - 1] = formatCellValue(objectValue[field]);
   });
+
+  range.setValues([row]);
+  return rowToObject(row, headerMap);
+}
+
+function readRowObject(sheet, headerMap, rowNumber) {
+  return rowToObject(sheet.getRange(rowNumber, 1, 1, sheet.getLastColumn()).getValues()[0], headerMap);
+}
+
+function rowToObject(row, headerMap) {
+  const object = {};
+
+  Object.keys(headerMap).forEach(function (field) {
+    object[field] = row[headerMap[field] - 1];
+  });
+
+  return object;
+}
+
+function hasOwn(object, key) {
+  return Object.prototype.hasOwnProperty.call(object || {}, key);
+}
+
+function roundQuantity(value) {
+  return Math.round(value * 1000) / 1000;
 }
 
 function appendObjectRow(sheet, headerMap, objectValue) {
