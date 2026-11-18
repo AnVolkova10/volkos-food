@@ -2,7 +2,7 @@
 
 Exploración sin cambios: no se tocó código, planilla ni lo publicado. Se leyó `apps-script/Code.gs` completo (versión 9, la publicada), las cinco pestañas reales con `npm run sheets -- read`, las reglas del frontend que tocan cantidades, el código de la v1 de 2023 que está en la PC y, en Notion, la página de Volko's Food con su «Old» completa.
 
-**Estado al 18/11:** el Sprint 2 arregló E1–E11, E15, E17, M9 y S2 (versiones 10 y 11 del script, probadas en el runtime real). E12, E13 (en el frontend, Sprint 1), E14 (dato) y E16 siguen su curso en el TODO.
+**Estado al 18/11:** el Sprint 2 arregló E1–E11, E15, E17, M9 y S2 (versiones 10 y 11 del script). Probados en el runtime de Google: E1, E4 (incluidos dos guardados a la vez), E5, E8, E9, E11 y S2. Probados solo con los tests locales: E2, E3, M9, E6, E7, E10, E15 y E17, más la respuesta «ocupado», los rechazos por unidad y por texto no numérico, actualizar un precio existente y `migrateSchema` con candado. E13 se arregló en el frontend (Sprint 1); E14 fue un dato; E12 y E16 siguen en el TODO.
 
 Cada hallazgo dice qué es y de dónde sale:
 

@@ -57,7 +57,7 @@ Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
 - [x] Correr `Code.gs` en Node contra una planilla en memoria (`tests/backend/harness.mjs`), con tests que fijan las respuestas que lee la app (`tests/backendContract.test.mjs`).
 - [x] Escribir un test por cada error de la revisión antes de arreglarlo (`tests/backendFixes.test.mjs`).
 - [x] Medir el piso de Apps Script, un pedido que no abre la planilla: ~1 s en caliente, ~4 s en frío. Cada lectura tarda 4–5 s y las seis del arranque, 5–7,4 s: hay 3–4 s de trabajo del script por pedido para recortar (18/11).
-- [x] Confirmar escrituras reales: las 8 acciones de escritura en una implementación temporal (filas `zz_`, backup antes y después, solo cambiaron esas filas) y un guardado en la de la app.
+- [x] Confirmar escrituras reales: las 7 acciones de escritura en una implementación temporal (8 llamadas, una es un rechazo esperado; filas `zz_`, backup antes y después, solo cambiaron esas filas), un guardado en la de la app y dos guardados a la vez, que dejaron una sola fila: el candado funciona en Google.
 - [x] Borrar las implementaciones viejas «v0» y «v0.1» (S2). Las versiones quedan en el historial del script.
 - [x] Poner `LockService` en todas las escrituras (E4).
 - [x] Escribir filas enteras de una vez, no celda por celda (E5, E7).
@@ -66,7 +66,7 @@ Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
 - [x] Rechazar ingredientes repetidos y números que llegan como texto en las recetas (E8, E9); leer bien «1.234,5» (E15).
 - [x] Que un dato mal escrito no haga desaparecer el alimento: se muestra con su error (E10).
 - [x] Que un dato roto en otra fila no bloquee los guardados: cada guardado mira solo lo que toca (E17).
-- [x] Revisar el esquema solo en `migrateSchema`, no en cada pedido (E11). Cada lectura bajó de 4–6 s a 3–4,5 s.
+- [x] Revisar el esquema solo en `migrateSchema`, no en cada pedido (E11). Medido igual que antes, `getItems` en caliente bajó de 4,3–5,1 s a 3,1–4 s (mediana 3,3 s); el piso de Apps Script es ~1,2 s.
 - [x] Corregir los datos sueltos con backup y vista previa: fideos `2.4000000000000004`, precio de pañuelitos en un mercado que no tiene (E14).
 
 ## Sprint 3 - Backend: orden y velocidad
