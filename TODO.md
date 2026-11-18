@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `clasp`. La app usa la versión 9.
+- [x] Backend: Google Sheets + Apps Script, publicado con `clasp`. La app usa la versión 11 (18/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -54,25 +54,26 @@ Objetivo: los dos arreglos que ya pediste. Solo frontend.
 
 Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
 
-- [ ] Correr `Code.gs` en Node contra una planilla en memoria, con tests que fijen lo que hace hoy (propuesta).
-- [ ] Escribir un test por cada error de la revisión antes de arreglarlo.
+- [x] Correr `Code.gs` en Node contra una planilla en memoria (`tests/backend/harness.mjs`), con tests que fijan las respuestas que lee la app (`tests/backendContract.test.mjs`).
+- [x] Escribir un test por cada error de la revisión antes de arreglarlo (`tests/backendFixes.test.mjs`).
 - [x] Medir el piso de Apps Script, un pedido que no abre la planilla: ~1 s en caliente, ~4 s en frío. Cada lectura tarda 4–5 s y las seis del arranque, 5–7,4 s: hay 3–4 s de trabajo del script por pedido para recortar (18/11).
-- [ ] Confirmar una escritura real con la versión publicada.
-- [ ] Borrar las implementaciones viejas «v0» y «v0.1» (S2).
-- [ ] Poner `LockService` en todas las escrituras (E4).
-- [ ] Escribir filas enteras de una vez, no celda por celda (E5, E7).
-- [ ] Hacer que `updateInventoryItem` y `updateItem` cambien solo lo que reciben (E1, E6).
-- [ ] Hacer que `cookRecipe` acumule por alimento, redondee y toque solo cantidad y fecha (E2, E3, M9).
-- [ ] Rechazar ingredientes repetidos y números que llegan como texto en las recetas (E8, E9); leer bien «1.234,5» (E15).
-- [ ] Que un dato mal escrito no haga desaparecer el alimento: se muestra con su error (E10).
-- [ ] Que un dato roto en otra fila no bloquee los guardados: cada guardado mira solo lo que toca (E17).
-- [ ] Revisar el esquema solo en `migrateSchema`, no en cada pedido (E11).
-- [ ] Corregir los datos sueltos con backup y vista previa: fideos `2.4000000000000004`, precio de pañuelitos en un mercado que no tiene (E14).
+- [x] Confirmar escrituras reales: las 8 acciones de escritura en una implementación temporal (filas `zz_`, backup antes y después, solo cambiaron esas filas) y un guardado en la de la app.
+- [x] Borrar las implementaciones viejas «v0» y «v0.1» (S2). Las versiones quedan en el historial del script.
+- [x] Poner `LockService` en todas las escrituras (E4).
+- [x] Escribir filas enteras de una vez, no celda por celda (E5, E7).
+- [x] Hacer que `updateInventoryItem` y `updateItem` cambien solo lo que reciben (E1, E6). La fecha de vencimiento sigue siendo fecha después de guardar.
+- [x] Hacer que `cookRecipe` acumule por alimento, redondee y toque solo cantidad y fecha (E2, E3, M9).
+- [x] Rechazar ingredientes repetidos y números que llegan como texto en las recetas (E8, E9); leer bien «1.234,5» (E15).
+- [x] Que un dato mal escrito no haga desaparecer el alimento: se muestra con su error (E10).
+- [x] Que un dato roto en otra fila no bloquee los guardados: cada guardado mira solo lo que toca (E17).
+- [x] Revisar el esquema solo en `migrateSchema`, no en cada pedido (E11). Cada lectura bajó de 4–6 s a 3–4,5 s.
+- [x] Corregir los datos sueltos con backup y vista previa: fideos `2.4000000000000004`, precio de pañuelitos en un mercado que no tiene (E14).
 
 ## Sprint 3 - Backend: orden y velocidad
 
 Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La arquitectura es una propuesta.
 
+- [ ] Pasar al repo el script de publicación del backend (hoy en una carpeta temporal): push, versión, implementación temporal con lecturas y escrituras, backup antes y después, pase a la app.
 - [ ] Separar `Code.gs` por responsabilidad (rutas, respuestas, esquema, acceso a la planilla, validación, acciones) sin cambiar lo que hace. Ajustar `npm run sheets -- check`, su test y `.claspignore`, que suponen un solo archivo.
 - [ ] Agregar `getBootstrap`: todo lo que necesita la app en un pedido, leyendo cada pestaña una vez.
 - [ ] Pasar la app a `getBootstrap`.

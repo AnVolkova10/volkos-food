@@ -2,6 +2,8 @@
 
 Exploración sin cambios: no se tocó código, planilla ni lo publicado. Se leyó `apps-script/Code.gs` completo (versión 9, la publicada), las cinco pestañas reales con `npm run sheets -- read`, las reglas del frontend que tocan cantidades, el código de la v1 de 2023 que está en la PC y, en Notion, la página de Volko's Food con su «Old» completa.
 
+**Estado al 18/11:** el Sprint 2 arregló E1–E11, E15, E17, M9 y S2 (versiones 10 y 11 del script, probadas en el runtime real). E12, E13 (en el frontend, Sprint 1), E14 (dato) y E16 siguen su curso en el TODO.
+
 Cada hallazgo dice qué es y de dónde sale:
 
 - **Tipo:** bug · consecuencia de diseño · sobra · falta.

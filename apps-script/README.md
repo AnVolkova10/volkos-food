@@ -16,11 +16,17 @@ Mantener `DEBUG_MODE = false` salvo una prueba manual puntual.
 
 Desde `apps-script/`. El id de la implementación que usa la app es lo que va entre `/s/` y `/exec` en `VITE_APPS_SCRIPT_URL`: no escribirlo en docs ni commits.
 
+0. `npm test`: los tests corren `Code.gs` en Node contra una planilla en memoria (`tests/backend/`). Prueban la lógica del script, no el runtime de Google.
 1. `npx @google/clasp push`: reemplaza los archivos del proyecto remoto. La app todavía no cambia.
 2. `npx @google/clasp version "descripción"`: crea una versión inmutable e imprime su número.
-3. Probar antes de tocar la app: `npx @google/clasp deploy -V <versión> -d "temporal"` crea una implementación con otra URL. Leer con `?action=getItems` y borrarla con `npx @google/clasp undeploy <id>`.
-4. `npx @google/clasp redeploy <id de la app> -V <versión> -d "descripción"`: la app pasa a esa versión. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
+3. Probar antes de tocar la app: `npx @google/clasp deploy -V <versión> -d "temporal"` crea una implementación con otra URL que usa la misma planilla.
+   - Backup con `npm run sheets -- backup`.
+   - Las seis lecturas, y una llamada a cada acción de escritura sobre filas con id `zz_` (el candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita).
+   - Otro backup y comparar: solo pueden cambiar las filas `zz_`; una fecha de vencimiento tiene que seguir siendo fecha.
+   - Borrar las filas `zz_` con `npm run sheets -- delete … --force` y la implementación con `npx @google/clasp undeploy <id>`.
+4. `npx @google/clasp redeploy <id de la app> -V <versión> -d "descripción" --json`: la app pasa a esa versión. Juzgar por la respuesta del comando, no por el listado, que tarda en actualizarse. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
 5. Verificar con `?action=getItems` y `?action=getRecipes` en la URL de la app.
+6. Si la versión suma columnas o pestañas, abrir una vez `?action=migrateSchema`: las lecturas y los guardados ya no las crean solos.
 
 Volver atrás: `npx @google/clasp redeploy <id de la app> -V <versión anterior>`. `npx @google/clasp deployments` y `npx @google/clasp versions` listan lo que hay; el listado puede tardar unos segundos en mostrar un cambio. No usar `deploy` para la app: crea otra URL.
 
