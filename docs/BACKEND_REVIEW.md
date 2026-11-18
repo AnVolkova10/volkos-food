@@ -4,6 +4,8 @@ Exploración sin cambios: no se tocó código, planilla ni lo publicado. Se ley�
 
 **Estado al 18/11:** el Sprint 2 arregló E1–E11, E15, E17, M9 y S2 (versiones 10 y 11 del script). Probados en el runtime de Google: E1, E4 (incluidos dos guardados a la vez), E5, E8, E9, E11 y S2. Probados solo con los tests locales: E2, E3, M9, E6, E7, E10, E15 y E17, más la respuesta «ocupado», los rechazos por unidad y por texto no numérico, actualizar un precio existente y `migrateSchema` con candado. E13 se arregló en el frontend (Sprint 1); E14 fue un dato; E12 y E16 siguen en el TODO.
 
+**Estado al 18/11, Sprint 3:** la app abre con `getBootstrap` y calcula en el frontend qué se puede cocinar, qué falta y qué se descuenta (`src/domain/`); cocinar manda la lista de lo que se descuenta (`consumeInventory`) y el backend la aplica con candado. Arreglados E12 y E14 en Compras. S1, a medias: la clave para guardar existe y se activa cuando Ángela carga `WRITE_KEY`; leer sigue abierto. El script quedó en 10 archivos (versión 13, sin cambios de comportamiento) y lo nuevo salió aparte (versión 14). Probado en el runtime de Google: `getBootstrap`, `consumeInventory` (descuenta; si no alcanza, rechaza sin tocar nada), un guardado con clave mientras la clave no está cargada, las lecturas y `cookRecipe` que todavía usan las pestañas viejas. Probado solo con los tests locales: el rechazo sin clave o con otra clave. E16 sigue igual: la regla pasó al frontend sin cambios, para poder compararla con el backend.
+
 Cada hallazgo dice qué es y de dónde sale:
 
 - **Tipo:** bug · consecuencia de diseño · sobra · falta.
@@ -79,6 +81,7 @@ Mi recomendación: **B para lo que se cuenta o pesa y C para lo demás**, migran
 - **Medido hoy:** cada lectura tarda entre 4 y 6,7 segundos. La app hace seis al abrir.
 - **Por qué:** cada pedido abre la planilla, revisa el esquema (cinco lecturas de encabezados) y lee cuatro pestañas completas, aunque le pidan una sola. `getItems` lee también todas las recetas.
 - **Qué lo baja:** una sola lectura al abrir (`getBootstrap`), no revisar el esquema en cada pedido y leer solo lo que se pide.
+- **Después del Sprint 3 (versión 14, medido en vivo, 5 veces cada uno):** `getBootstrap` tarda 2,9–4,9 s (mediana 4,2 s); las seis lecturas viejas en paralelo, 3,8–6,6 s (mediana 4,9 s). La apertura casi no se acorta: el piso de Apps Script (~1,2 s) más leer las cinco pestañas se lleva casi todo. Lo que sí cambió: un pedido en vez de seis, y «qué se puede cocinar» ya no espera ~5 s al backend después de cada cambio de stock.
 
 ## 4. Seguridad
 

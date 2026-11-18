@@ -49,6 +49,8 @@ No se escribió nada en la planilla real durante el desarrollo: las escrituras s
 
 No se tocó `apps-script/Code.gs`. Para cuando se automatice el despliegue:
 
+Al 18/11, del 1 al 4 están hechos (Sprints 2 y 3, versiones 11 y 14 del script); el 5 y el 6 están en el Sprint 5 del [TODO](../TODO.md).
+
 1. **Una sola lectura al abrir** (`getBootstrap`) en vez de seis pedidos que releen la planilla cada uno.
 2. **`LockService` en las escrituras**, para no depender de que el cliente las ordene.
 3. **`updateInventoryItem` parcial**: hoy pisa `dueDate` y `notes` con lo que recibe.

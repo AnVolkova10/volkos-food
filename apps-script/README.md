@@ -7,10 +7,10 @@ Fuente versionada del Google Apps Script web app de Volko's Food. Los `.gs` de e
 Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global, así que el orden no importa: `Config.gs` solo tiene literales y los demás los leen dentro de funciones.
 
 - `Config.gs`: nombres de pestañas, columnas y límites.
-- `Router.gs`: `doGet`/`doPost`, qué acción corre y bajo qué candado.
+- `Router.gs`: `doGet`/`doPost`, qué acción corre, bajo qué candado y la clave para guardar.
 - `Responses.gs`: la respuesta de siempre (`ok`, `data`, `errors`, `meta`) y cómo se pesan los errores.
 - `Sheet.gs`: abrir la planilla, encabezados, leer y escribir filas.
-- `Model.gs`: leer cada pestaña y validar las referencias.
+- `Model.gs`: leer cada pestaña, validar las referencias y `getBootstrap`.
 - `Inventory.gs`, `Catalog.gs`, `Recipes.gs`: las acciones de escritura.
 - `Availability.gs`: qué se puede cocinar, para versiones viejas de la app (ver TODO).
 - `Values.gs`: leer y escribir valores de celdas, sin acceso a la planilla.
@@ -21,31 +21,34 @@ Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global,
 - **Proyecto:** `apps-script/.clasp.json`, ignorado por git, guarda el id del script: `{ "scriptId": "<id>", "rootDir": ".", "scriptExtensions": [".gs"] }`.
 - **Qué se sube:** `.claspignore` deja pasar solo los `.gs` y `appsscript.json`; `npx @google/clasp status` lista qué se subiría.
 - **Planilla:** su id no está en el código. Vive en Apps Script → Configuración del proyecto → Propiedades del script, con el nombre `SPREADSHEET_ID`. Sin esa propiedad, cada pedido responde `missing_spreadsheet_id`.
+- **Clave para guardar (opcional):** la propiedad del script `WRITE_KEY`. Sin valor, cualquiera con la URL puede guardar. Con valor, un guardado que no trae la misma clave responde `unauthorized` («Falta la clave para guardar: cargala en Ajustes.»); leer no la necesita. Para activarla sin dejar a nadie afuera: primero escribirla en la app, en Ajustes → Clave para guardar, en cada dispositivo; después crear `WRITE_KEY` con el mismo valor en Configuración del proyecto → Propiedades del script. Para desactivarla, borrar la propiedad. No va en el código, ni en `.env`, ni en Vercel.
 - **Windows:** correr clasp desde una ruta con la unidad en mayúscula (`C:/Users/...`). Con `c:`, clasp confunde la carpeta con un enlace y se niega a subir.
 
 Mantener `DEBUG_MODE = false` salvo una prueba manual puntual.
 
 ## Publicar
 
-Desde `apps-script/`. El id de la implementación que usa la app es lo que va entre `/s/` y `/exec` en `VITE_APPS_SCRIPT_URL`: no escribirlo en docs ni commits.
+Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz del repo. No imprime ids ni URLs: el de la app sale de `VITE_APPS_SCRIPT_URL` en `.env`, y el de la implementación temporal queda en `apps-script/.test-deployment`, ignorado por git. Arreglos, reestructura y cambios de API van en versiones separadas.
 
 0. `npm test`: los tests corren el backend en Node contra una planilla en memoria (`tests/backend/`). Prueban la lógica del script, no el runtime de Google.
-1. `npx @google/clasp push`: reemplaza los archivos del proyecto remoto. La app todavía no cambia.
-2. `npx @google/clasp version "descripción"`: crea una versión inmutable e imprime su número.
-3. Probar antes de tocar la app: `npx @google/clasp deploy -V <versión> -d "temporal"` crea una implementación con otra URL que usa la misma planilla.
-   - Backup con `npm run sheets -- backup`.
-   - Las seis lecturas, y una llamada a cada acción de escritura sobre filas con id `zz_` (el candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita).
-   - Otro backup y comparar: solo pueden cambiar las filas `zz_`; una fecha de vencimiento tiene que seguir siendo fecha.
-   - Borrar las filas `zz_` con `npm run sheets -- delete … --force` y la implementación con `npx @google/clasp undeploy <id>`.
-4. `npx @google/clasp redeploy <id de la app> -V <versión> -d "descripción" --json`: la app pasa a esa versión. Juzgar por la respuesta del comando, no por el listado, que tarda en actualizarse. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
-5. Verificar con `?action=getItems` y `?action=getRecipes` en la URL de la app.
-6. Si la versión suma columnas o pestañas, abrir una vez `?action=migrateSchema`: las lecturas y los guardados ya no las crean solos.
+1. `npm run backend:release -- backup`.
+2. `npm run backend:release -- push`: reemplaza los archivos del proyecto remoto; la app todavía no cambia. Falla si clasp saltea la subida, que es lo que hace sin avisar cuando `appsscript.json` difiere del remoto (también por el fin de línea) y no puede preguntar. Si el del repo es el correcto: `push --force`.
+3. `npm run backend:release -- version "descripción"`: crea una versión inmutable y dice su número.
+4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla, y las lecturas: `getBootstrap` y las que todavía hacen las pestañas viejas. Para mover una temporal que ya existe: `test-redeploy <n>`.
+5. `npm run backend:release -- write-check` y `date-check`: una llamada a cada acción de escritura sobre filas `zz_` (dos son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. Si el backend pide clave, cargarla antes en `BACKEND_WRITE_KEY` (PowerShell: `$env:BACKEND_WRITE_KEY = "…"`).
+6. `npm run backend:release -- backup` y `diff`: solo pueden aparecer las filas `zz_` y el `updatedAt` de la fila con vencimiento.
+7. `npm run backend:release -- cleanup`, otro `backup` y `diff <backup del paso 1> <el último>`: solo queda ese `updatedAt`.
+8. `npm run backend:release -- promote <n> "descripción"`: la app pasa a esa versión, juzgado por la respuesta del comando y no por el listado, que tarda en actualizarse; después lee en vivo. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
+9. `npm run backend:release -- undeploy-test`.
+10. Si la versión suma columnas o pestañas, abrir una vez `?action=migrateSchema`: las lecturas y los guardados ya no las crean solos.
 
-Volver atrás: `npx @google/clasp redeploy <id de la app> -V <versión anterior>`. `npx @google/clasp deployments` y `npx @google/clasp versions` listan lo que hay; el listado puede tardar unos segundos en mostrar un cambio. No usar `deploy` para la app: crea otra URL.
+Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
+
+La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos y la 14 suma `getBootstrap`, `consumeInventory` y la clave.
 
 ## Configuración del web app
 
-`appsscript.json` la fija: el script corre como quien lo publica (`USER_DEPLOYING`) y acepta pedidos sin login (`ANYONE_ANONYMOUS`). Cualquiera con la URL `/exec` puede leer y escribir la planilla, así que no hay que compartirla.
+`appsscript.json` la fija: el script corre como quien lo publica (`USER_DEPLOYING`) y acepta pedidos sin login (`ANYONE_ANONYMOUS`). Cualquiera con la URL `/exec` puede leer la planilla, y también guardar mientras `WRITE_KEY` no tenga valor. La URL está dentro del sitio publicado: lo que protege los guardados es la clave.
 
 Si el frontend devuelve errores de permisos, revisar primero el acceso de la implementación y que se esté usando la URL `/exec`, no `/dev`.
 
@@ -73,6 +76,7 @@ Esperado:
 Abrir:
 
 ```txt
+WEB_APP_URL?action=getBootstrap
 WEB_APP_URL?action=getItems
 WEB_APP_URL?action=getInventory
 WEB_APP_URL?action=getItemPrices
@@ -84,6 +88,7 @@ WEB_APP_URL?action=getShoppingListCandidates
 
 Esperado:
 
+- `getBootstrap` devuelve las cinco pestañas juntas: `items`, `inventory`, `itemPrices`, `recipes`, `recipeItems`. Es lo único que lee la app; las demás quedan para pestañas viejas.
 - Todas responden JSON.
 - Todas devuelven `{ ok, data, errors, meta }`.
 - Si la planilla todavía está vacía, pueden devolver arrays vacíos.
@@ -177,9 +182,33 @@ Esperado:
 - Devuelve `ok: true`.
 - Devuelve `data.item` y `data.previousItemId`.
 
-### Cocinar receta
+### Cocinar: `consumeInventory`
 
-Probar `cookRecipe` recién después de tener:
+La app manda la lista de lo que se descuenta, armada en el panel de cocinar con las alternativas, los opcionales y las cantidades que se eligieron. `recipeId` solo se devuelve en la respuesta.
+
+```json
+{
+  "action": "consumeInventory",
+  "payload": {
+    "recipeId": "tortilla",
+    "consumptions": [
+      { "itemId": "egg", "quantity": 3, "unit": "unit" },
+      { "itemId": "bell_pepper", "quantity": 0.5 }
+    ]
+  },
+  "key": "la clave, solo si WRITE_KEY tiene valor"
+}
+```
+
+Esperado:
+
+- Valida todo antes de escribir y, con un error, no descuenta nada: lista vacía (`missing_required_field`), alimento inexistente o archivado (`broken_reference`), herramienta o insumo (`not_deductible`), cantidad que no es mayor a 0 (`invalid_number`), unidad distinta a la del alimento (`unit_mismatch`), sin fila de stock (`missing_stock`), stock que no alcanza (`not_enough_stock`).
+- Un alimento que aparece dos veces se suma antes de validar. Redondea y toca solo la cantidad y `updatedAt`, una escritura por fila, con candado.
+- Devuelve `data.inventory` con las filas que cambiaron. Lo que quedó en 0 o en su mínimo lo calcula la app.
+
+### Cocinar receta (pestañas viejas): `cookRecipe`
+
+Se quita cuando ninguna pestaña abierta lo use (ver TODO). Probar `cookRecipe` recién después de tener:
 
 - Una receta activa en `Recipes`.
 - Sus filas en `RecipeItems`.
@@ -218,24 +247,20 @@ Esperado:
 
 GET:
 
+- `getBootstrap`: todo lo que lee la app, en un pedido.
 - `migrateSchema`
-- `getItems`
-- `getInventory`
-- `getItemPrices`
-- `getRecipes`
-- `getRecipeItems`
-- `getAvailableRecipes`
-- `getShoppingListCandidates`
+- Para las pestañas abiertas antes del Sprint 3, hasta quitarlas (ver TODO): `getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `getShoppingListCandidates`.
 
-POST:
+POST (con `key` en el cuerpo cuando `WRITE_KEY` tiene valor):
 
 - `updateInventoryItem`
 - `updateItem`
-- `cookRecipe`
+- `consumeInventory`
 - `addItem`
 - `upsertItemPrice`
 - `addRecipe`
 - `addRecipeItem`
+- `cookRecipe`: solo para las pestañas viejas, hasta quitarlo.
 
 ## Shape de respuesta
 
@@ -257,6 +282,7 @@ Reglas:
 - `meta.action` identifica la acción.
 - `meta.timestamp` indica cuándo respondió Apps Script.
 - `meta.hasWarnings` indica si hay warnings.
+- Un guardado sin la clave correcta responde `ok: false`, `data: null` y un error `unauthorized`; con la planilla ocupada por otro guardado, `busy`.
 
 ## Schema MVP
 
@@ -301,4 +327,4 @@ recipeId, itemId, quantity, unit, requirement, groupId, groupRule, notes
 - No versionar IDs reales, tokens ni URLs privadas.
 - No pegar contenido real de `.env` en issues, docs o commits.
 - Si alguna vez cambia la URL `/exec`, actualizar `VITE_APPS_SCRIPT_URL` en `.env` y en Vercel.
-- Si el script crece mucho, evaluar separarlo en varios archivos (`.claspignore` tiene que dejarlos pasar).
+- La clave para guardar vive en las propiedades del script (`WRITE_KEY`) y en cada dispositivo (Ajustes). No va en el código, en `.env`, en Vercel ni en docs.

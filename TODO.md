@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `clasp`. La app usa la versión 11 (18/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 14 (18/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -73,15 +73,16 @@ Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
 
 Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La arquitectura es una propuesta.
 
-- [ ] Pasar al repo el script de publicación del backend (hoy en una carpeta temporal): push, versión, implementación temporal con lecturas y escrituras, backup antes y después, pase a la app.
-- [x] Separar `Code.gs` por responsabilidad en 10 archivos sin cambiar lo que hace; `npm run sheets -- check`, su test y `.claspignore` leen todos los `.gs`.
-- [ ] Agregar `getBootstrap`: todo lo que necesita la app en un pedido, leyendo cada pestaña una vez.
-- [ ] Pasar la app a `getBootstrap`.
-- [ ] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta. El backend solo guarda y valida.
-- [ ] Cocinar: la app manda lo que se descuenta y el backend lo aplica con candado, controlando el stock (cambio de contrato).
-- [ ] Compras: mostrar los alimentos sin fila de stock (E12) y los precios aunque el mercado no esté en la lista (E14).
-- [ ] Quitar `getAvailableRecipes` y `getShoppingListCandidates` cuando ninguna pestaña abierta los use.
-- [ ] Pedir una clave para escribir (S1): la app la manda desde Ajustes y el backend la exige recién cuando está cargada en cada dispositivo.
+- [x] Pasar al repo el script de publicación del backend: `npm run backend:release` (`scripts/release-backend.mjs`). Push, versión, implementación temporal con lecturas y escrituras sobre filas `zz_`, backup y diff, limpieza y pase a la app, sin imprimir ids.
+- [x] Separar `Code.gs` por responsabilidad en 10 archivos sin cambiar lo que hace; `npm run sheets -- check`, su test y `.claspignore` leen todos los `.gs`. Publicado solo, en la versión 13.
+- [x] Agregar `getBootstrap`: todo lo que necesita la app en un pedido, leyendo cada pestaña una vez (versión 14).
+- [x] Pasar la app a `getBootstrap`: abre con un pedido, no seis. Medido en vivo: 2,9–4,9 s (mediana 4,2 s), contra 3,8–6,6 s (mediana 4,9 s) de las seis lecturas en paralelo.
+- [x] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta (`src/domain/`). Da lo mismo que el backend en todas las ramas (`tests/availabilityParity.test.mjs`) y se actualiza al instante con cada cambio de stock.
+- [x] Cocinar: la app manda lo que se descuenta y el backend lo aplica con candado, controlando el stock (`consumeInventory`, versión 14). Probado en Google: descuenta, y si no alcanza rechaza sin tocar nada.
+- [x] Compras: mostrar los alimentos sin fila de stock (E12) y los precios aunque el mercado no esté en la lista (E14).
+- [x] Pedir una clave para escribir (S1): la app la manda desde Ajustes («Clave para guardar») y el backend la exige solo si la propiedad `WRITE_KEY` tiene valor (versión 14).
+- [ ] **Ángela:** activar la clave. Primero escribirla en Ajustes en cada dispositivo; después cargarla en Apps Script → Configuración del proyecto → Propiedades del script, como `WRITE_KEY`. Pasos en `apps-script/README.md`.
+- [ ] Quitar lo que la app ya no usa (`getAvailableRecipes`, `getShoppingListCandidates`, `cookRecipe` y las lecturas por pestaña) cuando ninguna pestaña abierta lo use: después de que Ángela recargue la app en el celu y en la compu.
 
 ## Sprint 4 - Medidas (B + C)
 
@@ -129,7 +130,9 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 ## Cosas por cerrar
 
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
-- [ ] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel). Decide: Ángela. Default: commit sin push hasta que responda.
+- [x] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel): sí, Ángela lo pidió al cerrar los Sprints 2 y 3 (18/11).
+- [ ] **Cuándo una receta «falta poco» y cuándo está bloqueada (E16).** Hoy cuenta faltantes de a uno: falta 1 obligatorio → falta poco; faltan 1 obligatorio y 1 básico → bloqueada. La regla pasó al frontend sin cambios, para poder compararla con el backend. Decide: Ángela. Default: revisarla en el Sprint 4, con las medidas nuevas.
+- [ ] **Lecturas con clave.** La clave protege los guardados; leer la planilla sigue abierto para quien tenga la URL, que está dentro del sitio publicado. Pedirla también para leer obliga a cargarla antes de ver nada en cada dispositivo. Decide: Ángela. Default: solo para guardar.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).

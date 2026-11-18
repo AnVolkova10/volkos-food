@@ -11,8 +11,15 @@ npm run dev
 
 Vite informa la dirección local. La app lee y escribe a través de `VITE_APPS_SCRIPT_URL`, configurada localmente en `.env`; no publicar su valor ni los datos de la planilla. Las instrucciones del backend están en [apps-script/README.md](apps-script/README.md).
 
+Para probar sin tocar la planilla, `npm run backend:local` corre el backend real en memoria sobre el último backup (`-- --fixture` usa la cocina chica de los tests; con `LOCAL_WRITE_KEY` pide clave para guardar). Lo que se guarda vive solo en esa memoria. La app apunta ahí desde otra terminal:
+
 ```sh
-npm test        # reglas de la mesa, cantidades, fechas, ilustraciones y el acceso directo a la planilla
+npm run backend:local
+VITE_APPS_SCRIPT_URL=http://localhost:8787/exec npm run dev   # PowerShell: $env:VITE_APPS_SCRIPT_URL='http://localhost:8787/exec'; npm run dev
+```
+
+```sh
+npm test        # reglas de la app, el backend en memoria y los scripts de la planilla y de publicación
 npm run lint
 npm run build
 ```
@@ -31,9 +38,9 @@ npm run build
 - **Recetas:** el recetario ordenado por lo que se puede cocinar hoy, lo que casi y lo que queda para después. Cada receta se dibuja con sus ingredientes.
 - **Compras:** lo que llegó a su mínimo o se terminó, por lugar de compra, con «Ya compré» para reponer.
 - **Agregar:** alimento o receta en un panel lateral. Escribir un nombre conocido ya elige la ilustración y la categoría.
-- **Ajustes:** estado de la lectura de la planilla, avisos de datos, archivados y la copia guardada en el dispositivo.
+- **Ajustes:** estado de la lectura de la planilla, avisos de datos, archivados, la clave para guardar y la copia guardada en el dispositivo.
 
-La app guarda en el dispositivo la última lectura de la planilla, así que abre al instante y se actualiza por detrás. Los formularios de alta conservan lo escrito si se cierran, mientras la pestaña siga abierta.
+La app lee toda la planilla en un pedido y guarda en el dispositivo la última lectura, así que abre al instante y se actualiza por detrás. Qué se puede cocinar y qué falta comprar lo calcula ella misma: cambia apenas cambia una cantidad. Los formularios de alta conservan lo escrito si se cierran, mientras la pestaña siga abierta.
 
 ## Cómo está armada
 
@@ -41,10 +48,12 @@ React + TypeScript + Vite, Zustand y CSS Modules. Google Apps Script + Sheets co
 
 - `src/app/` — armazón, navegación por hash (`#/recetas`, `#/receta/<id>`, paneles con `?panel=`).
 - `src/store/useStore.ts` — datos, estado por recurso, copia local y cola de escrituras (una a la vez; las cantidades se muestran al instante y se confirman después).
-- `src/screens/*Model.ts` — reglas de formularios, cocina, compras y disponibilidad, sin interfaz.
+- `src/domain/` — qué se puede cocinar, qué falta comprar y qué se descuenta al cocinar, sin interfaz. Los tests de Node los importan directo.
+- `src/screens/*Model.ts` — reglas de formularios, del detalle de receta y del panel de cocinar, sin interfaz.
 - `src/utils/matLayout.ts` — reparto de bandejas y objetos en la mesa.
 - `src/utils/foodArtwork.ts` — qué ilustración y qué bandeja le toca a cada nombre.
 - `src/assets/food-atlas.webp` — atlas de ilustraciones (9 × 9 celdas).
+- `apps-script/` — el backend, un archivo por responsabilidad. Se publica con `npm run backend:release`.
 
 Las fuentes DM Sans y Fraunces se sirven localmente; sus licencias OFL están en `public/fonts/`.
 
