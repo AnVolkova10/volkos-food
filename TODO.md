@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 15 (18/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 16 (18/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -81,7 +81,8 @@ Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La 
 - [x] Cocinar: la app manda lo que se descuenta y el backend lo aplica con candado, controlando el stock (`consumeInventory`, versión 14). Probado en Google: descuenta, y si no alcanza rechaza sin tocar nada.
 - [x] Compras: mostrar los alimentos sin fila de stock (E12) y los precios aunque el mercado no esté en la lista (E14).
 - [x] Pedir una clave para escribir (S1): la app la manda desde Ajustes («Clave para guardar») y el backend la exige solo si la propiedad `WRITE_KEY` tiene valor (versión 14).
-- [x] **Ángela:** activar la clave (18/11). Probado en Google: sin clave o con otra, el guardado se rechaza con «Falta la clave para guardar»; con la clave, guarda; leer no la pide. Para publicar el backend, el script la toma de `.env.release`, ignorado por git, sin mostrarla.
+- [x] **Ángela:** activar la clave (18/11). Probado en Google: sin clave o con otra, el guardado se rechaza con «Falta la clave para guardar»; con la clave, guarda. Para publicar el backend, el script la toma de `.env.release`, ignorado por git, sin mostrarla.
+- [x] Pedir la clave también para leer (versión 16): sin ella no se lee ni se guarda, y el rechazo llega antes de abrir la planilla. Un dispositivo sin la clave ve una puerta («Knock, knock») en lugar de la cocina hasta escribirla; con una equivocada, la puerta se sacude y no la guarda. Probado en el sitio publicado, en un navegador nuevo: la puerta, ningún dato de la cocina, y una clave equivocada rechazada.
 - [x] Arreglo que salió de esa comparación: con manteca y queso crema en stock, cocinar tostadas fallaba siempre. `cookRecipe` pedía elegir el untable aunque las dos opciones son básicos, que no se descuentan, y el panel no ofrece el grupo. Con `consumeInventory` descuenta solo el pan.
 - [x] Pasar a `src/domain/cooking.ts`, con tests, la lista de lo que se descuenta. Comparada con `cookRecipe` antes de quitarlo: el mismo stock en seis combinaciones; la única diferencia son las tostadas.
 - [x] Quitar lo que la app ya no usa: las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates`, `cookRecipe` y `Availability.gs` entero (versión 15). Probado en Google: responden «acción desconocida», y las 10 escrituras de prueba pasan con la clave.
@@ -135,7 +136,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
 - [x] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel): es regla desde el 18/11.
 - [ ] **Cuándo una receta «falta poco» y cuándo está bloqueada (E16).** Hoy cuenta faltantes de a uno: falta 1 obligatorio → falta poco; faltan 1 obligatorio y 1 básico → bloqueada. La regla pasó al frontend sin cambios, para poder compararla con el backend. Decide: Ángela. Default: revisarla en el Sprint 4, con las medidas nuevas.
-- [ ] **Lecturas con clave.** La clave protege los guardados; leer sigue abierto, y hoy cualquiera que abra el sitio ve la cocina. Pedirla también para leer lo cierra: los dispositivos que ya la tienen abren igual que ahora, uno nuevo no ve nada hasta escribirla. No frena a un bot: cada pedido corre el script igual, con clave o sin ella. Decide: Ángela. Default: solo para guardar.
+- [x] **Lecturas con clave:** sí (18/11), hecho en la versión 16. Cierra que cualquiera vea la cocina; un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva datos.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).

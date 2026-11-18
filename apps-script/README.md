@@ -20,7 +20,7 @@ Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global,
 - **Proyecto:** `apps-script/.clasp.json`, ignorado por git, guarda el id del script: `{ "scriptId": "<id>", "rootDir": ".", "scriptExtensions": [".gs"] }`.
 - **Qué se sube:** `.claspignore` deja pasar solo los `.gs` y `appsscript.json`; `npx @google/clasp status` lista qué se subiría.
 - **Planilla:** su id no está en el código. Vive en Apps Script → Configuración del proyecto → Propiedades del script, con el nombre `SPREADSHEET_ID`. Sin esa propiedad, cada pedido responde `missing_spreadsheet_id`.
-- **Clave para guardar (opcional):** la propiedad del script `WRITE_KEY`. Sin valor, cualquiera con la URL puede guardar. Con valor, un guardado que no trae la misma clave responde `unauthorized` («Falta la clave para guardar: cargala en Ajustes.»); leer no la necesita. Para activarla sin dejar a nadie afuera: primero escribirla en la app, en Ajustes → Clave para guardar, en cada dispositivo; después crear `WRITE_KEY` con el mismo valor en Configuración del proyecto → Propiedades del script. Para desactivarla, borrar la propiedad. No va en el código, ni en `.env`, ni en Vercel.
+- **Clave (opcional):** la propiedad del script `WRITE_KEY`. Sin valor, cualquiera con la URL puede leer y guardar. Con valor (desde la versión 16), un pedido que no trae la misma clave responde `unauthorized` antes de abrir la planilla: «Falta la clave para entrar.» al leer, «Falta la clave para guardar: cargala en Ajustes.» al guardar. La app la manda en la dirección al leer (`&key=`) y en el cuerpo al guardar; un dispositivo sin la clave ve una puerta hasta escribirla. Para activarla sin dejar a nadie afuera: primero escribirla en la app, en Ajustes → Clave, en cada dispositivo; después crear `WRITE_KEY` con el mismo valor en Configuración del proyecto → Propiedades del script. Para desactivarla, borrar la propiedad. No va en el código, ni en `.env`, ni en Vercel; para publicar, va en `.env.release`.
 - **Windows:** correr clasp desde una ruta con la unidad en mayúscula (`C:/Users/...`). Con `c:`, clasp confunde la carpeta con un enlace y se niega a subir.
 
 Mantener `DEBUG_MODE = false` salvo una prueba manual puntual.
@@ -33,7 +33,7 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 1. `npm run backend:release -- backup`.
 2. `npm run backend:release -- push`: reemplaza los archivos del proyecto remoto; la app todavía no cambia. Falla si clasp saltea la subida, que es lo que hace sin avisar cuando `appsscript.json` difiere del remoto (también por el fin de línea) y no puede preguntar. Si el del repo es el correcto: `push --force`.
 3. `npm run backend:release -- version "descripción"`: crea una versión inmutable y dice su número.
-4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla, y la lectura de la app (`getBootstrap`). Para mover una temporal que ya existe: `test-redeploy <n>`.
+4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla, y la lectura de la app (`getBootstrap`): con la clave tiene que leer, y sin ella, rechazarse. Para mover una temporal que ya existe: `test-redeploy <n>`.
 5. `npm run backend:release -- write-check` y `date-check`: una llamada a cada acción de escritura sobre filas `zz_` (dos son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. La clave (la propiedad `WRITE_KEY`) sale de `BACKEND_WRITE_KEY`, en la terminal o en `.env.release`, ignorado por git: el script la manda y nunca la muestra.
 6. `npm run backend:release -- backup` y `diff`: solo pueden aparecer las filas `zz_` y el `updatedAt` de la fila con vencimiento.
 7. `npm run backend:release -- cleanup`, otro `backup` y `diff <backup del paso 1> <el último>`: solo queda ese `updatedAt`.
@@ -41,19 +41,19 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 9. `npm run backend:release -- undeploy-test`.
 10. Si la versión suma columnas o pestañas, abrir una vez `?action=migrateSchema` (con `&key=<clave>` si `WRITE_KEY` tiene valor): las lecturas y los guardados ya no las crean solos.
 
-Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
+Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. Volver de la 16 a la 15 no rompe nada: la lectura vuelve a quedar abierta. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
 
-La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, y la 15 quita lo que la app ya no usa: las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`.
+La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, la 15 quita lo que la app ya no usa (las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`) y la 16 pide la clave también para leer.
 
 ## Configuración del web app
 
-`appsscript.json` la fija: el script corre como quien lo publica (`USER_DEPLOYING`) y acepta pedidos sin login (`ANYONE_ANONYMOUS`). Cualquiera con la URL `/exec` puede leer la planilla, y también guardar mientras `WRITE_KEY` no tenga valor. La URL está dentro del sitio publicado: lo que protege los guardados es la clave.
+`appsscript.json` la fija: el script corre como quien lo publica (`USER_DEPLOYING`) y acepta pedidos sin login (`ANYONE_ANONYMOUS`). Mientras `WRITE_KEY` no tenga valor, cualquiera con la URL `/exec` puede leer y guardar; con la clave cargada, sin ella no se hace ninguna de las dos cosas. La URL está dentro del sitio publicado, así que lo que protege la planilla es la clave. Un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva nada.
 
 Si el frontend devuelve errores de permisos, revisar primero el acceso de la implementación y que se esté usando la URL `/exec`, no `/dev`.
 
 ## Pruebas manuales después del deploy
 
-Reemplazar `WEB_APP_URL` por la URL `/exec`. Con `WRITE_KEY` cargada, cada POST lleva `"key": "<clave>"` junto a `action` y `payload`.
+Reemplazar `WEB_APP_URL` por la URL `/exec`. Con `WRITE_KEY` cargada, cada GET lleva `&key=<clave>` y cada POST, `"key": "<clave>"` junto a `action` y `payload`.
 
 ### Schema
 
@@ -83,6 +83,7 @@ WEB_APP_URL?action=getBootstrap
 Esperado:
 
 - Devuelve las cinco pestañas juntas: `items`, `inventory`, `itemPrices`, `recipes`, `recipeItems`. Es lo único que lee la app.
+- Con `WRITE_KEY` cargada: `WEB_APP_URL?action=getBootstrap&key=<clave>`. Sin la clave responde `unauthorized` y `data: null`.
 - Responde JSON con `{ ok, data, errors, meta }`.
 - Si la planilla todavía está vacía, devuelve arrays vacíos.
 - Si hay filas mal formadas, aparecen en `errors` sin romper todo cuando todavía hay datos útiles.
@@ -201,7 +202,7 @@ Esperado:
 
 ## Actions disponibles
 
-GET:
+GET (con `key` en la dirección cuando `WRITE_KEY` tiene valor):
 
 - `getBootstrap`: todo lo que lee la app, en un pedido.
 - `migrateSchema`
@@ -236,7 +237,7 @@ Reglas:
 - `meta.action` identifica la acción.
 - `meta.timestamp` indica cuándo respondió Apps Script.
 - `meta.hasWarnings` indica si hay warnings.
-- Un guardado sin la clave correcta responde `ok: false`, `data: null` y un error `unauthorized`; con la planilla ocupada por otro guardado, `busy`.
+- Un pedido sin la clave correcta responde `ok: false`, `data: null` y un error `unauthorized`; un guardado con la planilla ocupada por otro, `busy`.
 
 ## Schema MVP
 
@@ -281,4 +282,4 @@ recipeId, itemId, quantity, unit, requirement, groupId, groupRule, notes
 - No versionar IDs reales, tokens ni URLs privadas.
 - No pegar contenido real de `.env` en issues, docs o commits.
 - Si alguna vez cambia la URL `/exec`, actualizar `VITE_APPS_SCRIPT_URL` en `.env` y en Vercel.
-- La clave para guardar vive en las propiedades del script (`WRITE_KEY`) y en cada dispositivo (Ajustes). No va en el código, en `.env`, en Vercel ni en docs.
+- La clave vive en tres lugares: las propiedades del script (`WRITE_KEY`), cada dispositivo (Ajustes) y, para publicar, `.env.release`. Si cambia, se cambia en los tres. No va en el código, en `.env`, en Vercel ni en docs.
