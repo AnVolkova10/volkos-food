@@ -1,0 +1,155 @@
+# TODO - Volko's Food
+
+Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
+
+## Cómo usar este TODO
+
+- [x] Se lee y se ejecuta de arriba hacia abajo.
+- [x] Los sprints son por objetivo, no por fecha. Al cerrar cada uno, Ángela lo revisa antes de seguir.
+- [x] Primero la base: corregir, limpiar y cargar todos los alimentos y recetas. Las funciones nuevas esperan en el backlog hasta cerrar el Sprint 6.
+- [x] En cada sprint va solo lo que se puede hacer ya. Lo que espera una decisión va en «Cosas por cerrar», con quién decide y un default para seguir.
+- [x] Un ítem nuevo se conversa antes de construirlo.
+- [x] Lo que Ángela anota en Notion (Personal / Projects / Volko's Food) se pasa acá antes de hacerlo.
+- [x] Cada sprint cierra con lint, tests, build y commit.
+- [x] Backend: primero tests locales que fijen lo que hace hoy; después un arreglo por test; se publica de a poco, con prueba previa. Arreglos, reestructura y cambios de API nunca van en la misma versión.
+- [x] Para cambiar cómo hablan la app y el backend: primero se agrega lo nuevo, después se pasa la app, y lo viejo se quita cuando ninguna pestaña abierta lo usa.
+- [x] La planilla solo suma columnas: la versión anterior del backend siempre sirve para volver atrás.
+- [x] Antes de cambiar la planilla a mano: backup con `npm run sheets -- backup`, vista previa y recién ahí aplicar.
+- [x] Las altas van por la app o su API; `npm run sheets` es para leer, respaldar y corregir.
+- [x] Hallazgos con evidencia: `docs/BACKEND_REVIEW.md` (códigos M, E y S). Lo ya hecho: `docs/HISTORIAL.md`.
+
+## Decisiones cerradas
+
+- [x] Backend: Google Sheets + Apps Script, publicado con `clasp`. La app usa la versión 9.
+- [x] El ID de la planilla vive en las propiedades del script, no en el código.
+- [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
+- [x] `main` publica en Vercel.
+- [x] Nada de Claude web: ni artifacts, ni Claude Docs, ni conectores de claude.ai. Notion entra como servidor local.
+- [x] Diseño: la mesa en bandejas (aprobado el 17/11).
+- [x] Ilustraciones nuevas: mismo estilo, generadas con Codex con el prompt de `docs/DESIGN_DIRECTION.md`.
+- [x] App personal: sin cuentas ni usuarios.
+- [x] Medidas: B + C. Lo que se cuenta o pesa lleva su medida real (g, ml o unidades) y cuánto trae su envase; lo que se usa de a poco lleva solo un estado: hay, queda poco, no hay (18/11).
+- [x] Primero la base, después las funciones nuevas. Lo de la v1 va al backlog (18/11).
+- [x] Una sola implementación del backend, la de la app; las viejas se borran. Las versiones no se pueden borrar: quedan en el historial del script (18/11).
+- [x] «Picante rojo» de la receta de Notion = ají molido (18/11).
+
+## Sprint 0 - Base (hecho)
+
+- [x] Rediseño completo y arreglos de estructura del frontend.
+- [x] `clasp` configurado; backend publicado sin el ID en el código.
+- [x] Acceso directo a la planilla (`npm run sheets`) con vista previa y backup.
+- [x] Revisión profunda del backend, de la planilla y de la v1 en Notion.
+
+## Sprint 1 - Lo que anotaste en Notion
+
+Objetivo: los dos arreglos que ya pediste. Solo frontend.
+
+- [ ] Pintar las fracciones con color para lo que queda y gris para lo usado (`FRACTION_STYLE = 'level'`).
+- [ ] Usar una sola regla para el estado del stock (hay, queda poco, se terminó) en la mesa, Compras, Recetas, el detalle y el panel de cocinar.
+- [ ] Decir «Se terminó» y no «Queda poco» cuando algo llega a 0 (E13).
+- [ ] Actualizar `docs/DESIGN_DIRECTION.md`, que todavía describe la silueta completa en gris.
+
+## Sprint 2 - Backend: tests y arreglos
+
+Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
+
+- [ ] Correr `Code.gs` en Node contra una planilla en memoria, con tests que fijen lo que hace hoy (propuesta).
+- [ ] Escribir un test por cada error de la revisión antes de arreglarlo.
+- [ ] Medir el piso de Apps Script, un pedido que no abre la planilla, para saber cuánto se puede ganar.
+- [ ] Confirmar una escritura real con la versión publicada.
+- [ ] Borrar las implementaciones viejas «v0» y «v0.1» (S2).
+- [ ] Poner `LockService` en todas las escrituras (E4).
+- [ ] Escribir filas enteras de una vez, no celda por celda (E5, E7).
+- [ ] Hacer que `updateInventoryItem` y `updateItem` cambien solo lo que reciben (E1, E6).
+- [ ] Hacer que `cookRecipe` acumule por alimento, redondee y toque solo cantidad y fecha (E2, E3, M9).
+- [ ] Rechazar ingredientes repetidos y números que llegan como texto en las recetas (E8, E9); leer bien «1.234,5» (E15).
+- [ ] Que un dato mal escrito no haga desaparecer el alimento: se muestra con su error (E10).
+- [ ] Revisar el esquema solo en `migrateSchema`, no en cada pedido (E11).
+- [ ] Corregir los datos sueltos con backup y vista previa: fideos `2.4000000000000004`, precio de pañuelitos en un mercado que no tiene (E14).
+
+## Sprint 3 - Backend: orden y velocidad
+
+Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La arquitectura es una propuesta.
+
+- [ ] Separar `Code.gs` por responsabilidad (rutas, respuestas, esquema, acceso a la planilla, validación, acciones) sin cambiar lo que hace. Ajustar `npm run sheets -- check`, su test y `.claspignore`, que suponen un solo archivo.
+- [ ] Agregar `getBootstrap`: todo lo que necesita la app en un pedido, leyendo cada pestaña una vez.
+- [ ] Pasar la app a `getBootstrap`.
+- [ ] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta. El backend solo guarda y valida.
+- [ ] Cocinar: la app manda lo que se descuenta y el backend lo aplica con candado, controlando el stock (cambio de contrato).
+- [ ] Compras: mostrar los alimentos sin fila de stock (E12) y los precios aunque el mercado no esté en la lista (E14).
+- [ ] Quitar `getAvailableRecipes` y `getShoppingListCandidates` cuando ninguna pestaña abierta los use.
+- [ ] Pedir una clave para escribir (S1): la app la manda desde Ajustes y el backend la exige recién cuando está cargada en cada dispositivo.
+
+## Sprint 4 - Medidas (B + C)
+
+Objetivo: que una cantidad signifique lo mismo en el stock, en las recetas y en los precios.
+
+- [ ] Sumar columnas a `Items` sin cambiar las de hoy: cómo se lleva (cantidad o estado), medida real y contenido del envase.
+- [ ] Cargarlas con la lista de `docs/MEDIDAS.md` que completa Ángela.
+- [ ] Seguir guardando el stock como hoy, en envases («1,5 paquetes», «¾ del frasco»); la medida real sale del contenido del envase.
+- [ ] Llevar por estado (hay, queda poco, no hay) lo que se usa de a poco, sin números de relleno (M4).
+- [ ] Darle a `base` un solo significado (M14).
+- [ ] Pasos chicos en los botones − / + (M8).
+- [ ] Reescribir las 34 filas de recetas en medidas reales; `RecipeItems.unit` deja de usarse (M6).
+- [ ] Pedir migrar recetas y stock al cambiar la unidad de un alimento (M7).
+- [ ] Convertir los precios a la medida del alimento (M5).
+- [ ] Aceptar la cantidad vacía en una receta solo para utensilios (M11).
+
+## Sprint 5 - Recetas
+
+Objetivo: cargar recetas sin miedo a equivocarse.
+
+- [ ] Guardar una receta con todos sus ingredientes en un solo pedido.
+- [ ] Editar una receta y sus ingredientes desde la app.
+- [ ] Archivar una receta, con confirmación.
+- [ ] Dar de alta berenjena, tomate, tajín, lechuga y zapallo.
+- [ ] Cargar la receta de Notion: arroz con berenjena asada, milanesa de soja y verduras, con ají molido.
+
+## Sprint 6 - Cargar todo
+
+Objetivo: la planilla con todo lo que hay en casa y las recetas que querés.
+
+- [ ] Revisar los 60 alimentos de hoy: nombre, tipo, lugar, mínimo y mercados.
+- [ ] Cargar los alimentos que faltan: Ángela pasa listas o fotos, Claude propone y ella aprueba.
+- [ ] Cargar las recetas, una por una, con aprobación antes de guardar.
+
+## Sprint 7 - Ilustraciones
+
+Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
+
+- [ ] Pasar al repo los scripts de recorte y armado del atlas (hoy están en una carpeta temporal).
+- [ ] Listar los alimentos sin ilustración propia.
+- [ ] Armar el prompt para Codex con esa lista.
+- [ ] Recortar la plancha, sumarla al atlas y asignar cada dibujo.
+
+## Cosas por cerrar
+
+- [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
+- [ ] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel). Decide: Ángela. Default: commit sin push hasta que responda.
+- [ ] **Planilla de pruebas** (antes de publicar el Sprint 2). Una copia de la planilla con su propio script, para probar escrituras sin tocar los datos reales. Hace: Ángela, unos 5 minutos. Default: backup, una escritura y lectura de control en la real.
+- [ ] **Contenido de cada envase y qué se lleva por estado** (antes del Sprint 4). Completar los «?» de `docs/MEDIDAS.md` y corregir la propuesta. Hace: Ángela.
+- [ ] **Proyecto viejo de Firebase.** Si estaba entre los que se apagaron el 18/11, se puede restaurar hasta el 18/12/2026 aprox. Decide: Ángela. Default: dejar que se borre.
+- [ ] **Papelera de OneDrive.** Vaciarla: pudo quedar una copia de la llave de la cuenta de servicio. Hace: Ángela.
+- [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
+- [x] **Página «Old» de Notion:** leída el 18/11. Lo que sirve está en la sección 7 de la revisión y en el backlog.
+- [x] **Modelo de medidas:** B + C (18/11).
+
+## Backlog · Nice to have (después de la base)
+
+- [ ] Historial de lo comprado y lo cocinado, con fecha y «deshacer» (estaba en la v1).
+- [ ] Limitador de comidas, por ejemplo «un helado por mes», sobre el historial (estaba en la v1).
+- [ ] Receta al azar entre las que se pueden cocinar, con filtros (estaba hecha en la v1).
+- [ ] Sugerir recetas según la hora del día y armar el día completo (estaba en la v1).
+- [ ] Puntaje de recetas y dificultad en estrellas (estaban en la v1).
+- [ ] Marca de saludable (estaba en la v1).
+- [ ] Mesa en modo lista con detalles (estaba en la v1).
+- [ ] Filtro por dieta en la mesa, con el `diet` que ya está cargado (estaba en la v1).
+- [ ] Lista de compras propia: agregar a mano, aunque nunca haya estado en el inventario; cantidades y «compré todo esto» (estaba en la v1).
+- [ ] Cocinar para N porciones (M12).
+- [ ] Preparaciones que se producen al cocinar y suman al stock.
+- [ ] Un vencimiento por compra.
+- [ ] Historial de precios y costo por receta.
+- [ ] Unificar los ids viejos en inglés con los nuevos en castellano.
+- [ ] Borradores de alta que sobrevivan a recargar la pestaña.
+- [ ] Español e inglés (estaba en la v1).
+- [ ] Ideas de más adelante: `docs/POST_MVP.md`.

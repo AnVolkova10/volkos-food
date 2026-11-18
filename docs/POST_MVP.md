@@ -6,7 +6,7 @@ Regla de uso:
 
 - Si algo está acá, no se implementa en el MVP salvo decisión explícita de Ángela.
 - Si aparece una idea nueva "para después", agregarla acá.
-- Si algo pasa a MVP, moverlo primero a `docs/TODO.md` y recién después implementarlo.
+- Si algo pasa a MVP, moverlo primero a `TODO.md` (raíz) y recién después implementarlo.
 - `docs/PROJECT_CONTEXT.md` solo se actualiza con estos cambios cuando Ángela lo pida explícitamente.
 
 ## Ya Decidido Para Después

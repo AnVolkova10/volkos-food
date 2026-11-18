@@ -52,6 +52,8 @@ Las fuentes DM Sans y Fraunces se sirven localmente; sus licencias OFL están en
 
 - [Dirección de diseño](docs/DESIGN_DIRECTION.md)
 - [Revisión del rediseño y pendientes](docs/REDESIGN_REVIEW.md)
-- [Plan operativo](docs/TODO.md)
+- [Plan vivo: TODO](TODO.md)
+- [Revisión del backend y de la planilla](docs/BACKEND_REVIEW.md)
+- [Historial de tandas](docs/HISTORIAL.md)
 - [Contexto del proyecto](docs/PROJECT_CONTEXT.md)
 - [MVP histórico](docs/TODO%20-%20MVP.md)

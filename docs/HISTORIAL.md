@@ -1,4 +1,6 @@
-# Volkos Food — Plan operativo
+# Volkos Food — Historial de tandas
+
+Registro de lo ya hecho. El plan vivo está en [TODO.md](../TODO.md), en la raíz.
 
 ## Tanda activa · La mesa (17/11/2026)
 
@@ -20,7 +22,7 @@ Rediseño completo de la interfaz y arreglos de estructura. Detalle en [REDESIGN
 - [x] Backend publicado con `clasp` (ver [apps-script/README.md](../apps-script/README.md)). El ID de la planilla salió del código: lo lee de las propiedades del script. La app usa la versión 9.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla: `npm run sheets` lee, compara con `Code.gs`, respalda y corrige con vista previa.
 
-### Después (necesita cambios en Apps Script)
+### Lo que quedó pendiente al 18/11 (ahora vive en el TODO de la raíz)
 
 - [ ] Una sola lectura al abrir (`getBootstrap`).
 - [ ] `LockService` en las escrituras.
