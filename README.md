@@ -15,7 +15,7 @@ Para probar sin tocar la planilla, `npm run backend:local` corre el backend real
 
 ```sh
 npm run backend:local
-VITE_APPS_SCRIPT_URL=http://localhost:8787/exec npm run dev   # PowerShell: $env:VITE_APPS_SCRIPT_URL='http://localhost:8787/exec'; npm run dev
+VITE_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec npm run dev   # PowerShell: $env:VITE_APPS_SCRIPT_URL='http://127.0.0.1:8787/exec'; npm run dev
 ```
 
 ```sh

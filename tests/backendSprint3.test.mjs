@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kitchen, loadBackend } from './backend/harness.mjs';
 
-// Sprint 3: one read for everything, cooking with the list the app decides, and the optional write key.
+// Sprint 3: one read for everything, cooking with the list the app decides, and the optional key.
 
 test('getBootstrap answers every tab in one go, and writes nothing', () => {
   const backend = loadBackend({ tabs: kitchen() });
@@ -74,13 +74,15 @@ test('consumeInventory refuses what it cannot deduct, and then writes nothing', 
   }
 });
 
-test('without a stored key, saves stay open as before', () => {
+test('without a stored key, everything stays open', () => {
   const backend = loadBackend({ tabs: kitchen() });
+  assert.equal(backend.get('getBootstrap').ok, true);
+  assert.equal(backend.get('getBootstrap', { key: 'cualquiera' }).ok, true);
   assert.equal(backend.post('updateInventoryItem', { itemId: 'egg', quantity: 20 }).ok, true);
   assert.equal(backend.post('updateInventoryItem', { itemId: 'egg', quantity: 19 }, { key: 'cualquiera' }).ok, true);
 });
 
-test('with a stored key, saves need it and reads do not', () => {
+test('with a stored key, nothing is read or saved without it', () => {
   const properties = { SPREADSHEET_ID: 'sheet-under-test', WRITE_KEY: 'pan con manteca' };
   const backend = loadBackend({ tabs: kitchen(), properties });
 
@@ -90,14 +92,23 @@ test('with a stored key, saves need it and reads do not', () => {
     assert.equal(refused.errors[0].code, 'unauthorized');
     assert.equal(refused.meta.action, 'updateInventoryItem');
   }
-  assert.deepEqual(backend.opened, [], 'a refused save does not even open the sheet');
+  for (const key of [undefined, '', 'otra cosa', 'Pan con manteca']) {
+    const refused = backend.get('getBootstrap', key === undefined ? {} : { key });
+    assert.equal(refused.ok, false);
+    assert.equal(refused.data, null, 'a refused read carries no data');
+    assert.equal(refused.errors[0].code, 'unauthorized');
+    assert.equal(refused.meta.action, 'getBootstrap');
+  }
+  assert.deepEqual(backend.opened, [], 'a refused request does not even open the sheet');
   assert.deepEqual(backend.writes(), []);
 
   assert.equal(backend.post('updateInventoryItem', { itemId: 'egg', quantity: 1 }, { key: 'pan con manteca' }).ok, true);
   assert.equal(backend.post('consumeInventory', { recipeId: 'x', consumptions: [{ itemId: 'egg', quantity: 1 }] }, { key: 'pan con manteca' }).ok, true);
   assert.equal(backend.rows('Inventory').find(row => row.itemId === 'egg').quantity, 0);
 
-  assert.equal(backend.get('getBootstrap').ok, true, 'reads stay open');
-  assert.equal(backend.get('migrateSchema').errors[0].code, 'unauthorized', 'migrateSchema writes, so it needs the key');
+  const read = backend.get('getBootstrap', { key: 'pan con manteca' });
+  assert.equal(read.ok, true);
+  assert.equal(read.data.items.length, 10);
+  assert.equal(backend.get('migrateSchema').errors[0].code, 'unauthorized');
   assert.equal(backend.get('migrateSchema', { key: 'pan con manteca' }).ok, true);
 });

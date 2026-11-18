@@ -28,7 +28,7 @@ export async function requestAppsScript<TData, TPayload = unknown>({
   let requestUrl: string;
 
   try {
-    requestUrl = buildRequestUrl(appsScriptUrl, action);
+    requestUrl = buildRequestUrl(appsScriptUrl, action, method === 'GET' ? readWriteKey() : '');
   } catch {
     return createErrorResponse({
       action,
@@ -101,9 +101,11 @@ function getAppsScriptUrl() {
   return typeof configuredUrl === 'string' ? configuredUrl.trim() : '';
 }
 
-function buildRequestUrl(appsScriptUrl: string, action: string) {
+// A read carries the device's key in the address; a save carries it in its body.
+function buildRequestUrl(appsScriptUrl: string, action: string, key: string) {
   const url = new URL(appsScriptUrl);
   url.searchParams.set('action', action);
+  if (key) url.searchParams.set('key', key);
   return url.toString();
 }
 

@@ -14,6 +14,7 @@ import { SettingsPanel } from '@/screens/SettingsPanel';
 import { ShoppingScreen } from '@/screens/ShoppingScreen';
 import { selectLastSync, selectSyncing, useStore } from '@/store/useStore';
 import { timeAgo } from '@/utils/dates';
+import { Gate } from './Gate';
 import { closePanel, navigate, openPanel, useRoute } from './router';
 import styles from './App.module.css';
 
@@ -25,7 +26,25 @@ const SECTIONS: { path: string; label: string; icon: IconName }[] = [
 
 const STALE_AFTER = 5 * 60_000;
 
+// The kitchen, or its door while the backend has not let this device in. The door stays a moment over the kitchen
+// to swing open.
 export function App() {
+  const access = useStore(state => state.access);
+  const loadAll = useStore(state => state.loadAll);
+  const [door, setDoor] = useState(access !== 'open');
+  if (access !== 'open' && !door) setDoor(true);
+
+  useEffect(() => { void loadAll(); }, [loadAll]);
+
+  return (
+    <>
+      {access === 'open' ? <Kitchen /> : null}
+      {door ? <Gate onGone={() => setDoor(false)} /> : null}
+    </>
+  );
+}
+
+function Kitchen() {
   const route = useRoute();
   const loadAll = useStore(state => state.loadAll);
   const syncing = useStore(selectSyncing);
@@ -47,7 +66,6 @@ export function App() {
   if (addingItem && !visited.item) setVisited(current => ({ ...current, item: true }));
   if (addingRecipe && !visited.recipe) setVisited(current => ({ ...current, recipe: true }));
 
-  useEffect(() => { void loadAll(); }, [loadAll]);
   useEffect(() => {
     const refreshIfStale = () => {
       const latest = selectLastSync(useStore.getState());

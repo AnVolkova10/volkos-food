@@ -3,7 +3,7 @@
 //
 //   npm run backend:local                 latest backup in .sheets-backups/
 //   npm run backend:local -- --fixture    the small kitchen of the tests
-//   VITE_APPS_SCRIPT_URL=http://localhost:8787/exec npm run dev
+//   VITE_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec npm run dev
 //
 // Writes change only the copy in memory; restarting starts over. Set LOCAL_WRITE_KEY to try the write key.
 import { readdirSync, readFileSync } from 'node:fs';
@@ -44,4 +44,5 @@ createServer((request, response) => {
     console.log(`${request.method} ${answer.meta?.action ?? '?'} ok=${answer.ok}${answer.ok ? '' : ` ${answer.errors?.[0]?.code}`} (${Date.now() - started} ms)`);
     response.writeHead(200, { 'Content-Type': 'application/json' }).end(JSON.stringify(answer));
   });
-}).listen(PORT, () => console.log(`Local backend on http://localhost:${PORT}/exec with ${source.name}${properties.WRITE_KEY ? ', write key on' : ''}`));
+// Only this machine can reach it: it serves a copy of the real kitchen.
+}).listen(PORT, '127.0.0.1', () => console.log(`Local backend on http://127.0.0.1:${PORT}/exec with ${source.name}${properties.WRITE_KEY ? ', write key on' : ''}`));

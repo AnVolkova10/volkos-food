@@ -1,5 +1,5 @@
-// The key that lets this device save, when the backend asks for one (script property WRITE_KEY).
-// It lives only on the device; reads never need it.
+// The key that lets this device read and save, when the backend asks for one (script property WRITE_KEY).
+// It lives only on the device. The names are from when it only guarded saves; devices already hold it under them.
 const STORAGE_KEY = 'volkos-food:write-key';
 
 export function readWriteKey() {

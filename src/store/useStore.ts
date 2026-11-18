@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { buildAvailableRecipes } from '@/domain/availability';
 import { consumptionsToSend, runningOutAfterCooking } from '@/domain/cooking';
 import { foodApi } from '@/services/foodApi';
+import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import type {
   AddItemPayload,
   AddRecipeWithItemsPayload,
@@ -56,13 +57,21 @@ export type RecipeWriteResult = WriteResult<Recipe> & { partialRecipeId?: string
 
 export type Toast = { id: number; tone: 'ok' | 'error'; message: string };
 
+// Whether this device may see the kitchen: 'asking' while a device with no key and nothing saved waits for the
+// first answer, 'locked' once the backend refused its key.
+export type Access = 'open' | 'asking' | 'locked';
+export type UnlockResult = 'open' | 'wrong' | 'unreachable';
+
 export type Store = ResourceData & {
+  access: Access;
   status: Record<ResourceKey, ResourceStatus>;
   pendingWrites: number;
   toasts: Toast[];
   // Every tab comes in one request, so loading one part refreshes all of them.
   load: (key: ResourceKey, force?: boolean) => Promise<boolean>;
   loadAll: (force?: boolean) => Promise<void>;
+  // Tries a key typed at the door: it stays on the device only if the backend takes it.
+  unlock: (key: string) => Promise<UnlockResult>;
   // Shows an amount on the table right away; `setQuantity` must follow to save it.
   showQuantity: (itemId: string, quantity: number) => void;
   setQuantity: (itemId: string, quantity: number) => Promise<WriteResult<InventoryItem>>;
@@ -131,7 +140,10 @@ function splitIssuesByKey(issues: DataIssue[]) {
 }
 
 // The one request travelling, so screens never ask for the same thing twice.
-let inflight: Promise<boolean> | null = null;
+let inflight: Promise<LoadResult> | null = null;
+type LoadResult = 'ok' | 'refused' | 'failed';
+
+const emptyStatus = (): ResourceStatus => ({ loading: false, loaded: false, fresh: false, error: null, issues: [], updatedAt: null });
 
 // Quantity edits show at once. `confirmed` keeps what the sheet last said for
 // items with an unsettled edit; `queued` keeps only the latest amount per item.
@@ -178,21 +190,40 @@ export const useStore = create<Store>((set, get) => {
     return rows;
   };
 
-  const loadSheet = (force: boolean): Promise<boolean> => {
+  // The backend refused this device's key: nothing of the kitchen stays on screen or saved on the device.
+  const lock = () => {
+    try { localStorage.removeItem(CACHE_KEY); } catch { /* storage unavailable */ }
+    set(state => ({
+      access: 'locked',
+      items: [], inventory: [], itemPrices: [], recipes: [], recipeItems: [],
+      status: { ...state.status, ...Object.fromEntries(SHEET_KEYS.map(key => [key, emptyStatus()])) },
+    }));
+  };
+  // A read that fails for any other reason leaves things as they were; a device still waiting at the door goes in
+  // to see the usual error and its retry.
+  const stopAsking = () => set(state => (state.access === 'asking' ? { access: 'open' } : {}));
+
+  const loadSheet = (force: boolean): Promise<LoadResult> => {
     if (inflight) return inflight;
-    if (!force && SHEET_KEYS.every(key => get().status[key].fresh)) return Promise.resolve(true);
+    if (!force && SHEET_KEYS.every(key => get().status[key].fresh)) return Promise.resolve('ok');
     setSheetStatus({ loading: true });
     inflight = (async () => {
       try {
         const response = await foodApi.getBootstrap();
         if (!response.ok) {
+          if (response.errors.some(entry => entry.code === 'unauthorized')) {
+            lock();
+            return 'refused';
+          }
           setSheetStatus({ loading: false, error: firstError(response.errors) ?? issue('load_failed', 'No pudimos leer la planilla.'), issues: response.errors });
-          return false;
+          stopAsking();
+          return 'failed';
         }
         const updatedAt = response.meta.timestamp ?? new Date().toISOString();
         const issuesByKey = splitIssuesByKey(response.errors);
         const inventory = keepUnsettledQuantities(response.data.inventory);
         set(state => ({
+          access: 'open',
           items: response.data.items,
           inventory,
           itemPrices: response.data.itemPrices,
@@ -203,10 +234,11 @@ export const useStore = create<Store>((set, get) => {
             ...Object.fromEntries(SHEET_KEYS.map(key => [key, { loading: false, loaded: true, fresh: true, error: null, issues: issuesByKey[key], updatedAt }])),
           },
         }));
-        return true;
+        return 'ok';
       } catch {
         setSheetStatus({ loading: false, error: issue('unexpected_frontend_error', 'No pudimos leer la planilla.') });
-        return false;
+        stopAsking();
+        return 'failed';
       } finally {
         inflight = null;
       }
@@ -226,15 +258,28 @@ export const useStore = create<Store>((set, get) => {
 
   return {
     ...initialData,
+    // A device with no key and nothing saved knocks first; one with a saved copy opens with it, as always.
+    access: !readWriteKey() && SHEET_KEYS.every(key => !cached.data[key]) ? 'asking' : 'open',
     availableRecipes: computeAvailability(initialData),
     status: initialStatus,
     pendingWrites: 0,
     toasts: [],
 
-    load: (_key, force = false) => loadSheet(force),
+    load: async (_key, force = false) => (await loadSheet(force)) === 'ok',
 
     loadAll: async (force = false) => {
       await loadSheet(force);
+    },
+
+    unlock: async key => {
+      // A read sent before the key was typed would answer for the old key: let it finish, then ask again.
+      if (inflight) await inflight;
+      saveWriteKey(key);
+      const result = await loadSheet(true);
+      if (result === 'ok') return 'open';
+      if (result === 'failed') return 'unreachable';
+      saveWriteKey('');
+      return 'wrong';
     },
 
     showQuantity: (itemId, rawQuantity) => {

@@ -20,7 +20,9 @@ const LABELS: Record<ResourceKey, string> = {
 };
 
 // The key this device sends with every save. It only matters once WRITE_KEY is set in Apps Script.
-function WriteKeySection({ notify }: { notify: (tone: 'ok' | 'error', message: string) => void }) {
+// The key that opens the kitchen on this device. Changing or removing it asks the backend again right away: if it
+// no longer lets the device in, the door takes the place of the app.
+function WriteKeySection({ notify, reload }: { notify: (tone: 'ok' | 'error', message: string) => void; reload: () => void }) {
   const [saved, setSaved] = useState(() => readWriteKey());
   const [draft, setDraft] = useState('');
   const store = (value: string, message: string) => {
@@ -28,16 +30,18 @@ function WriteKeySection({ notify }: { notify: (tone: 'ok' | 'error', message: s
     setSaved(readWriteKey());
     setDraft('');
     notify('ok', message);
+    reload();
   };
   return (
     <section>
-      <div className={styles.heading}><h3>Clave para guardar</h3></div>
+      <div className={styles.heading}><h3>Clave</h3></div>
       <p className={ui.hint}>
-        {saved ? 'Este dispositivo ya tiene la clave. ' : 'Este dispositivo no tiene clave. '}
-        Si en Apps Script cargaste la propiedad WRITE_KEY, solo pueden guardar los dispositivos que tengan la misma clave; leer no la necesita.
+        {saved
+          ? 'Este dispositivo tiene la clave: puede ver la cocina y guardar. Si la borrás o la cambiás por una que no es, la app vuelve a pedirla.'
+          : 'Este dispositivo no tiene clave y hoy la cocina no la pide. Si cargás la propiedad WRITE_KEY en Apps Script, va a hacer falta para ver y para guardar.'}
       </p>
       <form className={styles.keyForm} onSubmit={event => { event.preventDefault(); if (draft.trim()) store(draft, 'Clave guardada en este dispositivo'); }}>
-        <input className={ui.input} type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} placeholder={saved ? 'Cambiar la clave' : 'Escribí la clave'} aria-label="Clave para guardar" />
+        <input className={ui.input} type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} placeholder={saved ? 'Cambiar la clave' : 'Escribí la clave'} aria-label="Clave" />
         <button type="submit" className={`${ui.quiet} ${ui.small}`} disabled={!draft.trim()}>Guardar</button>
         {saved ? <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => store('', 'Clave borrada de este dispositivo')}>Borrar</button> : null}
       </form>
@@ -118,7 +122,7 @@ export function SettingsPanel() {
         </section>
       ) : null}
 
-      <WriteKeySection notify={state.notify} />
+      <WriteKeySection notify={state.notify} reload={() => void state.loadAll(true)} />
 
       <section>
         <div className={styles.heading}><h3>Este dispositivo</h3></div>

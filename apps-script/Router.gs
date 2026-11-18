@@ -73,13 +73,12 @@ function handleAction(method, action, payload, key) {
     return unknownAction(action);
   }
 
-  const writes = method === 'POST' || action === 'migrateSchema';
-
-  if (writes && !isWriteKeyAccepted(key)) {
+  // With a key stored nothing is read or saved without it. The check comes before the spreadsheet is opened.
+  if (!isKeyAccepted(key)) {
     return jsonResponse(false, null, [createIssue({
       severity: 'error',
       code: 'unauthorized',
-      message: 'Falta la clave para guardar: cargala en Ajustes.',
+      message: method === 'POST' ? 'Falta la clave para guardar: cargala en Ajustes.' : 'Falta la clave para entrar.',
     })], { action });
   }
 
@@ -227,8 +226,8 @@ function parsePostBody(e) {
   };
 }
 
-// No key stored: saves are open, as before. A stored key must match exactly.
-function isWriteKeyAccepted(key) {
+// No key stored: everything is open. A stored key must match exactly.
+function isKeyAccepted(key) {
   const expected = String(PropertiesService.getScriptProperties().getProperty(WRITE_KEY_PROPERTY) || '');
   return !expected || parseString(key) === expected;
 }

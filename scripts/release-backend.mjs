@@ -7,7 +7,7 @@
 //   npm run backend:release -- version "<description>"     freeze the head as a numbered version
 //   npm run backend:release -- test-deploy <n>              temporary deployment at version n, then the reads
 //   npm run backend:release -- test-redeploy <n>            move the temporary deployment to version n, then the reads
-//   npm run backend:release -- reads [test|live]            getBootstrap, the one read the app makes
+//   npm run backend:release -- reads [test|live]            getBootstrap, the one read the app makes; without the key it must be refused
 //   npm run backend:release -- write-check [test|live]      every write action once, on zz_ rows
 //   npm run backend:release -- date-check [test|live]       re-saves a stock row with a due date: the date must stay
 //   npm run backend:release -- backup                       a backup of every tab (npm run sheets -- backup)
@@ -18,8 +18,8 @@
 //
 // The order of a release is in apps-script/README.md. Never `clasp deploy` for the app: it creates another URL.
 // A deployment is judged by what update-deployment answers, not by the listing, which lags.
-// The write key the backend asks for (its WRITE_KEY property) is read from BACKEND_WRITE_KEY, in the environment or
-// in .env.release (gitignored), and is only ever sent, never printed.
+// The key the backend asks for on every request (its WRITE_KEY property) is read from BACKEND_WRITE_KEY, in the
+// environment or in .env.release (gitignored), and is only ever sent, never printed.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -144,12 +144,15 @@ function writeKey() {
   return writeKeyFrom(process.env, existsSync(file) ? readFileSync(file, 'utf8') : '');
 }
 
-async function call(id, action, payload) {
-  const url = `https://script.google.com/macros/s/${id}/exec`;
-  const key = payload === undefined ? '' : writeKey();
+async function call(id, action, payload, key = writeKey()) {
+  const url = new URL(`https://script.google.com/macros/s/${id}/exec`);
+  if (payload === undefined) {
+    url.searchParams.set('action', action);
+    if (key) url.searchParams.set('key', key);
+  }
   const started = Date.now();
   const response = payload === undefined
-    ? await fetch(`${url}?action=${encodeURIComponent(action)}`)
+    ? await fetch(url)
     : await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
@@ -171,6 +174,12 @@ async function reads(target = 'test') {
   const errors = (body.errors ?? []).filter(issue => issue.severity === 'error');
   console.log(`${target} getBootstrap: ok=${body.ok} ${counts} errors=${errors.length ? maskIds(errors.map(issue => issue.code).join(',')) : 0} (${ms} ms)`);
   if (!body.ok || errors.length) process.exitCode = 1;
+  if (!writeKey()) return;
+  // With a key stored in the backend, the same read without it must carry nothing.
+  const { body: keyless } = await call(deployment(target), 'getBootstrap', undefined, '');
+  const refused = !keyless.ok && keyless.errors?.[0]?.code === 'unauthorized' && !keyless.data;
+  console.log(`${target} getBootstrap without the key: ${refused ? 'refused' : 'NOT refused'}`);
+  if (!refused) process.exitCode = 1;
 }
 
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;

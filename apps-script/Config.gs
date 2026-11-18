@@ -5,7 +5,8 @@ const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
 
 const DEBUG_MODE = false;
 
-// When this script property holds a key, every save must send it (the app keeps it in Ajustes). Empty: saves are open.
+// When this script property holds a key, every request must send it, reads included (the app asks for it once per
+// device). Empty: everything is open. The name is from when it only guarded saves; devices and docs already use it.
 const WRITE_KEY_PROPERTY = 'WRITE_KEY';
 
 const ITEMS_SHEET_NAME = 'Items';
