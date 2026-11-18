@@ -1779,6 +1779,7 @@ function addSelectedRecipeItemConsumption(recipeItem, itemById, overrideByItemId
 }
 
 function addItem(spreadsheet, payload, action) {
+  const errors = [];
   const item = {
     id: parseString(payload.id),
     name: parseString(payload.name),
@@ -1791,12 +1792,22 @@ function addItem(spreadsheet, payload, action) {
     diet: parseList(payload.diet),
     taste: parseList(payload.taste),
     base: typeof payload.base === 'boolean' ? payload.base : false,
-    low: typeof payload.low === 'number' ? payload.low : 0,
+    low: parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors),
     notes: parseString(payload.notes),
     active: typeof payload.active === 'boolean' ? payload.active : true,
   };
-  const errors = [];
   requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, null, errors);
+
+  if (typeof item.low === 'number' && item.low < 0) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'low',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'low debe ser un número mayor o igual a 0.',
+    }));
+  }
 
   if (ITEM_KINDS.indexOf(item.kind) === -1) {
     errors.push(createIssue({
@@ -1833,6 +1844,7 @@ function addItem(spreadsheet, payload, action) {
 
 function updateItem(spreadsheet, payload, action) {
   const originalId = parseString(payload.originalId);
+  const errors = [];
   const item = {
     id: parseString(payload.id),
     name: parseString(payload.name),
@@ -1845,11 +1857,10 @@ function updateItem(spreadsheet, payload, action) {
     diet: parseList(payload.diet),
     taste: parseList(payload.taste),
     base: typeof payload.base === 'boolean' ? payload.base : false,
-    low: typeof payload.low === 'number' ? payload.low : 0,
+    low: parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors),
     notes: parseString(payload.notes),
     active: typeof payload.active === 'boolean' ? payload.active : true,
   };
-  const errors = [];
 
   if (!originalId) {
     errors.push(createIssue({
@@ -2036,12 +2047,13 @@ function upsertItemPrice(spreadsheet, payload, action) {
 }
 
 function addRecipe(spreadsheet, payload, action) {
+  const errors = [];
   const recipe = {
     id: parseString(payload.id),
     name: parseString(payload.name),
     description: parseString(payload.description),
-    servings: typeof payload.servings === 'number' ? payload.servings : null,
-    time: typeof payload.time === 'number' ? payload.time : null,
+    servings: parseOptionalNumber(payload.servings, RECIPES_SHEET_NAME, 'servings', errors),
+    time: parseOptionalNumber(payload.time, RECIPES_SHEET_NAME, 'time', errors),
     difficulty: parseString(payload.difficulty),
     meal: parseList(payload.meal),
     occasion: parseString(payload.occasion),
@@ -2050,7 +2062,6 @@ function addRecipe(spreadsheet, payload, action) {
     notes: parseString(payload.notes),
     active: typeof payload.active === 'boolean' ? payload.active : true,
   };
-  const errors = [];
   requireFields(recipe, ['id', 'name'], RECIPES_SHEET_NAME, null, errors);
 
   const existing = indexBy(readRecipes(spreadsheet).rows, 'id');
@@ -2073,10 +2084,11 @@ function addRecipe(spreadsheet, payload, action) {
 }
 
 function addRecipeItem(spreadsheet, payload, action) {
+  const errors = [];
   const recipeItem = {
     recipeId: parseString(payload.recipeId),
     itemId: parseString(payload.itemId),
-    quantity: typeof payload.quantity === 'number' ? payload.quantity : null,
+    quantity: parseOptionalNumber(payload.quantity, RECIPE_ITEMS_SHEET_NAME, 'quantity', errors),
     unit: parseString(payload.unit),
     requirement: parseString(payload.requirement) || 'required',
     groupId: parseString(payload.groupId),
@@ -2088,8 +2100,18 @@ function addRecipeItem(spreadsheet, payload, action) {
     recipeItem.groupRule = 'one_of';
   }
 
-  const errors = [];
   requireFields(recipeItem, ['recipeId', 'itemId'], RECIPE_ITEMS_SHEET_NAME, null, errors);
+
+  if (typeof recipeItem.quantity === 'number' && recipeItem.quantity < 0) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'quantity',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'quantity no puede ser negativo.',
+    }));
+  }
 
   if (REQUIREMENTS.indexOf(recipeItem.requirement) === -1) {
     errors.push(createIssue({
@@ -2156,6 +2178,37 @@ function addRecipeItem(spreadsheet, payload, action) {
       severity: 'error',
       code: 'broken_reference',
       message: 'itemId no existe: ' + recipeItem.itemId + '.',
+    }));
+  }
+
+  const item = itemById[recipeItem.itemId];
+
+  if (item && !recipeItem.unit) {
+    recipeItem.unit = item.unit;
+  }
+
+  if (item && (item.kind === 'ingredient' || item.kind === 'prep') && recipeItem.unit !== item.unit) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      field: 'unit',
+      severity: 'error',
+      code: 'unit_mismatch',
+      message: 'La unidad tiene que ser la del alimento (' + item.unit + ').',
+    }));
+  }
+
+  const alreadyThere = model.recipeItems.some(function (row) {
+    return row.recipeId === recipeItem.recipeId && row.itemId === recipeItem.itemId;
+  });
+
+  if (alreadyThere) {
+    errors.push(createIssue({
+      tab: RECIPE_ITEMS_SHEET_NAME,
+      id: recipeItem.recipeId + ':' + recipeItem.itemId,
+      severity: 'error',
+      code: 'duplicate_relation',
+      message: 'La receta ya tiene ' + recipeItem.itemId + '.',
     }));
   }
 
@@ -2355,6 +2408,14 @@ function parseBoolean(value, defaultValue, tab, rowNumber, field, errors) {
   }));
 
   return defaultValue;
+}
+
+function parseOptionalNumber(value, tab, field, errors) {
+  if (value === null || typeof value === 'undefined' || parseString(value) === '') {
+    return null;
+  }
+
+  return parseNumber(value, null, tab, null, field, errors);
 }
 
 function parseNumber(value, defaultValue, tab, rowNumber, field, errors) {
