@@ -5,6 +5,9 @@ const SPREADSHEET_ID_PROPERTY = 'SPREADSHEET_ID';
 
 const DEBUG_MODE = false;
 
+// When this script property holds a key, every save must send it (the app keeps it in Ajustes). Empty: saves are open.
+const WRITE_KEY_PROPERTY = 'WRITE_KEY';
+
 const ITEMS_SHEET_NAME = 'Items';
 
 const INVENTORY_SHEET_NAME = 'Inventory';

@@ -186,68 +186,13 @@ function cookRecipe(spreadsheet, payload, action) {
     );
   });
 
-  const totals = sumConsumptionsByItem(consumptions);
+  const applied = applyConsumptions(spreadsheet, activeInventoryById, consumptions, errors);
 
-  totals.forEach(function (consumption) {
-    const inventoryItem = activeInventoryById[consumption.item.id];
-    const inventoryUnit = consumption.item.unit;
-
-    if (!inventoryItem) {
-      errors.push(createIssue({
-        tab: INVENTORY_SHEET_NAME,
-        id: consumption.item.id,
-        severity: 'error',
-        code: 'missing_stock',
-        message: 'No hay stock activo para descontar ' + consumption.item.name + '.',
-      }));
-      return;
-    }
-
-    if (consumption.unitConflict || inventoryUnit !== consumption.unit) {
-      errors.push(createIssue({
-        tab: INVENTORY_SHEET_NAME,
-        id: consumption.item.id,
-        field: 'unit',
-        severity: 'error',
-        code: 'unit_mismatch',
-        message: 'La unidad de inventario no coincide para ' + consumption.item.name + '.',
-      }));
-      return;
-    }
-
-    if (roundQuantity(inventoryItem.quantity - consumption.quantity) < 0) {
-      errors.push(createIssue({
-        tab: INVENTORY_SHEET_NAME,
-        id: consumption.item.id,
-        field: 'quantity',
-        severity: 'error',
-        code: 'not_enough_stock',
-        message: 'No hay cantidad suficiente de ' + consumption.item.name + '.',
-      }));
-    }
-  });
-
-  if (hasBlockingErrors(errors)) {
+  if (!applied.ok) {
     return jsonResponse(false, { recipeId: recipeId, inventory: [], lowStockWarnings: [] }, errors, { action });
   }
 
-  const inventorySheet = spreadsheet.getSheetByName(INVENTORY_SHEET_NAME);
-  const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
-  const rowByItemId = indexActiveInventoryRows(inventorySheet, context.headerMap);
-  const updatedAt = new Date().toISOString();
-  const updatedInventory = [];
-
-  totals.forEach(function (consumption) {
-    const currentInventory = activeInventoryById[consumption.item.id];
-    const quantity = roundQuantity(currentInventory.quantity - consumption.quantity);
-
-    writeObjectToRow(inventorySheet, context.headerMap, rowByItemId[consumption.item.id], {
-      quantity: quantity,
-      updatedAt: updatedAt,
-    });
-    updatedInventory.push(Object.assign({}, currentInventory, { quantity: quantity, updatedAt: updatedAt }));
-  });
-
+  const updatedInventory = applied.inventory;
   const lowStockWarnings = updatedInventory
     .filter(function (inventoryItem) {
       const item = itemById[inventoryItem.itemId];
@@ -392,4 +337,150 @@ function addSelectedRecipeItemConsumption(recipeItem, itemById, overrideByItemId
     quantity: quantity,
     unit: unit,
   });
+}
+
+// Checks every food against its stock and, if all is right, writes the new amounts. One call per food, with the
+// total of its rows; only the amount and its timestamp change. Used by cookRecipe and consumeInventory.
+function applyConsumptions(spreadsheet, activeInventoryById, consumptions, errors) {
+  const totals = sumConsumptionsByItem(consumptions);
+
+  totals.forEach(function (consumption) {
+    const inventoryItem = activeInventoryById[consumption.item.id];
+    const inventoryUnit = consumption.item.unit;
+
+    if (!inventoryItem) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: consumption.item.id,
+        severity: 'error',
+        code: 'missing_stock',
+        message: 'No hay stock activo para descontar ' + consumption.item.name + '.',
+      }));
+      return;
+    }
+
+    if (consumption.unitConflict || inventoryUnit !== consumption.unit) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: consumption.item.id,
+        field: 'unit',
+        severity: 'error',
+        code: 'unit_mismatch',
+        message: 'La unidad de inventario no coincide para ' + consumption.item.name + '.',
+      }));
+      return;
+    }
+
+    if (roundQuantity(inventoryItem.quantity - consumption.quantity) < 0) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: consumption.item.id,
+        field: 'quantity',
+        severity: 'error',
+        code: 'not_enough_stock',
+        message: 'No hay cantidad suficiente de ' + consumption.item.name + '.',
+      }));
+    }
+  });
+
+  if (hasBlockingErrors(errors)) {
+    return { ok: false, inventory: [] };
+  }
+
+  const inventorySheet = spreadsheet.getSheetByName(INVENTORY_SHEET_NAME);
+  const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
+  const rowByItemId = indexActiveInventoryRows(inventorySheet, context.headerMap);
+  const updatedAt = new Date().toISOString();
+  const updatedInventory = [];
+
+  totals.forEach(function (consumption) {
+    const currentInventory = activeInventoryById[consumption.item.id];
+    const quantity = roundQuantity(currentInventory.quantity - consumption.quantity);
+
+    writeObjectToRow(inventorySheet, context.headerMap, rowByItemId[consumption.item.id], {
+      quantity: quantity,
+      updatedAt: updatedAt,
+    });
+    updatedInventory.push(Object.assign({}, currentInventory, { quantity: quantity, updatedAt: updatedAt }));
+  });
+
+  return { ok: true, inventory: updatedInventory };
+}
+
+// Cooking as the app decides it: the app already chose which rows apply and how much of each, so the backend
+// only checks the foods and the stock, then deducts. Payload: { recipeId, consumptions: [{ itemId, quantity, unit? }] }.
+function consumeInventory(spreadsheet, payload, action) {
+  const recipeId = parseString(payload.recipeId);
+  const requested = Array.isArray(payload.consumptions) ? payload.consumptions : [];
+  const model = readModel(spreadsheet);
+  const itemById = indexBy(model.items, 'id');
+  const itemIds = requested.map(function (entry) { return parseString(entry && entry.itemId); });
+  const errors = blockingErrorsFor(model.errors, itemIds);
+  const consumptions = [];
+
+  if (requested.length === 0) {
+    errors.push(createIssue({
+      tab: INVENTORY_SHEET_NAME,
+      field: 'consumptions',
+      severity: 'error',
+      code: 'missing_required_field',
+      message: 'No hay nada para descontar.',
+    }));
+  }
+
+  requested.forEach(function (entry, index) {
+    const itemId = itemIds[index];
+    const item = itemById[itemId];
+    const quantity = parseNumber(entry && entry.quantity, null, INVENTORY_SHEET_NAME, null, 'quantity', errors);
+
+    if (!item || !item.active) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: itemId,
+        field: 'itemId',
+        severity: 'error',
+        code: 'broken_reference',
+        message: 'itemId no existe o está inactivo: ' + itemId + '.',
+      }));
+      return;
+    }
+
+    if (item.kind !== 'ingredient' && item.kind !== 'prep') {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: itemId,
+        field: 'itemId',
+        severity: 'error',
+        code: 'not_deductible',
+        message: item.name + ' no se descuenta al cocinar.',
+      }));
+      return;
+    }
+
+    if (quantity === null || quantity <= 0) {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: itemId,
+        field: 'quantity',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'La cantidad a descontar de ' + item.name + ' tiene que ser mayor a 0.',
+      }));
+      return;
+    }
+
+    consumptions.push({ item: item, quantity: quantity, unit: parseString(entry.unit) || item.unit });
+  });
+
+  if (hasBlockingErrors(errors)) {
+    return jsonResponse(false, { recipeId: recipeId, inventory: [] }, errors, { action });
+  }
+
+  const applied = applyConsumptions(spreadsheet, indexActiveInventory(model.inventory), consumptions, errors);
+
+  if (!applied.ok) {
+    return jsonResponse(false, { recipeId: recipeId, inventory: [] }, errors, { action });
+  }
+
+  return jsonResponse(true, { recipeId: recipeId, inventory: applied.inventory }, [], { action });
 }

@@ -11,6 +11,7 @@ function doPost(e) {
 function routeRequest(method, e) {
   let action = '';
   let payload = {};
+  let key = '';
 
   try {
     if (method === 'POST') {
@@ -21,8 +22,10 @@ function routeRequest(method, e) {
 
       action = parsedBody.action;
       payload = parsedBody.payload || {};
+      key = parsedBody.key;
     } else {
       action = parseString((e && e.parameter && e.parameter.action) || '');
+      key = parseString((e && e.parameter && e.parameter.key) || '');
     }
 
     if (!action) {
@@ -33,7 +36,7 @@ function routeRequest(method, e) {
       })], { action });
     }
 
-    return handleAction(method, action, payload);
+    return handleAction(method, action, payload, key);
   } catch (error) {
     return jsonResponse(false, null, [createIssue({
       severity: 'error',
@@ -46,7 +49,7 @@ function routeRequest(method, e) {
   }
 }
 
-function handleAction(method, action, payload) {
+function handleAction(method, action, payload, key) {
   const readActions = [
     'migrateSchema',
     'getItems',
@@ -56,6 +59,7 @@ function handleAction(method, action, payload) {
     'getRecipeItems',
     'getAvailableRecipes',
     'getShoppingListCandidates',
+    'getBootstrap',
   ];
 
   const writeActions = [
@@ -66,6 +70,7 @@ function handleAction(method, action, payload) {
     'upsertItemPrice',
     'addRecipe',
     'addRecipeItem',
+    'consumeInventory',
   ];
 
   if (method === 'GET' && readActions.indexOf(action) === -1) {
@@ -74,6 +79,16 @@ function handleAction(method, action, payload) {
 
   if (method === 'POST' && writeActions.indexOf(action) === -1) {
     return unknownAction(action);
+  }
+
+  const writes = method === 'POST' || action === 'migrateSchema';
+
+  if (writes && !isWriteKeyAccepted(key)) {
+    return jsonResponse(false, null, [createIssue({
+      severity: 'error',
+      code: 'unauthorized',
+      message: 'Falta la clave para guardar: cargala en Ajustes.',
+    })], { action });
   }
 
   if (!isSpreadsheetConfigured()) {
@@ -134,10 +149,18 @@ function handleWriteAction(spreadsheet, action, payload) {
     return addRecipeItem(spreadsheet, payload, action);
   }
 
+  if (action === 'consumeInventory') {
+    return consumeInventory(spreadsheet, payload, action);
+  }
+
   return unknownAction(action);
 }
 
 function handleReadAction(spreadsheet, action) {
+  if (action === 'getBootstrap') {
+    return getBootstrap(spreadsheet, action);
+  }
+
 
   if (action === 'getItemPrices') {
     const itemsResult = readItems(spreadsheet);
@@ -253,5 +276,12 @@ function parsePostBody(e) {
   return {
     action: action,
     payload: isObject(body.payload) ? body.payload : {},
+    key: parseString(body.key),
   };
+}
+
+// No key stored: saves are open, as before. A stored key must match exactly.
+function isWriteKeyAccepted(key) {
+  const expected = String(PropertiesService.getScriptProperties().getProperty(WRITE_KEY_PROPERTY) || '');
+  return !expected || parseString(key) === expected;
 }

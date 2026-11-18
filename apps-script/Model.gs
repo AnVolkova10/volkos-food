@@ -516,3 +516,20 @@ function validateModel(model) {
 
   return errors;
 }
+
+// Everything the app needs in one answer: each tab read once, with the same checks as the separate reads.
+function getBootstrap(spreadsheet, action) {
+  const model = readModel(spreadsheet);
+  const itemPricesResult = readItemPrices(spreadsheet);
+  const errors = model.errors
+    .concat(itemPricesResult.errors)
+    .concat(validateItemPrices(itemPricesResult.rows, model.items));
+
+  return jsonResponse(true, {
+    items: model.items,
+    inventory: model.inventory,
+    itemPrices: itemPricesResult.rows,
+    recipes: model.recipes,
+    recipeItems: model.recipeItems,
+  }, errors, { action });
+}

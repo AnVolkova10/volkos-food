@@ -152,7 +152,7 @@ export function loadBackend({ tabs, properties = { SPREADSHEET_ID: 'sheet-under-
     opened,
     run: source => vm.runInContext(source, sandbox),
     get: (action, parameters = {}) => parse(vm.runInContext('doGet', sandbox)({ parameter: { action, ...parameters } })),
-    post: (action, payload = {}) => parse(vm.runInContext('doPost', sandbox)({ postData: { contents: JSON.stringify({ action, payload }) } })),
+    post: (action, payload = {}, { key } = {}) => parse(vm.runInContext('doPost', sandbox)({ postData: { contents: JSON.stringify(key === undefined ? { action, payload } : { action, payload, key }) } })),
     rows(tab) {
       const [headers = [], ...rows] = spreadsheet.getSheetByName(tab).rows;
       return rows.filter(row => row.some(cell => !isEmpty(cell))).map(row => Object.fromEntries(headers.map((header, index) => [header, isEmpty(row[index]) ? '' : row[index]])));
