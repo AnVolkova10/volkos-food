@@ -10,7 +10,8 @@
     "test": "node --test",
     "sheets": "node scripts/sheets.mjs",
     "preview": "vite preview",
-    "backend:local": "node scripts/local-backend.mjs"
+    "backend:local": "node scripts/local-backend.mjs",
+    "backend:release": "node scripts/release-backend.mjs"
   },
   "dependencies": {
     "react": "^19.2.7",

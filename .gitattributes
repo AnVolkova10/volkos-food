@@ -1,0 +1,3 @@
+# Apps Script keeps what clasp pushes byte for byte. LF everywhere, or clasp sees appsscript.json as changed and
+# skips the push (it cannot ask) when the files come from a checkout or git archive on Windows.
+apps-script/** text eol=lf

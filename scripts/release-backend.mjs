@@ -1,0 +1,316 @@
+// Publishes the Apps Script backend in steps: every version is tried on a temporary deployment, against the real
+// spreadsheet, before the app's deployment moves to it. Prints no ids or URLs: the app's deployment comes from
+// VITE_APPS_SCRIPT_URL in .env, the temporary one from apps-script/.test-deployment and the script from
+// apps-script/.clasp.json, all three gitignored.
+//
+//   npm run backend:release -- push [--force]               upload apps-script/ to the script's head
+//   npm run backend:release -- version "<description>"     freeze the head as a numbered version
+//   npm run backend:release -- test-deploy <n>              temporary deployment at version n, then the reads
+//   npm run backend:release -- test-redeploy <n>            move the temporary deployment to version n, then the reads
+//   npm run backend:release -- reads [test|live]            getBootstrap and the reads that older open tabs still make
+//   npm run backend:release -- write-check [test|live]      every write action once, on zz_ rows
+//   npm run backend:release -- date-check [test|live]       re-saves a stock row with a due date: the date must stay
+//   npm run backend:release -- backup                       a backup of every tab (npm run sheets -- backup)
+//   npm run backend:release -- diff [before] [after]        two backups cell by cell; by default the last two
+//   npm run backend:release -- cleanup                      removes the zz_ rows: sheets.mjs preview, then apply
+//   npm run backend:release -- promote <n> "<description>"  points the app's deployment at version n
+//   npm run backend:release -- undeploy-test                removes the temporary deployment
+//
+// The order of a release is in apps-script/README.md. Never `clasp deploy` for the app: it creates another URL.
+// A deployment is judged by what update-deployment answers, not by the listing, which lags.
+// When the backend asks for a write key, run the write checks with BACKEND_WRITE_KEY set to it.
+import { execFileSync } from 'node:child_process';
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
+import { KEYS } from './sheets.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+// With a lower-case drive letter clasp takes the folder for a symlink and refuses to push.
+const PROJECT = join(ROOT, 'apps-script').replace(/^[a-z]:/, drive => drive.toUpperCase());
+const TEST_ID_FILE = join(PROJECT, '.test-deployment');
+const BACKUP_DIR = join(ROOT, '.sheets-backups');
+const CLASP = '@google/clasp@3.4.1';
+const TEST_DESCRIPTION = 'temporal: prueba antes de pasar la app';
+// Tabs opened before the app moved to getBootstrap read tab by tab until they reload. They leave with the old actions.
+const LEGACY_READS = ['getItems', 'getInventory', 'getItemPrices', 'getRecipes', 'getRecipeItems', 'getAvailableRecipes'];
+const ZZ_ITEM = 'zz_prueba';
+const ZZ_RECIPE = 'zz_prueba_receta';
+const USAGE = `Usage: npm run backend:release -- <command>
+  push [--force] | version "<description>" | test-deploy <n> | test-redeploy <n> | reads [test|live]
+  write-check [test|live] | date-check [test|live] | backup | diff [before after] | cleanup
+  promote <n> "<description>" | undeploy-test`;
+
+class Stop extends Error {}
+const fail = message => {
+  throw new Stop(message);
+};
+
+/** Hides anything long enough to be a deployment, script or spreadsheet id. */
+export const maskIds = text => String(text).replace(/[\w-]{30,}/g, '<id>');
+
+/** The deployment id inside VITE_APPS_SCRIPT_URL, or '' when there is none. */
+export function deploymentIdFromEnv(envText) {
+  return parseEnv(envText).VITE_APPS_SCRIPT_URL?.match(/\/macros\/s\/([\w-]+)\/exec/)?.[1] ?? '';
+}
+
+function indexRows(values, keyColumns) {
+  const [headers = [], ...rows] = values ?? [];
+  const byKey = new Map();
+  const repeats = new Map();
+  rows.forEach(cells => {
+    const row = Object.fromEntries(headers.map((header, column) => [header, cells[column] ?? '']));
+    const key = keyColumns.map(column => row[column]).join(' | ');
+    const repeat = (repeats.get(key) ?? 0) + 1;
+    repeats.set(key, repeat);
+    byKey.set(repeat > 1 ? `${key} #${repeat}` : key, row);
+  });
+  return { headers, byKey };
+}
+
+/** What changed between two backups of `npm run sheets -- backup`, per tab. Rows are matched by their key columns. */
+export function diffBackups(beforeTabs, afterTabs) {
+  return Object.fromEntries(Object.entries(KEYS).map(([tab, keyColumns]) => {
+    const before = indexRows(beforeTabs[tab], keyColumns);
+    const after = indexRows(afterTabs[tab], keyColumns);
+    const changes = [];
+    if (JSON.stringify(before.headers) !== JSON.stringify(after.headers)) {
+      changes.push(`headers: ${JSON.stringify(before.headers)} -> ${JSON.stringify(after.headers)}`);
+    }
+    for (const [key, row] of after.byKey) {
+      const old = before.byKey.get(key);
+      if (!old) {
+        changes.push(`+ ${key}`);
+        continue;
+      }
+      for (const header of after.headers) {
+        if (JSON.stringify(old[header]) !== JSON.stringify(row[header])) {
+          changes.push(`~ ${key} ${header}: ${JSON.stringify(old[header])} -> ${JSON.stringify(row[header])}`);
+        }
+      }
+    }
+    for (const key of before.byKey.keys()) if (!after.byKey.has(key)) changes.push(`- ${key}`);
+    return [tab, changes];
+  }));
+}
+
+function clasp(...args) {
+  // npx runs through node itself, without a shell, so descriptions keep their accents and quotes on Windows too.
+  const npx = process.platform === 'win32'
+    ? [process.execPath, join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js')]
+    : ['npx'];
+  try {
+    return execFileSync(npx[0], [...npx.slice(1), '-y', CLASP, ...args], { cwd: PROJECT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  } catch (error) {
+    fail(`clasp ${args[0]} failed: ${maskIds(`${error.stdout ?? ''}${error.stderr ?? ''}`.trim() || error.message)}`);
+  }
+}
+
+const claspJson = output => JSON.parse(output.slice(output.search(/[[{]/)));
+
+function runSheets(args) {
+  try {
+    return { ok: true, out: execFileSync(process.execPath, [join(ROOT, 'scripts', 'sheets.mjs'), ...args], { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) };
+  } catch (error) {
+    return { ok: false, out: `${error.stdout ?? ''}${error.stderr ?? ''}` };
+  }
+}
+
+function liveId() {
+  const envFile = join(ROOT, '.env');
+  if (!existsSync(envFile)) fail("Missing .env: its VITE_APPS_SCRIPT_URL holds the app's deployment.");
+  const id = deploymentIdFromEnv(readFileSync(envFile, 'utf8'));
+  if (!id) fail('VITE_APPS_SCRIPT_URL in .env is not an Apps Script /exec URL.');
+  return id;
+}
+
+function testId() {
+  if (!existsSync(TEST_ID_FILE)) fail('There is no temporary deployment: run test-deploy <n> first.');
+  return readFileSync(TEST_ID_FILE, 'utf8').trim();
+}
+
+function deployment(target = 'test') {
+  if (target !== 'test' && target !== 'live') fail(USAGE);
+  return target === 'live' ? liveId() : testId();
+}
+
+async function call(id, action, payload) {
+  const url = `https://script.google.com/macros/s/${id}/exec`;
+  const key = process.env.BACKEND_WRITE_KEY;
+  const started = Date.now();
+  const response = payload === undefined
+    ? await fetch(`${url}?action=${encodeURIComponent(action)}`)
+    : await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action, payload, ...(key ? { key } : {}) }),
+    });
+  const text = await response.text();
+  let body;
+  try {
+    body = JSON.parse(text);
+  } catch {
+    body = { ok: false, errors: [{ code: 'not_json', message: maskIds(text.slice(0, 160)) }] };
+  }
+  return { body, ms: Date.now() - started };
+}
+
+async function reads(target = 'test') {
+  const id = deployment(target);
+  let failed = false;
+  for (const action of ['getBootstrap', ...LEGACY_READS]) {
+    const { body, ms } = await call(id, action);
+    const counts = Object.entries(body.data ?? {}).map(([key, value]) => `${key}=${Array.isArray(value) ? value.length : typeof value}`).join(' ');
+    const errors = (body.errors ?? []).filter(issue => issue.severity === 'error');
+    console.log(`${target} ${action}: ok=${body.ok} ${counts} errors=${errors.length ? maskIds(errors.map(issue => issue.code).join(',')) : 0} (${ms} ms)`);
+    if (!body.ok || errors.length) failed = true;
+  }
+  if (failed) process.exitCode = 1;
+}
+
+const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
+const firstError = response => response.errors?.[0]?.code;
+// One call per write action, in an order where each builds on the last; two of them are refusals on purpose.
+const WRITES = [
+  ['addItem', { id: ZZ_ITEM, name: 'ZZ prueba', kind: 'ingredient', cat: 'other', unit: 'unit', low: '2', storage: 'counter', market: ['zz'] }, r => r.ok && r.data.item.low === 2],
+  ['addRecipe', { id: ZZ_RECIPE, name: 'ZZ prueba', servings: '1', time: '5' }, r => r.ok && r.data.recipe.servings === 1],
+  ['addRecipeItem', { recipeId: ZZ_RECIPE, itemId: ZZ_ITEM, quantity: '1' }, r => r.ok && r.data.recipeItem.unit === 'unit' && r.data.recipeItem.quantity === 1],
+  ['addRecipeItem', { recipeId: ZZ_RECIPE, itemId: ZZ_ITEM, quantity: 1 }, r => !r.ok && firstError(r) === 'duplicate_relation'],
+  ['updateInventoryItem', { itemId: ZZ_ITEM, quantity: 3 }, r => r.ok && r.data.inventoryItem.quantity === 3],
+  ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 1, unit: 'unit' }] }, r => r.ok && zzStock(r) === 2],
+  ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 5, unit: 'unit' }] }, r => !r.ok && firstError(r) === 'not_enough_stock'],
+  // What tabs opened before the app moved to consumeInventory still send.
+  ['cookRecipe', { recipeId: ZZ_RECIPE, consumptionOverrides: [] }, r => r.ok && zzStock(r) === 1],
+  ['updateItem', { originalId: ZZ_ITEM, id: ZZ_ITEM, name: 'ZZ prueba 2', kind: 'ingredient', cat: 'other', unit: 'unit', low: 1, storage: 'counter', market: ['zz'], diet: [], taste: [], base: false, notes: '', active: true, img: '' }, r => r.ok && r.data.item.name === 'ZZ prueba 2'],
+  ['upsertItemPrice', { itemId: ZZ_ITEM, market: 'zz', price: 1, quantity: 1 }, r => r.ok && r.data.itemPrice.price === 1],
+];
+
+async function writeCheck(target = 'test') {
+  const id = deployment(target);
+  for (const [action, payload, expected] of WRITES) {
+    const { body, ms } = await call(id, action, payload);
+    const passed = expected(body);
+    console.log(`${passed ? 'ok ' : 'BAD'} ${action} (${ms} ms)${passed ? '' : ` -> ${maskIds(JSON.stringify(body.errors ?? body).slice(0, 300))}`}`);
+    if (!passed) process.exitCode = 1;
+  }
+  if (process.exitCode) console.log('If the backend asked for a key (unauthorized), run again with BACKEND_WRITE_KEY set to it.');
+}
+
+async function dateCheck(target = 'test') {
+  const id = deployment(target);
+  const { body } = await call(id, 'getBootstrap');
+  const row = (body.data?.inventory ?? []).find(entry => entry.active !== false && entry.dueDate);
+  if (!row) return console.log('No stock row has a due date: nothing to check.');
+  // What the app sends when only the quantity changes: the date and the notes it read.
+  const { body: answer } = await call(id, 'updateInventoryItem', { itemId: row.itemId, quantity: row.quantity, dueDate: row.dueDate, notes: row.notes });
+  const after = answer.data?.inventoryItem?.dueDate;
+  console.log(`updateInventoryItem ${row.itemId}: ok=${answer.ok} dueDate ${row.dueDate} -> ${after}`);
+  if (!answer.ok || after !== row.dueDate) process.exitCode = 1;
+}
+
+function backup() {
+  const { ok, out } = runSheets(['backup']);
+  console.log(out.trim());
+  if (!ok) process.exitCode = 1;
+}
+
+function diff(files) {
+  if (files.length !== 0 && files.length !== 2) fail(USAGE);
+  const latest = () => {
+    const names = existsSync(BACKUP_DIR) ? readdirSync(BACKUP_DIR).filter(name => name.endsWith('-all.json')).sort() : [];
+    if (names.length < 2) fail('There are fewer than two full backups: run backup first.');
+    return names.slice(-2).map(name => join(BACKUP_DIR, name));
+  };
+  const [beforeFile, afterFile] = files.length ? files : latest();
+  const tabs = file => JSON.parse(readFileSync(file, 'utf8')).tabs;
+  console.log(`${basename(beforeFile)} -> ${basename(afterFile)}`);
+  for (const [tab, changes] of Object.entries(diffBackups(tabs(beforeFile), tabs(afterFile)))) {
+    console.log(`${tab}: ${changes.length ? `${changes.length} change(s)` : 'no changes'}`);
+    changes.forEach(change => console.log(`  ${change}`));
+  }
+}
+
+function cleanup() {
+  const rows = [
+    ['RecipeItems', `recipeId=${ZZ_RECIPE}`, `itemId=${ZZ_ITEM}`],
+    ['Recipes', `id=${ZZ_RECIPE}`, '--force'],
+    ['ItemPrices', `itemId=${ZZ_ITEM}`, '--all', '--force'],
+    ['Inventory', `itemId=${ZZ_ITEM}`, '--force'],
+    ['Items', `id=${ZZ_ITEM}`, '--force'],
+  ];
+  for (const [tab, ...selector] of rows) {
+    const preview = runSheets(['delete', tab, ...selector]);
+    const code = preview.out.match(/--expect (\w+)/)?.[1];
+    if (!code) {
+      console.log(`${tab}: ${preview.out.trim().split('\n').at(-1)}`);
+      continue;
+    }
+    const applied = runSheets(['delete', tab, ...selector, '--yes', '--expect', code]);
+    console.log(applied.out.trim().split('\n').filter(line => !line.startsWith('  row')).join(' | '));
+    if (!applied.ok) process.exitCode = 1;
+  }
+}
+
+const versionArg = value => (/^\d+$/.test(value ?? '') ? value : fail(USAGE));
+const textArg = value => (value?.trim() ? value : fail(USAGE));
+
+async function main([command, ...args]) {
+  if (command === 'push') {
+    const output = clasp('push', '--json', ...(args[0] === '--force' ? ['--force'] : []));
+    // With --json, a push that clasp skips prints nothing. It skips when appsscript.json differs from the remote one,
+    // line endings included, because it cannot ask; a version made after that would freeze the old code.
+    if (!output.includes('[')) fail('clasp skipped the push: appsscript.json differs from the one in Apps Script. Check it and, if the repo is right, run push --force.');
+    const files = claspJson(output);
+    return console.log(files.length ? `pushed ${files.length} files: ${files.join(', ')}` : 'the script was already up to date');
+  }
+  if (command === 'version') {
+    const answer = claspJson(clasp('create-version', textArg(args[0]), '--json'));
+    return console.log(`version ${answer.versionNumber ?? maskIds(JSON.stringify(answer))} created`);
+  }
+  if (command === 'test-deploy') {
+    if (existsSync(TEST_ID_FILE)) fail('A temporary deployment already exists: use test-redeploy <n>, or undeploy-test.');
+    const answer = claspJson(clasp('create-deployment', '-V', versionArg(args[0]), '-d', TEST_DESCRIPTION, '--json'));
+    const id = answer.deploymentId ?? answer.id;
+    if (!id) fail(`Unexpected answer from create-deployment: ${maskIds(JSON.stringify(answer))}`);
+    writeFileSync(TEST_ID_FILE, id);
+    console.log(`temporary deployment -> version ${args[0]}`);
+    return reads('test');
+  }
+  if (command === 'test-redeploy') {
+    const version = versionArg(args[0]);
+    const answer = claspJson(clasp('update-deployment', testId(), '-V', version, '-d', TEST_DESCRIPTION, '--json'));
+    const now = answer.versionNumber ?? answer.deploymentConfig?.versionNumber;
+    console.log(`temporary deployment -> version ${now} (as update-deployment answered)`);
+    if (String(now) !== version) fail(`The temporary deployment did not move to version ${version}.`);
+    return reads('test');
+  }
+  if (command === 'reads') return reads(args[0]);
+  if (command === 'write-check') return writeCheck(args[0]);
+  if (command === 'date-check') return dateCheck(args[0]);
+  if (command === 'backup') return backup();
+  if (command === 'diff') return diff(args);
+  if (command === 'cleanup') return cleanup();
+  if (command === 'promote') {
+    const version = versionArg(args[0]);
+    const answer = claspJson(clasp('update-deployment', liveId(), '-V', version, '-d', textArg(args[1]), '--json'));
+    const now = answer.versionNumber ?? answer.deploymentConfig?.versionNumber;
+    console.log(`app deployment -> version ${now} (as update-deployment answered)`);
+    if (String(now) !== version) fail(`The app's deployment did not move to version ${version}.`);
+    return reads('live');
+  }
+  if (command === 'undeploy-test') {
+    clasp('delete-deployment', testId());
+    rmSync(TEST_ID_FILE);
+    return console.log('temporary deployment removed');
+  }
+  fail(USAGE);
+}
+
+const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
+if (process.argv[1] && samePath(resolve(process.argv[1]), fileURLToPath(import.meta.url))) {
+  main(process.argv.slice(2)).catch(error => {
+    console.error(error instanceof Stop ? error.message : `Unexpected error: ${maskIds(error?.message ?? error)}`);
+    process.exitCode = 1;
+  });
+}

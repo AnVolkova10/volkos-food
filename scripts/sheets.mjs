@@ -29,7 +29,7 @@ const READ_SCOPE = 'https://www.googleapis.com/auth/spreadsheets.readonly';
 const WRITE_SCOPE = 'https://www.googleapis.com/auth/spreadsheets';
 const READ_OPTIONS = 'valueRenderOption=UNFORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING';
 // The columns that identify a row in each tab the backend owns. Only these tabs can be written.
-const KEYS = {
+export const KEYS = {
   Items: ['id'],
   Inventory: ['itemId'],
   ItemPrices: ['itemId', 'market'],

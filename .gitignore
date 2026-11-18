@@ -9,6 +9,8 @@ coverage/
 
 # clasp (Apps Script CLI): holds the script id, kept out of git
 apps-script/.clasp.json
+# scripts/release-backend.mjs: the temporary deployment being tried
+apps-script/.test-deployment
 
 # Direct spreadsheet access (scripts/sheets.mjs): its config is .env.sheets (ignored above); copies of the data
 .sheets-backups/
