@@ -41,7 +41,7 @@ No se escribió nada en la planilla real durante el desarrollo: las escrituras s
 - La primera apertura en un dispositivo sigue dependiendo de Apps Script (~6 s). Lo demás es inmediato.
 - En teléfono la cocina actual no entra sin scroll a un tamaño legible; la mesa se desplaza.
 - Un alimento nuevo sin ilustración muestra un símbolo por tipo hasta que se le elija una.
-- La fracción se dibuja como la silueta completa en gris, según la indicación original. Hay una alternativa lista, sin activar: mostrar en color la parte que queda (`FRACTION_STYLE` en `FoodVisual.tsx`).
+- La fracción se dibuja con la silueta completa: en color lo que queda y en gris lo usado (`FRACTION_STYLE = 'level'` en `FoodVisual.tsx`, desde el 18/11, a pedido de Ángela). La variante toda en gris sigue disponible como `'grey'`.
 - Los borradores de alta viven en memoria: recargar la pestaña los descarta.
 - No hay edición de recetas: el backend no tiene esa acción.
 

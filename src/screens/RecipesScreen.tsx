@@ -9,7 +9,7 @@ import { useStore } from '@/store/useStore';
 import type { AvailableRecipe, Item } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
 import { normalizeText } from '@/utils/text';
-import { filterAlreadyExplainedItems, formatItems, getMissingText, isAlmost, isReady } from './recipesModel';
+import { getMissingText, getStockNote, isAlmost, isReady } from './recipesModel';
 import page from './page.module.css';
 import styles from './RecipesScreen.module.css';
 
@@ -106,14 +106,14 @@ function RecipeCard({ entry, items, order }: { entry: AvailableRecipe; items: It
   const ready = isReady(entry);
   const almost = isAlmost(entry);
   const missing = getMissingText(entry);
-  const warnings = filterAlreadyExplainedItems(entry, [...entry.supplyWarnings, ...entry.lowStockWarnings]);
+  const stockNote = getStockNote(entry);
   return (
     <button type="button" className={styles.card} style={{ '--i': Math.min(order, 14) } as CSSProperties} onClick={() => navigate(`/receta/${encodeURIComponent(recipe.id)}`)}>
       <RecipePlate className={styles.plate} items={items} img={recipe.img} muted={!ready && !almost} />
       <span className={styles.body}>
         <span className={`${ui.pill} ${ready ? ui.pillOk : almost ? ui.pillWarn : ''}`}>{ready ? <Icon name="check" size={13} /> : null}{AVAILABILITY_STATE_LABELS[entry.availabilityState]}</span>
         <strong className={styles.name}>{recipe.name}</strong>
-        {missing ? <span className={styles.note}>{missing}</span> : warnings.length ? <span className={styles.note}>Queda poco: {formatItems(warnings)}</span> : null}
+        {missing ? <span className={styles.note}>{missing}</span> : stockNote ? <span className={styles.note}>{stockNote}</span> : null}
         <span className={styles.meta}>
           {recipe.time ? <span><Icon name="clock" size={14} />{recipe.time} min</span> : null}
           {recipe.servings ? <span><Icon name="users" size={14} />{recipe.servings}</span> : null}

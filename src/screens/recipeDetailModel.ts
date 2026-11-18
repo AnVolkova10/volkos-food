@@ -8,6 +8,7 @@ import type {
   RecipeItem,
 } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
+import { splitRunningOut, stockStatus } from '@/utils/stockStatus';
 
 export type RowState = { label: string; tone: 'ok' | 'missing' | 'warning' | 'error' };
 
@@ -87,7 +88,14 @@ export function getRowState(
     return { label: 'Aviso', tone: 'warning' };
   }
 
-  if (hasAvailabilityItem(availableRecipe?.lowStockWarnings, row.item.id)) {
+  // The stock in the store is fresher than the backend's list, which arrives a few seconds after each change.
+  const status = row.item.kind === 'tool' ? 'ok' : stockStatus(row.item, row.inventoryItem?.quantity ?? 0);
+
+  if (status === 'out') {
+    return { label: 'Se terminó', tone: 'missing' };
+  }
+
+  if (status === 'low') {
     return { label: 'Queda poco', tone: 'warning' };
   }
 
@@ -176,7 +184,9 @@ export function buildNotices(
   pushNotice(notices, 'Opcional faltante', availableRecipe.missingOptionalItems);
   pushNotice(notices, 'Herramienta faltante', availableRecipe.missingTools);
   pushNotice(notices, 'Insumo para revisar', availableRecipe.supplyWarnings);
-  pushNotice(notices, 'Bajo stock', availableRecipe.lowStockWarnings);
+  const runningOut = splitRunningOut(availableRecipe.lowStockWarnings);
+  pushNotice(notices, 'Se terminó', runningOut.gone);
+  pushNotice(notices, 'Queda poco', runningOut.low);
 
   availableRecipe.missingAlternativeGroups.forEach((group) => {
     notices.push(

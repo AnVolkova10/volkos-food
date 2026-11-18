@@ -8,6 +8,7 @@ import { useStore } from '@/store/useStore';
 import { displayLabel } from '@/utils/foodPresentation';
 import { formatPricePresentation, formatUnitPrice } from '@/utils/prices';
 import { editableQuantity, formatQuantity, parseQuantity, quantityStep, unitLabel } from '@/utils/quantity';
+import { stockStatus } from '@/utils/stockStatus';
 import { plural } from '@/utils/text';
 import { buildLowStockShoppingItems, groupShoppingItemsByMarket } from './shoppingModel';
 import type { LowStockShoppingItem } from './shoppingModel';
@@ -74,7 +75,7 @@ function ShoppingRow({ entry, open, onToggle }: { entry: LowStockShoppingItem; o
   const { item, inventoryItem, itemPrice } = entry;
   const setQuantity = useStore(state => state.setQuantity);
   const notify = useStore(state => state.notify);
-  const out = inventoryItem.quantity <= 0;
+  const out = stockStatus(item, inventoryItem.quantity) === 'out';
   const [draft, setDraft] = useState(() => editableQuantity(Math.max(inventoryItem.quantity, item.low) + quantityStep(item.unit)));
   const parsed = parseQuantity(draft);
 

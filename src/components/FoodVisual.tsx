@@ -42,7 +42,7 @@ export function FoodVisual({ name = '', img = '', category = '', kind = 'ingredi
   );
 }
 
-const FRACTION_STYLE: 'grey' | 'level' = 'grey';
+const FRACTION_STYLE: 'grey' | 'level' = 'level';
 
 function spriteStyle(artwork: Artwork): CSSProperties {
   const column = artwork.index % ATLAS_COLUMNS;

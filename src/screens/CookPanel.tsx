@@ -8,6 +8,7 @@ import { COOKABLE_AVAILABILITY_STATES } from '@/consts';
 import { useStore } from '@/store/useStore';
 import type { CookRecipeResponseData } from '@/types';
 import { editableQuantity, formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
+import { splitRunningOut } from '@/utils/stockStatus';
 import {
   buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
   buildInitialQuantityState, validateCookReview,
@@ -80,12 +81,14 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
   };
 
   if (result) {
+    const runningOut = splitRunningOut(result.lowStockWarnings);
     return (
       <div className={styles.done} role="status">
         <span className={styles.doneMark}><Icon name="check" size={44} /></span>
         <h3>¡Buen provecho!</h3>
         <p>{result.inventory.length === 0 ? 'No hubo nada que descontar.' : `Se descont${result.inventory.length === 1 ? 'ó 1 alimento' : `aron ${result.inventory.length} alimentos`} de tu cocina.`}</p>
-        {result.lowStockWarnings.length > 0 ? <p className={ui.warning}>Queda poco de: {result.lowStockWarnings.map(item => item.name).join(', ')}</p> : null}
+        {runningOut.gone.length > 0 ? <p className={ui.warning}>Se terminó: {runningOut.gone.map(item => item.name).join(', ')}</p> : null}
+        {runningOut.low.length > 0 ? <p className={ui.warning}>Queda poco de: {runningOut.low.map(item => item.name).join(', ')}</p> : null}
         <button type="button" className={ui.button} onClick={onClose}>Listo</button>
       </div>
     );

@@ -18,7 +18,7 @@ import page from './page.module.css';
 import styles from './RecipeDetailScreen.module.css';
 
 // The card already says what is missing; the notices keep only what it does not.
-const SHOWN_ELSEWHERE = /^(Falta requerido|Falta básico|Opcional faltante|Herramienta faltante|Bajo stock|Falta una opción)/;
+const SHOWN_ELSEWHERE = /^(Falta requerido|Falta básico|Opcional faltante|Herramienta faltante|Se terminó|Queda poco|Falta una opción)/;
 
 export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; cooking: boolean }) {
   const items = useStore(state => state.items);

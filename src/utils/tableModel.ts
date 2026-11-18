@@ -2,6 +2,7 @@ import type { InventoryItem, Item } from '@/types';
 import { daysUntil } from './dates.ts';
 import { familyOf } from './foodArtwork.ts';
 import type { FoodFamily } from './foodArtwork.ts';
+import { stockStatus } from './stockStatus.ts';
 
 // What the table shows: every active item of the catalogue, in the tray it belongs to.
 export type Grouping = 'family' | 'storage';
@@ -35,9 +36,8 @@ export const FAMILY_LABELS: Record<FoodFamily, string> = {
   supply: 'Insumos',
 };
 
-// Preparations never count as "running low": they are not bought.
 export function isLowStock(item: Item, quantity: number) {
-  return item.kind !== 'prep' && quantity > 0 && quantity <= item.low;
+  return stockStatus(item, quantity) === 'low';
 }
 
 export function buildEntries(items: Item[], inventory: InventoryItem[], now = new Date()): TableEntry[] {
@@ -47,7 +47,7 @@ export function buildEntries(items: Item[], inventory: InventoryItem[], now = ne
     const quantity = row && Number.isFinite(row.quantity) ? Math.max(0, row.quantity) : 0;
     return {
       item, row, quantity,
-      out: quantity <= 0,
+      out: stockStatus(item, quantity) === 'out',
       low: isLowStock(item, quantity),
       dueInDays: row && quantity > 0 ? daysUntil(row.dueDate, now) : null,
     };

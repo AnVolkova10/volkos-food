@@ -3,7 +3,26 @@ import { test } from 'node:test';
 import { daysUntil, toDateInput } from '../src/utils/dates.ts';
 import { ARTWORK_PREFIX, familyOf, resolveArtwork } from '../src/utils/foodArtwork.ts';
 import { editableQuantity, formatQuantity, parseQuantity, quantityBadge, roundQuantity, stackOf } from '../src/utils/quantity.ts';
+import { splitRunningOut, stockStatus } from '../src/utils/stockStatus.ts';
 import { buildEntries, buildTable, OUT_GROUP } from '../src/utils/tableModel.ts';
+
+test('something at 0 se terminó; it never queda poco', () => {
+  const food = { kind: 'ingredient', low: 2 };
+  assert.equal(stockStatus(food, 0), 'out');
+  assert.equal(stockStatus(food, 0.0000001), 'out', 'float noise counts as nothing');
+  assert.equal(stockStatus(food, -1), 'out');
+  assert.equal(stockStatus(food, NaN), 'out');
+  assert.equal(stockStatus(food, 2), 'low', 'at its minimum');
+  assert.equal(stockStatus(food, 2.5), 'ok');
+  assert.equal(stockStatus({ kind: 'ingredient', low: 0 }, 0.3), 'ok', 'no minimum, never low');
+  assert.equal(stockStatus({ kind: 'prep', low: 5 }, 1), 'ok', 'preparations are not bought');
+  assert.equal(stockStatus({ kind: 'prep', low: 5 }, 0), 'out');
+
+  const warnings = [{ name: 'Huevo', availableQuantity: 0 }, { name: 'Leche', availableQuantity: 0.5 }, { name: 'Ajo', availableQuantity: 1e-9 }];
+  const { gone, low } = splitRunningOut(warnings);
+  assert.deepEqual(gone.map(item => item.name), ['Huevo', 'Ajo']);
+  assert.deepEqual(low.map(item => item.name), ['Leche']);
+});
 
 test('every food in the real kitchen has its own illustration', () => {
   const names = ['Nueces', 'Pan en rodajas', 'Papa', 'Cereales', 'Cereales de chocolate', 'Arroz', 'Fideos', 'Queso Crema', 'Leche', 'Queso Rayado',

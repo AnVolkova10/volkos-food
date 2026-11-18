@@ -1,6 +1,7 @@
 // What needs buying: stock at or under its minimum, by place of purchase.
 import { NON_PURCHASABLE_ITEM_KINDS } from '@/consts';
 import type { InventoryItem, Item, ItemPrice } from '@/types';
+import { stockStatus } from '@/utils/stockStatus';
 
 export type LowStockShoppingItem = {
   item: Item;
@@ -30,7 +31,7 @@ export function buildLowStockShoppingItems(
       if (
         !item ||
         NON_PURCHASABLE_ITEM_KINDS.includes(item.kind) ||
-        inventoryItem.quantity > item.low
+        stockStatus(item, inventoryItem.quantity) === 'ok'
       ) {
         return;
       }
