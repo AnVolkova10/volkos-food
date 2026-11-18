@@ -78,13 +78,14 @@ class FakeSheet {
   }
 
   log(op, row, column, numRows, numColumns) {
-    this.spreadsheet.writes.push({ sheet: this.name, op, row, column, numRows, numColumns });
+    this.spreadsheet.record({ sheet: this.name, op, row, column, numRows, numColumns });
   }
 }
 
 class FakeSpreadsheet {
   constructor(tabs) {
     this.writes = [];
+    this.onWrite = () => {};
     this.sheets = new Map(Object.entries(tabs).map(([name, rows]) => [name, new FakeSheet(this, name, rows)]));
   }
 
@@ -93,8 +94,13 @@ class FakeSpreadsheet {
   insertSheet(name) {
     const sheet = new FakeSheet(this, name, []);
     this.sheets.set(name, sheet);
-    this.writes.push({ sheet: name, op: 'insertSheet' });
+    this.record({ sheet: name, op: 'insertSheet' });
     return sheet;
+  }
+
+  record(entry) {
+    this.onWrite(entry);
+    this.writes.push(entry);
   }
 }
 
@@ -136,8 +142,7 @@ export function loadBackend({ tabs, properties = { SPREADSHEET_ID: 'sheet-under-
     vm.runInContext(readFileSync(new URL(file, SCRIPT_DIR), 'utf8'), sandbox, { filename: file });
   }
   // Every write made while the lock is held, or not, so tests can check that saves are serialised.
-  const record = spreadsheet.writes.push.bind(spreadsheet.writes);
-  spreadsheet.writes.push = entry => { if (lock.held) lock.writesWhileHeld++; else lock.writesWithoutLock++; return record(entry); };
+  spreadsheet.onWrite = () => { if (lock.held) lock.writesWhileHeld++; else lock.writesWithoutLock++; };
 
   const parse = output => JSON.parse(output.getContent());
   return {

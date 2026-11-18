@@ -170,16 +170,13 @@ function handleAction(method, action, payload) {
   }
 
   const spreadsheet = getSpreadsheet();
-  const schemaResult = ensureSchema(spreadsheet);
 
+  // Only migrateSchema creates tabs or columns. Reads and saves report a broken sheet instead of changing it.
   if (action === 'migrateSchema') {
+    const schemaResult = ensureSchema(spreadsheet);
     return jsonResponse(!hasBlockingErrors(schemaResult.errors), schemaResult, schemaResult.errors, {
       action,
     });
-  }
-
-  if (hasBlockingErrors(schemaResult.errors)) {
-    return jsonResponse(false, null, schemaResult.errors, { action });
   }
 
   if (action === 'updateInventoryItem') {
@@ -2330,7 +2327,9 @@ function parseNumber(value, defaultValue, tab, rowNumber, field, errors) {
     return value;
   }
 
-  const normalized = parseString(value).replace(',', '.');
+  // «1.234,5» and «1,5» as typed in Argentina; without a comma, «1.5» keeps the dot as decimal point.
+  const text = parseString(value);
+  const normalized = text.indexOf(',') === -1 ? text : text.replace(/\./g, '').replace(',', '.');
   const parsed = Number(normalized);
 
   if (!isNaN(parsed)) {

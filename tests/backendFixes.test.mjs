@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { kitchen, loadBackend, table } from './backend/harness.mjs';
 
 // One test per finding of docs/BACKEND_REVIEW.md (the code in each name). A code stays in PENDING until its fix lands.
-const PENDING = new Set(['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E11', 'E15', 'E17']);
+const PENDING = new Set(['E1', 'E2', 'E3', 'E4', 'E5', 'E6', 'E7', 'E8', 'E9', 'E10', 'E17']);
 const check = (name, fn) => test(name, PENDING.has(name.split(/[: +]/)[0]) ? { todo: 'falta el arreglo' } : {}, fn);
 const WRITE_CALLS = [
   ['updateInventoryItem', { itemId: 'egg', quantity: 20 }],
