@@ -297,6 +297,30 @@ function hasBlockingErrors(errors) {
   });
 }
 
+// A badly written optional cell does not hide its row: the default is used and the problem becomes a warning.
+function pushSoftIssues(target, issues) {
+  issues.forEach(function (issue) {
+    target.push(Object.assign({}, issue, {
+      severity: 'warning',
+      message: issue.message + ' Se usó el valor por defecto.',
+    }));
+  });
+}
+
+const SHEET_LEVEL_ISSUE_CODES = ['missing_sheet', 'missing_required_header', 'duplicate_header'];
+
+// What stops a save: a broken sheet, or an error in the rows the save touches. Problems elsewhere do not.
+function blockingErrorsFor(errors, ids) {
+  return (errors || []).filter(function (issue) {
+    if (issue.severity !== 'error') return false;
+    if (SHEET_LEVEL_ISSUE_CODES.indexOf(issue.code) !== -1) return true;
+    const issueId = parseString(issue.id);
+    return Boolean(issueId) && ids.some(function (id) {
+      return Boolean(id) && (issueId === id || issueId.indexOf(id + ':') === 0);
+    });
+  });
+}
+
 function hasWarnings(errors) {
   return (errors || []).some(function (error) {
     return error.severity === 'warning';
@@ -532,6 +556,7 @@ function readItems(spreadsheet) {
 
   return readRows(context, ITEMS_HEADERS, function (rawRow, rowNumber) {
     const rowErrors = [];
+    const fieldIssues = [];
     const item = {
       id: parseString(rawRow.id),
       name: parseString(rawRow.name),
@@ -543,10 +568,10 @@ function readItems(spreadsheet) {
       storage: parseString(rawRow.storage),
       diet: parseList(rawRow.diet),
       taste: parseList(rawRow.taste),
-      base: parseBoolean(rawRow.base, false, ITEMS_SHEET_NAME, rowNumber, 'base', rowErrors),
-      low: parseNumber(rawRow.low, 0, ITEMS_SHEET_NAME, rowNumber, 'low', rowErrors),
+      base: parseBoolean(rawRow.base, false, ITEMS_SHEET_NAME, rowNumber, 'base', fieldIssues),
+      low: parseNumber(rawRow.low, 0, ITEMS_SHEET_NAME, rowNumber, 'low', fieldIssues),
       notes: parseString(rawRow.notes),
-      active: parseBoolean(rawRow.active, true, ITEMS_SHEET_NAME, rowNumber, 'active', rowErrors),
+      active: parseBoolean(rawRow.active, true, ITEMS_SHEET_NAME, rowNumber, 'active', fieldIssues),
     };
 
     requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, rowNumber, rowErrors);
@@ -575,6 +600,8 @@ function readItems(spreadsheet) {
       }));
     }
 
+    pushSoftIssues(rowErrors, fieldIssues);
+
     return { row: item, errors: rowErrors };
   });
 }
@@ -585,13 +612,14 @@ function readInventory(spreadsheet) {
 
   return readRows(context, INVENTORY_HEADERS, function (rawRow, rowNumber) {
     const rowErrors = [];
+    const fieldIssues = [];
     const inventoryItem = {
       itemId: parseString(rawRow.itemId),
       quantity: parseNumber(rawRow.quantity, null, INVENTORY_SHEET_NAME, rowNumber, 'quantity', rowErrors),
       dueDate: parseDateString(rawRow.dueDate),
       notes: parseString(rawRow.notes),
       updatedAt: parseDateString(rawRow.updatedAt),
-      active: parseBoolean(rawRow.active, true, INVENTORY_SHEET_NAME, rowNumber, 'active', rowErrors),
+      active: parseBoolean(rawRow.active, true, INVENTORY_SHEET_NAME, rowNumber, 'active', fieldIssues),
     };
 
     requireFields(inventoryItem, ['itemId'], INVENTORY_SHEET_NAME, rowNumber, rowErrors);
@@ -620,6 +648,8 @@ function readInventory(spreadsheet) {
       }));
     }
 
+    pushSoftIssues(rowErrors, fieldIssues);
+
     return { row: inventoryItem, errors: rowErrors };
   });
 }
@@ -630,16 +660,17 @@ function readItemPrices(spreadsheet) {
 
   return readRows(context, ITEM_PRICES_HEADERS, function (rawRow, rowNumber) {
     const rowErrors = [];
+    const fieldIssues = [];
     const itemPrice = {
       itemId: parseString(rawRow.itemId),
       market: parseString(rawRow.market),
       price: parseNumber(rawRow.price, null, ITEM_PRICES_SHEET_NAME, rowNumber, 'price', rowErrors),
       currency: parseString(rawRow.currency) || 'ARS',
-      quantity: parseNumber(rawRow.quantity, 1, ITEM_PRICES_SHEET_NAME, rowNumber, 'quantity', rowErrors),
+      quantity: parseNumber(rawRow.quantity, 1, ITEM_PRICES_SHEET_NAME, rowNumber, 'quantity', fieldIssues),
       unit: parseString(rawRow.unit),
       updatedAt: parseDateString(rawRow.updatedAt),
       notes: parseString(rawRow.notes),
-      active: parseBoolean(rawRow.active, true, ITEM_PRICES_SHEET_NAME, rowNumber, 'active', rowErrors),
+      active: parseBoolean(rawRow.active, true, ITEM_PRICES_SHEET_NAME, rowNumber, 'active', fieldIssues),
     };
 
     requireFields(itemPrice, ['itemId', 'market'], ITEM_PRICES_SHEET_NAME, rowNumber, rowErrors);
@@ -680,6 +711,8 @@ function readItemPrices(spreadsheet) {
       }));
     }
 
+    pushSoftIssues(rowErrors, fieldIssues);
+
     return { row: itemPrice, errors: rowErrors };
   });
 }
@@ -690,22 +723,25 @@ function readRecipes(spreadsheet) {
 
   return readRows(context, RECIPES_HEADERS, function (rawRow, rowNumber) {
     const rowErrors = [];
+    const fieldIssues = [];
     const recipe = {
       id: parseString(rawRow.id),
       name: parseString(rawRow.name),
       description: parseString(rawRow.description),
-      servings: parseNumber(rawRow.servings, null, RECIPES_SHEET_NAME, rowNumber, 'servings', rowErrors),
-      time: parseNumber(rawRow.time, null, RECIPES_SHEET_NAME, rowNumber, 'time', rowErrors),
+      servings: parseNumber(rawRow.servings, null, RECIPES_SHEET_NAME, rowNumber, 'servings', fieldIssues),
+      time: parseNumber(rawRow.time, null, RECIPES_SHEET_NAME, rowNumber, 'time', fieldIssues),
       difficulty: parseString(rawRow.difficulty),
       meal: parseList(rawRow.meal),
       occasion: parseString(rawRow.occasion),
       instructions: parseString(rawRow.instructions),
       img: parseString(rawRow.img),
       notes: parseString(rawRow.notes),
-      active: parseBoolean(rawRow.active, true, RECIPES_SHEET_NAME, rowNumber, 'active', rowErrors),
+      active: parseBoolean(rawRow.active, true, RECIPES_SHEET_NAME, rowNumber, 'active', fieldIssues),
     };
 
     requireFields(recipe, ['id', 'name'], RECIPES_SHEET_NAME, rowNumber, rowErrors);
+
+    pushSoftIssues(rowErrors, fieldIssues);
 
     return { row: recipe, errors: rowErrors };
   });
@@ -1405,7 +1441,7 @@ function updateInventoryItem(spreadsheet, payload, action) {
   const model = readModel(spreadsheet);
   const itemById = indexBy(model.items, 'id');
   const itemId = parseString(payload.itemId);
-  const errors = model.errors.slice();
+  const errors = blockingErrorsFor(model.errors, [itemId]);
 
   if (!itemId || !itemById[itemId]) {
     errors.push(createIssue({
@@ -1470,7 +1506,10 @@ function cookRecipe(spreadsheet, payload, action) {
   const recipeId = parseString(payload.recipeId);
   const overrides = Array.isArray(payload.consumptionOverrides) ? payload.consumptionOverrides : [];
   const model = readModel(spreadsheet);
-  const errors = model.errors.slice();
+  const recipeItemIds = model.recipeItems
+    .filter(function (recipeItem) { return recipeItem.recipeId === recipeId; })
+    .map(function (recipeItem) { return recipeItem.itemId; });
+  const errors = blockingErrorsFor(model.errors, [recipeId].concat(recipeItemIds));
   const recipe = indexBy(model.recipes, 'id')[recipeId];
 
   if (!recipe || !recipe.active) {
