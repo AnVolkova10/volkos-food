@@ -88,7 +88,8 @@ Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La 
 Objetivo: que una cantidad signifique lo mismo en el stock, en las recetas y en los precios.
 
 - [ ] Sumar columnas a `Items` sin cambiar las de hoy: cómo se lleva (cantidad o estado), medida real y contenido del envase.
-- [ ] Cargarlas con la lista de `docs/MEDIDAS.md` que completa Ángela.
+- [ ] Cargarlas con la lista de `docs/MEDIDAS.md` (completa).
+- [ ] Juntar «Lata de lentejas» con «Lentejas»: son el mismo alimento, en lata de 200 g escurridos.
 - [ ] Seguir guardando el stock como hoy, en envases («1,5 paquetes», «¾ del frasco»); la medida real sale del contenido del envase.
 - [ ] Llevar por estado (hay, queda poco, no hay) lo que se usa de a poco, sin números de relleno (M4).
 - [ ] Darle a `base` un solo significado (M14).
@@ -130,7 +131,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
 - [ ] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel). Decide: Ángela. Default: commit sin push hasta que responda.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
-- [ ] **Contenido de cada envase y qué se lleva por estado** (antes del Sprint 4). Completar los «?» de `docs/MEDIDAS.md` y corregir la propuesta. Hace: Ángela.
+- [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
 - [ ] **Proyecto viejo de Firebase.** Si estaba entre los que se apagaron el 18/11, se puede restaurar hasta el 18/12/2026 aprox. Decide: Ángela. Default: dejar que se borre.
 - [ ] **Papelera de OneDrive.** Vaciarla: pudo quedar una copia de la llave de la cuenta de servicio. Hace: Ángela.
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
