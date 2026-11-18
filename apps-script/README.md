@@ -12,7 +12,6 @@ Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global,
 - `Sheet.gs`: abrir la planilla, encabezados, leer y escribir filas.
 - `Model.gs`: leer cada pestaña, validar las referencias y `getBootstrap`.
 - `Inventory.gs`, `Catalog.gs`, `Recipes.gs`: las acciones de escritura.
-- `Availability.gs`: qué se puede cocinar, para versiones viejas de la app (ver TODO).
 - `Values.gs`: leer y escribir valores de celdas, sin acceso a la planilla.
 
 ## Configuración (una vez por máquina)
@@ -34,8 +33,8 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 1. `npm run backend:release -- backup`.
 2. `npm run backend:release -- push`: reemplaza los archivos del proyecto remoto; la app todavía no cambia. Falla si clasp saltea la subida, que es lo que hace sin avisar cuando `appsscript.json` difiere del remoto (también por el fin de línea) y no puede preguntar. Si el del repo es el correcto: `push --force`.
 3. `npm run backend:release -- version "descripción"`: crea una versión inmutable y dice su número.
-4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla, y las lecturas: `getBootstrap` y las que todavía hacen las pestañas viejas. Para mover una temporal que ya existe: `test-redeploy <n>`.
-5. `npm run backend:release -- write-check` y `date-check`: una llamada a cada acción de escritura sobre filas `zz_` (dos son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. Si el backend pide clave, cargarla antes en `BACKEND_WRITE_KEY` (PowerShell: `$env:BACKEND_WRITE_KEY = "…"`).
+4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla, y la lectura de la app (`getBootstrap`). Para mover una temporal que ya existe: `test-redeploy <n>`.
+5. `npm run backend:release -- write-check` y `date-check`: una llamada a cada acción de escritura sobre filas `zz_` (dos son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. La clave (la propiedad `WRITE_KEY`) sale de `BACKEND_WRITE_KEY`, en la terminal o en `.env.release`, ignorado por git: el script la manda y nunca la muestra.
 6. `npm run backend:release -- backup` y `diff`: solo pueden aparecer las filas `zz_` y el `updatedAt` de la fila con vencimiento.
 7. `npm run backend:release -- cleanup`, otro `backup` y `diff <backup del paso 1> <el último>`: solo queda ese `updatedAt`.
 8. `npm run backend:release -- promote <n> "descripción"`: la app pasa a esa versión, juzgado por la respuesta del comando y no por el listado, que tarda en actualizarse; después lee en vivo. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
@@ -44,7 +43,7 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 
 Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
 
-La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos y la 14 suma `getBootstrap`, `consumeInventory` y la clave.
+La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, y la 15 quita lo que la app ya no usa: las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`.
 
 ## Configuración del web app
 
@@ -54,7 +53,7 @@ Si el frontend devuelve errores de permisos, revisar primero el acceso de la imp
 
 ## Pruebas manuales después del deploy
 
-Reemplazar `WEB_APP_URL` por la URL `/exec`.
+Reemplazar `WEB_APP_URL` por la URL `/exec`. Con `WRITE_KEY` cargada, cada POST lleva `"key": "<clave>"` junto a `action` y `payload`.
 
 ### Schema
 
@@ -73,28 +72,20 @@ Esperado:
 - `data.addedHeaders` lista headers agregados si faltaban.
 - No debe borrar, renombrar ni reordenar datos existentes.
 
-### Lecturas
+### Lectura
 
 Abrir:
 
 ```txt
 WEB_APP_URL?action=getBootstrap
-WEB_APP_URL?action=getItems
-WEB_APP_URL?action=getInventory
-WEB_APP_URL?action=getItemPrices
-WEB_APP_URL?action=getRecipes
-WEB_APP_URL?action=getRecipeItems
-WEB_APP_URL?action=getAvailableRecipes
-WEB_APP_URL?action=getShoppingListCandidates
 ```
 
 Esperado:
 
-- `getBootstrap` devuelve las cinco pestañas juntas: `items`, `inventory`, `itemPrices`, `recipes`, `recipeItems`. Es lo único que lee la app; las demás quedan para pestañas viejas.
-- Todas responden JSON.
-- Todas devuelven `{ ok, data, errors, meta }`.
-- Si la planilla todavía está vacía, pueden devolver arrays vacíos.
-- Si hay filas mal formadas, deben aparecer en `errors` sin romper todo cuando todavía hay datos útiles.
+- Devuelve las cinco pestañas juntas: `items`, `inventory`, `itemPrices`, `recipes`, `recipeItems`. Es lo único que lee la app.
+- Responde JSON con `{ ok, data, errors, meta }`.
+- Si la planilla todavía está vacía, devuelve arrays vacíos.
+- Si hay filas mal formadas, aparecen en `errors` sin romper todo cuando todavía hay datos útiles.
 
 ### Escritura de inventario
 
@@ -208,50 +199,12 @@ Esperado:
 - Un alimento que aparece dos veces se suma antes de validar. Redondea y toca solo la cantidad y `updatedAt`, una escritura por fila, con candado.
 - Devuelve `data.inventory` con las filas que cambiaron. Lo que quedó en 0 o en su mínimo lo calcula la app.
 
-### Cocinar receta (pestañas viejas): `cookRecipe`
-
-Se quita cuando ninguna pestaña abierta lo use (ver TODO). Probar `cookRecipe` recién después de tener:
-
-- Una receta activa en `Recipes`.
-- Sus filas en `RecipeItems`.
-- Stock suficiente en `Inventory`.
-
-Body esperado:
-
-```json
-{
-  "action": "cookRecipe",
-  "payload": {
-    "recipeId": "tortilla",
-    "consumptionOverrides": [
-      {
-        "itemId": "bell_pepper",
-        "quantity": 0.5
-      }
-    ]
-  }
-}
-```
-
-Esperado:
-
-- Valida antes de escribir.
-- Si falta stock requerido, no descuenta nada.
-- Si hay unidades incompatibles, no descuenta nada.
-- Si una receta tiene un grupo alternativo `one_of` con varias opciones disponibles, el payload debe elegir una con `consumptionOverrides`.
-- Si un grupo alternativo `one_of` tiene una sola opción disponible, puede descontar esa opción automáticamente.
-- Si todo está bien, descuenta ingredientes/preps correspondientes.
-- Los opcionales consumibles se descuentan si están disponibles y se usan.
-- No descuenta items con `Items.base=true`, filas con `RecipeItems.requirement=base`, tools ni supplies automáticamente en el MVP.
-- En items con `Items.base=true`, `RecipeItems.quantity` se usa para disponibilidad visual, no como consumo a descontar.
-
 ## Actions disponibles
 
 GET:
 
 - `getBootstrap`: todo lo que lee la app, en un pedido.
 - `migrateSchema`
-- Para las pestañas abiertas antes del Sprint 3, hasta quitarlas (ver TODO): `getItems`, `getInventory`, `getItemPrices`, `getRecipes`, `getRecipeItems`, `getAvailableRecipes`, `getShoppingListCandidates`.
 
 POST (con `key` en el cuerpo cuando `WRITE_KEY` tiene valor):
 
@@ -262,7 +215,6 @@ POST (con `key` en el cuerpo cuando `WRITE_KEY` tiene valor):
 - `upsertItemPrice`
 - `addRecipe`
 - `addRecipeItem`
-- `cookRecipe`: solo para las pestañas viejas, hasta quitarlo.
 
 ## Shape de respuesta
 

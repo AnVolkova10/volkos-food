@@ -49,7 +49,7 @@ React + TypeScript + Vite, Zustand y CSS Modules. Google Apps Script + Sheets co
 - `src/app/` — armazón, navegación por hash (`#/recetas`, `#/receta/<id>`, paneles con `?panel=`).
 - `src/store/useStore.ts` — datos, estado por recurso, copia local y cola de escrituras (una a la vez; las cantidades se muestran al instante y se confirman después).
 - `src/domain/` — qué se puede cocinar, qué falta comprar y qué se descuenta al cocinar, sin interfaz. Los tests de Node los importan directo.
-- `src/screens/*Model.ts` — reglas de formularios, del detalle de receta y del panel de cocinar, sin interfaz.
+- `src/screens/*Model.ts` — reglas de formularios y del detalle de receta, sin interfaz.
 - `src/utils/matLayout.ts` — reparto de bandejas y objetos en la mesa.
 - `src/utils/foodArtwork.ts` — qué ilustración y qué bandeja le toca a cada nombre.
 - `src/assets/food-atlas.webp` — atlas de ilustraciones (9 × 9 celdas).

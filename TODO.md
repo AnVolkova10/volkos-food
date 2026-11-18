@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 14 (18/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 15 (18/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -77,14 +77,14 @@ Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La 
 - [x] Separar `Code.gs` por responsabilidad en 10 archivos sin cambiar lo que hace; `npm run sheets -- check`, su test y `.claspignore` leen todos los `.gs`. Publicado solo, en la versión 13.
 - [x] Agregar `getBootstrap`: todo lo que necesita la app en un pedido, leyendo cada pestaña una vez (versión 14).
 - [x] Pasar la app a `getBootstrap`: abre con un pedido, no seis. Medido en vivo: 2,9–4,9 s (mediana 4,2 s), contra 3,8–6,6 s (mediana 4,9 s) de las seis lecturas en paralelo.
-- [x] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta (`src/domain/`). Da lo mismo que el backend en todas las ramas (`tests/availabilityParity.test.mjs`) y se actualiza al instante con cada cambio de stock. La lista de lo que se descuenta la sigue armando el panel de cocinar (`src/screens/cookModel.ts`): comparada a mano contra `cookRecipe` con la planilla, da lo mismo en las 4 recetas listas y arregla las tostadas (ver abajo).
+- [x] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta (`src/domain/`: `availability.ts`, `shopping.ts`, `cooking.ts`). Dio lo mismo que el backend en todas las ramas; su respuesta quedó grabada en `tests/fixtures/availability.json`. Se actualiza al instante con cada cambio de stock.
 - [x] Cocinar: la app manda lo que se descuenta y el backend lo aplica con candado, controlando el stock (`consumeInventory`, versión 14). Probado en Google: descuenta, y si no alcanza rechaza sin tocar nada.
 - [x] Compras: mostrar los alimentos sin fila de stock (E12) y los precios aunque el mercado no esté en la lista (E14).
 - [x] Pedir una clave para escribir (S1): la app la manda desde Ajustes («Clave para guardar») y el backend la exige solo si la propiedad `WRITE_KEY` tiene valor (versión 14).
-- [ ] **Ángela:** activar la clave. Primero escribirla en Ajustes en cada dispositivo; después cargarla en Apps Script → Configuración del proyecto → Propiedades del script, como `WRITE_KEY`. Pasos en `apps-script/README.md`.
+- [x] **Ángela:** activar la clave (18/11). Probado en Google: sin clave o con otra, el guardado se rechaza con «Falta la clave para guardar»; con la clave, guarda; leer no la pide. Para publicar el backend, el script la toma de `.env.release`, ignorado por git, sin mostrarla.
 - [x] Arreglo que salió de esa comparación: con manteca y queso crema en stock, cocinar tostadas fallaba siempre. `cookRecipe` pedía elegir el untable aunque las dos opciones son básicos, que no se descuentan, y el panel no ofrece el grupo. Con `consumeInventory` descuenta solo el pan.
-- [ ] Pasar a `src/domain/`, con tests, la lista de lo que se descuenta (hoy en `src/screens/cookModel.ts`), con una prueba contra `cookRecipe` antes de quitarlo.
-- [ ] Quitar lo que la app ya no usa (`getAvailableRecipes`, `getShoppingListCandidates`, `cookRecipe` y las lecturas por pestaña) cuando ninguna pestaña abierta lo use: después de que Ángela recargue la app en el celu y en la compu.
+- [x] Pasar a `src/domain/cooking.ts`, con tests, la lista de lo que se descuenta. Comparada con `cookRecipe` antes de quitarlo: el mismo stock en seis combinaciones; la única diferencia son las tostadas.
+- [x] Quitar lo que la app ya no usa: las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates`, `cookRecipe` y `Availability.gs` entero (versión 15). Probado en Google: responden «acción desconocida», y las 10 escrituras de prueba pasan con la clave.
 
 ## Sprint 4 - Medidas (B + C)
 
@@ -132,9 +132,9 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 ## Cosas por cerrar
 
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
-- [ ] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel). Ángela lo pidió al cerrar los Sprints 2 y 3; falta saber si queda como regla. Decide: Ángela. Default: preguntar al cerrar cada sprint.
+- [x] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel): es regla desde el 18/11.
 - [ ] **Cuándo una receta «falta poco» y cuándo está bloqueada (E16).** Hoy cuenta faltantes de a uno: falta 1 obligatorio → falta poco; faltan 1 obligatorio y 1 básico → bloqueada. La regla pasó al frontend sin cambios, para poder compararla con el backend. Decide: Ángela. Default: revisarla en el Sprint 4, con las medidas nuevas.
-- [ ] **Lecturas con clave.** La clave protege los guardados; leer la planilla sigue abierto para quien tenga la URL, que está dentro del sitio publicado. Pedirla también para leer obliga a cargarla antes de ver nada en cada dispositivo. Decide: Ángela. Default: solo para guardar.
+- [ ] **Lecturas con clave.** La clave protege los guardados; leer sigue abierto, y hoy cualquiera que abra el sitio ve la cocina. Pedirla también para leer lo cierra: los dispositivos que ya la tienen abren igual que ahora, uno nuevo no ve nada hasta escribirla. No frena a un bot: cada pedido corre el script igual, con clave o sin ella. Decide: Ángela. Default: solo para guardar.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).
