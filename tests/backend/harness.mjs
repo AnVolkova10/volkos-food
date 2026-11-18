@@ -118,7 +118,7 @@ export function loadBackend({ tabs, properties = { SPREADSHEET_ID: 'sheet-under-
     console,
     SpreadsheetApp: {
       flush() {},
-    openById(id) {
+      openById(id) {
         opened.push(id);
         if (id !== properties.SPREADSHEET_ID) throw new Error(`Unknown spreadsheet ${id}`);
         return spreadsheet;
