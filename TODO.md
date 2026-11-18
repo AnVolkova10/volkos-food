@@ -44,10 +44,10 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 Objetivo: los dos arreglos que ya pediste. Solo frontend.
 
-- [ ] Pintar las fracciones con color para lo que queda y gris para lo usado (`FRACTION_STYLE = 'level'`).
-- [ ] Usar una sola regla para el estado del stock (hay, queda poco, se terminó) en la mesa, Compras, Recetas, el detalle y el panel de cocinar.
-- [ ] Decir «Se terminó» y no «Queda poco» cuando algo llega a 0 (E13).
-- [ ] Actualizar `docs/DESIGN_DIRECTION.md`, que todavía describe la silueta completa en gris.
+- [x] Pintar las fracciones con color para lo que queda y gris para lo usado (`FRACTION_STYLE = 'level'`).
+- [x] Usar una sola regla para el estado del stock (hay, queda poco, se terminó) en la mesa, Compras, Recetas, el detalle y el panel de cocinar (`src/utils/stockStatus.ts`).
+- [x] Decir «Se terminó» y no «Queda poco» cuando algo llega a 0 (E13). El detalle de una receta usa el stock de la app, que llega antes que la respuesta del backend.
+- [x] Actualizar `docs/DESIGN_DIRECTION.md`, que todavía describe la silueta completa en gris.
 
 ## Sprint 2 - Backend: tests y arreglos
 
@@ -55,7 +55,7 @@ Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
 
 - [ ] Correr `Code.gs` en Node contra una planilla en memoria, con tests que fijen lo que hace hoy (propuesta).
 - [ ] Escribir un test por cada error de la revisión antes de arreglarlo.
-- [ ] Medir el piso de Apps Script, un pedido que no abre la planilla, para saber cuánto se puede ganar.
+- [x] Medir el piso de Apps Script, un pedido que no abre la planilla: ~1 s en caliente, ~4 s en frío. Cada lectura tarda 4–5 s y las seis del arranque, 5–7,4 s: hay 3–4 s de trabajo del script por pedido para recortar (18/11).
 - [ ] Confirmar una escritura real con la versión publicada.
 - [ ] Borrar las implementaciones viejas «v0» y «v0.1» (S2).
 - [ ] Poner `LockService` en todas las escrituras (E4).
