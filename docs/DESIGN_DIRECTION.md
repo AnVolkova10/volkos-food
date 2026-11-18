@@ -20,7 +20,7 @@ Abrir la app es mirar la mesa de la cocina desde arriba y un poco de costado. Lo
 
 - **Color:** piso naranja cálido, tela marfil con costura, bandejas hundidas, tinta marrón, terracota para la acción principal, salvia para «disponible».
 - **Tipografía:** Fraunces para títulos y cifras grandes; DM Sans para todo lo demás. Números tabulares.
-- **Ilustraciones:** atlas propio. Lo que no tiene ilustración usa un símbolo propio por tipo; nunca un emoji del sistema. En el alta se puede elegir otra ilustración o pegar el enlace de una imagen.
+- **Ilustraciones:** atlas propio (origen y cómo sumar más en «Ilustraciones», abajo). Lo que no tiene ilustración usa un símbolo propio por tipo; nunca un emoji del sistema. En el alta se puede elegir otra ilustración o pegar el enlace de una imagen.
 - **Recetas:** no tienen foto; se dibujan como un plato con sus ingredientes.
 - **Movimiento:** la tela se asienta al abrir y los objetos aparecen en orden; al reagrupar, cada objeto viaja a su nuevo lugar; los paneles se deslizan. Todo se apaga con «reducir movimiento».
 
@@ -31,3 +31,13 @@ Abrir la app es mirar la mesa de la cocina desde arriba y un poco de costado. Lo
 - **Cocinar:** panel con lo que se descuenta, editable, y confirmación.
 
 No se cambia el backend ni el significado de disponibilidad, consumo o precios.
+
+## Ilustraciones
+
+No vienen de una librería: son recortes fotográficos generados con IA. Codex los creó el 11/10/2026 con su herramienta de imágenes (modelo `gpt-image` de OpenAI), en dos planchas de 6 × 6 con fondo transparente. Las planchas originales siguen en el historial de git (`public/images/food-atlas.png` y `food-atlas-pantry.png`, commit `68ee154`). En noviembre se recortaron objeto por objeto y se juntaron en `src/assets/food-atlas.webp`: 72 objetos y 2 variantes de color (cebolla morada y lima). `src/utils/foodArtwork.ts` asigna cada dibujo a un nombre y a una bandeja. Antes, la app mostraba los emojis de la columna `img` de la planilla.
+
+Para que un dibujo nuevo combine con los demás, se genera igual, con esta indicación (se ajustan la grilla y la lista):
+
+> Create one square production sprite atlas for Volkos Food inventory. EXACTLY 4 columns and 4 rows, each equal square cell, on transparent alpha background. 16 photorealistic cutout objects. NO typography, NO borders, NO background, NO labels, NO extra objects. IMPORTANT: object including shadow fits within central 65% of each cell leaving 17.5% EMPTY TRANSPARENT padding on every side. Objects never overlap cell boundaries. Consistent top-down to slight overhead food product photography, natural light. Exact objects in row-major order: Row1: …; Row2: …; Row3: …; Row4: …. High-quality realistic textures, coherent lighting, objects cleanly isolated on transparent background. One object per cell. Strict alignment and empty gutters are more important than object size.
+
+Después, cada objeto se recorta por su silueta (canal alfa, con su sombra) y se suma al atlas, que es una grilla de 9 columnas con celdas de 224 px en WebP.
