@@ -109,6 +109,7 @@ Objetivo: cargar recetas sin miedo a equivocarse.
 - [ ] Guardar una receta con todos sus ingredientes en un solo pedido.
 - [ ] Editar una receta y sus ingredientes desde la app.
 - [ ] Archivar una receta, con confirmación.
+- [ ] Una receta con el mismo alimento en dos filas descuenta de más al cocinar: el panel usa la última cantidad para las dos (huevo 1 + 2 descuenta 4). Ya pasaba con `cookRecipe`. Hoy no hay ninguna y la app no deja crearlas (E8); al editar recetas, unir esas filas en una.
 - [ ] Dar de alta berenjena, tomate, tajín, lechuga y zapallo.
 - [ ] Cargar la receta de Notion: arroz con berenjena asada, milanesa de soja y verduras, con ají molido.
 
