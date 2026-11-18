@@ -57,7 +57,12 @@
 /* One line kept free, so a message appearing under the title does not push the form down. */
 .line { min-height: 1.45em; margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; color: var(--ink-soft); }
 .line[role='alert'] { color: var(--danger); }
-.form { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 8px; }
+/* Hidden but in place while the door knocks, so the card does not grow when it comes in. */
+.form { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 8px; visibility: hidden; }
+.form[data-shown] { visibility: visible; animation: form-in .8s var(--ease) .1s both; }
+.form[data-shown] button { animation: form-in .8s var(--ease) .28s both; }
+/* Each message comes in softly too; the region that announces it stays the same element. */
+.lineText { display: inline-block; animation: line-in .45s var(--ease) both; }
 .form input { flex: 1 1 170px; min-width: 0; text-align: center; }
 .form button { flex: 1 0 auto; }
 
@@ -86,6 +91,12 @@
   40% { transform: translateX(6px); }
   60% { transform: translateX(-4px); }
   80% { transform: translateX(3px); }
+}
+@keyframes form-in {
+  from { opacity: 0; transform: translateY(16px) scale(.97); }
+}
+@keyframes line-in {
+  from { opacity: 0; transform: translateY(5px); }
 }
 @keyframes leave {
   0%, 55% { opacity: 1; }

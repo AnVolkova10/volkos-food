@@ -8,7 +8,7 @@ import styles from './Gate.module.css';
 type Answer = 'none' | 'waiting' | 'wrong' | 'unreachable';
 
 const LINES = {
-  asking: 'Tocando la puerta…',
+  asking: '',
   closed: '',
   waiting: 'Preguntando adentro…',
   wrong: 'Esa no es la clave. Probá otra vez.',
@@ -26,6 +26,9 @@ export function Gate({ onGone }: { onGone: () => void }) {
   const input = useRef<HTMLInputElement>(null);
 
   const open = access === 'open';
+  // The form keeps its place from the start and comes in once the door asks for the key; it stays while the door
+  // opens for a key that was right.
+  const showForm = access === 'locked' || answer !== 'none';
   const line = open ? 'open' : access === 'asking' ? 'asking' : answer === 'none' ? 'closed' : answer;
   const door = open ? 'open' : line === 'asking' || line === 'waiting' ? 'knocking' : line === 'wrong' ? 'wrong' : 'closed';
 
@@ -64,25 +67,25 @@ export function Gate({ onGone }: { onGone: () => void }) {
           </span>
         </div>
         <h1 className={styles.title}>Knock, knock</h1>
-        <p className={styles.line} role={line === 'wrong' || line === 'unreachable' ? 'alert' : 'status'}>{LINES[line]}</p>
-        {access === 'asking' ? null : (
-          <form className={styles.form} onSubmit={submit}>
-            <input
-              ref={input}
-              className={ui.input}
-              type="password"
-              autoComplete="current-password"
-              aria-label="Clave"
-              placeholder="****"
-              value={key}
-              readOnly={answer === 'waiting' || open}
-              onChange={event => setKey(event.target.value)}
-            />
-            <button type="submit" className={ui.button} disabled={!key.trim() || answer === 'waiting' || open}>
-              {answer === 'waiting' && !open ? <span className={ui.spinner} /> : null} Entrar
-            </button>
-          </form>
-        )}
+        <p className={styles.line} role={line === 'wrong' || line === 'unreachable' ? 'alert' : 'status'}>
+          {LINES[line] ? <span key={line} className={styles.lineText}>{LINES[line]}</span> : null}
+        </p>
+        <form className={styles.form} data-shown={showForm || undefined} onSubmit={submit}>
+          <input
+            ref={input}
+            className={ui.input}
+            type="password"
+            autoComplete="current-password"
+            aria-label="Clave"
+            placeholder="****"
+            value={key}
+            readOnly={answer === 'waiting' || open}
+            onChange={event => setKey(event.target.value)}
+          />
+          <button type="submit" className={ui.button} disabled={!key.trim() || answer === 'waiting' || open}>
+            {answer === 'waiting' && !open ? <span className={ui.spinner} /> : null} Entrar
+          </button>
+        </form>
       </div>
     </div>
   );
