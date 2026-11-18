@@ -70,6 +70,7 @@ Mi recomendación: **B para lo que se cuenta o pesa y C para lo demás**, migran
 | E14 | Un precio cargado en un mercado que el alimento no tiene en su lista no se ve nunca en Compras (pañuelitos: precio en «tren», mercado «transfeministas»). | bug | datos + código |
 | E15 | `parseNumber` cambia solo la primera coma: «1.234,5» se lee mal. | bug menor | código, latente |
 | E16 | El estado de una receta depende de contar faltantes de a uno: falta 1 obligatorio → «falta poco»; faltan 1 obligatorio y 1 básico → «bloqueada». | consecuencia de diseño | código (`resolveAvailabilityState`) |
+| E17 | `updateInventoryItem` y `cookRecipe` arrancan con todos los errores de la planilla: un dato roto en cualquier fila (una receta con un ingrediente borrado, un número mal escrito en otro alimento) bloquea todos los guardados de stock y todas las cocinadas. Se agrava con E10. Encontrado al escribir los tests del Sprint 2. | bug | código, latente |
 
 ## 3. Velocidad
 

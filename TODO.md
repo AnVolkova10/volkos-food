@@ -32,6 +32,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Primero la base, después las funciones nuevas. Lo de la v1 va al backlog (18/11).
 - [x] Una sola implementación del backend, la de la app; las viejas se borran. Las versiones no se pueden borrar: quedan en el historial del script (18/11).
 - [x] «Picante rojo» de la receta de Notion = ají molido (18/11).
+- [x] La planilla de hoy es de prueba: se puede modificar o romper. Los datos reales se cargan al terminar la base (18/11).
 
 ## Sprint 0 - Base (hecho)
 
@@ -64,6 +65,7 @@ Objetivo: corregir los errores sin cambiar cómo hablan la app y el backend.
 - [ ] Hacer que `cookRecipe` acumule por alimento, redondee y toque solo cantidad y fecha (E2, E3, M9).
 - [ ] Rechazar ingredientes repetidos y números que llegan como texto en las recetas (E8, E9); leer bien «1.234,5» (E15).
 - [ ] Que un dato mal escrito no haga desaparecer el alimento: se muestra con su error (E10).
+- [ ] Que un dato roto en otra fila no bloquee los guardados: cada guardado mira solo lo que toca (E17).
 - [ ] Revisar el esquema solo en `migrateSchema`, no en cada pedido (E11).
 - [ ] Corregir los datos sueltos con backup y vista previa: fideos `2.4000000000000004`, precio de pañuelitos en un mercado que no tiene (E14).
 
@@ -126,7 +128,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
 - [ ] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel). Decide: Ángela. Default: commit sin push hasta que responda.
-- [ ] **Planilla de pruebas** (antes de publicar el Sprint 2). Una copia de la planilla con su propio script, para probar escrituras sin tocar los datos reales. Hace: Ángela, unos 5 minutos. Default: backup, una escritura y lectura de control en la real.
+- [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [ ] **Contenido de cada envase y qué se lleva por estado** (antes del Sprint 4). Completar los «?» de `docs/MEDIDAS.md` y corregir la propuesta. Hace: Ángela.
 - [ ] **Proyecto viejo de Firebase.** Si estaba entre los que se apagaron el 18/11, se puede restaurar hasta el 18/12/2026 aprox. Decide: Ángela. Default: dejar que se borre.
 - [ ] **Papelera de OneDrive.** Vaciarla: pudo quedar una copia de la llave de la cuenta de servicio. Hace: Ángela.
