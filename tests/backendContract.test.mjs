@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { kitchen, loadBackend } from './backend/harness.mjs';
 
-// What the published app reads from each action today. These must keep passing through every fix:
-// the site on main may run an older bundle than the repo.
+// What the published app reads and sends. These must keep passing through every change of the backend.
 const envelope = (response, action) => {
   assert.deepEqual(Object.keys(response).sort(), ['data', 'errors', 'meta', 'ok']);
   assert.equal(response.meta.action, action);
@@ -22,56 +21,44 @@ test('an unknown action answers without opening the spreadsheet', () => {
 
 test('the spreadsheet id comes from the script properties', () => {
   const backend = loadBackend({ tabs: kitchen(), properties: {} });
-  const response = backend.get('getItems');
+  const response = backend.get('getBootstrap');
   assert.equal(response.ok, false);
   assert.equal(response.errors[0].code, 'missing_spreadsheet_id');
 });
 
-test('reads keep their shape and types', () => {
+test('the actions the app stopped using are gone', () => {
   const backend = loadBackend({ tabs: kitchen() });
-  const items = backend.get('getItems');
-  envelope(items, 'getItems');
-  assert.equal(items.ok, true);
-  const egg = items.data.items.find(item => item.id === 'egg');
+  for (const action of ['getItems', 'getInventory', 'getItemPrices', 'getRecipes', 'getRecipeItems', 'getAvailableRecipes', 'getShoppingListCandidates']) {
+    assert.equal(backend.get(action).errors[0].code, 'unknown_action', action);
+  }
+  assert.equal(backend.post('cookRecipe', { recipeId: 'butter_pasta', consumptionOverrides: [] }).errors[0].code, 'unknown_action');
+  assert.deepEqual(backend.writes(), []);
+});
+
+test('getBootstrap keeps the shape and types of every tab', () => {
+  const backend = loadBackend({ tabs: kitchen() });
+  const bootstrap = backend.get('getBootstrap');
+  envelope(bootstrap, 'getBootstrap');
+  assert.equal(bootstrap.ok, true);
+  const egg = bootstrap.data.items.find(item => item.id === 'egg');
   assert.deepEqual(egg, {
     id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', unit: 'unit', img: 'art:huevo', market: ['coto', 'mayorista'],
     storage: 'fridge', diet: ['vegetarian'], taste: ['salty'], base: false, low: 5, notes: 'Nº 2', active: true,
   });
 
-  const inventory = backend.get('getInventory');
-  envelope(inventory, 'getInventory');
-  const soy = inventory.data.inventory.find(row => row.itemId === 'soy_sauce');
+  const soy = bootstrap.data.inventory.find(row => row.itemId === 'soy_sauce');
   assert.equal(soy.dueDate, new Date(2028, 3, 1).toISOString(), 'a date cell comes out as an ISO instant');
   assert.equal(soy.notes, 'abierta');
 
-  const prices = backend.get('getItemPrices');
-  envelope(prices, 'getItemPrices');
-  assert.deepEqual(prices.data.itemPrices[0], { itemId: 'egg', market: 'coto', price: 1000, currency: 'ARS', quantity: 12, unit: 'unit', updatedAt: '', notes: '', active: true });
+  assert.deepEqual(bootstrap.data.itemPrices[0], { itemId: 'egg', market: 'coto', price: 1000, currency: 'ARS', quantity: 12, unit: 'unit', updatedAt: '', notes: '', active: true });
 
-  const recipes = backend.get('getRecipes');
-  envelope(recipes, 'getRecipes');
-  assert.deepEqual(recipes.data.recipes.find(recipe => recipe.id === 'creamy_pasta').meal, ['lunch', 'dinner']);
-  assert.equal(recipes.data.recipes.find(recipe => recipe.id === 'creamy_pasta').servings, null);
+  const creamy = bootstrap.data.recipes.find(recipe => recipe.id === 'creamy_pasta');
+  assert.deepEqual(creamy.meal, ['lunch', 'dinner']);
+  assert.equal(creamy.servings, null);
 
-  const recipeItems = backend.get('getRecipeItems');
-  envelope(recipeItems, 'getRecipeItems');
-  const tool = recipeItems.data.recipeItems.find(row => row.itemId === 'pan');
+  const tool = bootstrap.data.recipeItems.find(row => row.itemId === 'pan');
   assert.equal(tool.quantity, null);
   assert.equal(tool.requirement, 'required');
-});
-
-test('availability keeps its states', () => {
-  const backend = loadBackend({ tabs: kitchen() });
-  const response = backend.get('getAvailableRecipes');
-  envelope(response, 'getAvailableRecipes');
-  const byId = Object.fromEntries(response.data.availableRecipes.map(entry => [entry.recipe.id, entry]));
-  assert.equal(byId.creamy_pasta.availabilityState, 'available', 'red onion covers the onion group');
-  assert.deepEqual(byId.creamy_pasta.alternativeGroups[0].availableOptions.map(option => option.itemId), ['red_onion']);
-  assert.equal(byId.butter_pasta.availabilityState, 'available');
-  assert.deepEqual(Object.keys(byId.butter_pasta).sort(), [
-    'alternativeGroups', 'availabilityState', 'dataErrors', 'lowStockWarnings', 'missingAlternativeGroups', 'missingBaseItems',
-    'missingOptionalItems', 'missingRequiredItems', 'missingTools', 'recipe', 'supplyWarnings',
-  ]);
 });
 
 test('updateInventoryItem answers with the saved row', () => {
@@ -94,20 +81,20 @@ test('updateInventoryItem answers with the saved row', () => {
   assert.equal(missing.errors.at(-1).code, 'broken_reference');
 });
 
-test('cookRecipe answers with the changed rows and what runs low', () => {
+test('consumeInventory answers with the recipe and the changed rows', () => {
   const backend = loadBackend({ tabs: kitchen() });
-  const response = backend.post('cookRecipe', { recipeId: 'creamy_pasta', consumptionOverrides: [{ itemId: 'red_onion', quantity: 1, unit: 'unit' }] });
-  envelope(response, 'cookRecipe');
+  const response = backend.post('consumeInventory', { recipeId: 'creamy_pasta', consumptions: [{ itemId: 'pasta', quantity: 0.3, unit: 'unit' }, { itemId: 'cream', quantity: 0.75, unit: 'unit' }, { itemId: 'red_onion', quantity: 1, unit: 'unit' }] });
+  envelope(response, 'consumeInventory');
   assert.equal(response.ok, true);
+  assert.deepEqual(Object.keys(response.data).sort(), ['inventory', 'recipeId']);
   assert.equal(response.data.recipeId, 'creamy_pasta');
   assert.deepEqual(response.data.inventory.map(row => row.itemId).sort(), ['cream', 'pasta', 'red_onion']);
-  assert.ok(Array.isArray(response.data.lowStockWarnings));
   const rows = Object.fromEntries(backend.rows('Inventory').map(row => [row.itemId, row.quantity]));
   assert.equal(rows.cream, 0.25);
   assert.equal(rows.red_onion, 1);
-  assert.equal(rows.butter, 250, 'base items are not deducted');
 
-  const blocked = backend.post('cookRecipe', { recipeId: 'butter_pasta', consumptionOverrides: [{ itemId: 'pasta', quantity: 99, unit: 'unit' }] });
+  const blocked = backend.post('consumeInventory', { recipeId: 'butter_pasta', consumptions: [{ itemId: 'pasta', quantity: 99, unit: 'unit' }] });
+  envelope(blocked, 'consumeInventory');
   assert.equal(blocked.ok, false);
   assert.ok(blocked.errors.some(issue => issue.code === 'not_enough_stock'));
 });

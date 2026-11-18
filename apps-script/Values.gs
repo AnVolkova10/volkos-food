@@ -125,26 +125,6 @@ function parseDateString(value) {
   return parseString(value);
 }
 
-function isLowStockApplicableItem(item) {
-  return NON_PURCHASABLE_ITEM_KINDS.indexOf(item.kind) === -1;
-}
-
-function defaultQuantityForItem(item) {
-  return 1;
-}
-
-function isNonDeductibleBaseItem(item, recipeItem) {
-  return Boolean(item && item.base) || recipeItem.requirement === 'base';
-}
-
-function shouldDeductRecipeItem(item, recipeItem) {
-  if (item.kind !== 'ingredient' && item.kind !== 'prep') {
-    return false;
-  }
-
-  return !isNonDeductibleBaseItem(item, recipeItem);
-}
-
 function isEmptyRow(row) {
   return row.every(function (cell) {
     return parseString(cell) === '';
@@ -163,18 +143,6 @@ function indexBy(rows, key) {
   });
 
   return indexed;
-}
-
-function groupBy(rows, key) {
-  const grouped = {};
-
-  rows.forEach(function (row) {
-    const groupKey = row[key];
-    if (!grouped[groupKey]) grouped[groupKey] = [];
-    grouped[groupKey].push(row);
-  });
-
-  return grouped;
 }
 
 function indexActiveInventory(inventory) {

@@ -7,7 +7,7 @@ const PENDING = new Set([]);
 const check = (name, fn) => test(name, PENDING.has(name.split(/[: +]/)[0]) ? { todo: 'falta el arreglo' } : {}, fn);
 const WRITE_CALLS = [
   ['updateInventoryItem', { itemId: 'egg', quantity: 20 }],
-  ['cookRecipe', { recipeId: 'butter_pasta', consumptionOverrides: [] }],
+  ['consumeInventory', { recipeId: 'butter_pasta', consumptions: [{ itemId: 'pasta', quantity: 0.3, unit: 'unit' }] }],
   ['addItem', { id: 'tomato', name: 'Tomate', kind: 'ingredient', cat: 'vegetable', unit: 'unit' }],
   ['updateItem', { originalId: 'egg', id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', unit: 'unit' }],
   ['upsertItemPrice', { itemId: 'egg', market: 'coto', price: 1500, quantity: 12 }],
@@ -41,7 +41,7 @@ check('E5: a row is written in one go', () => {
   assert.deepEqual(backend.writes().map(write => [write.sheet, write.op, write.numRows]), [['Inventory', 'setValues', 1]]);
 
   backend.clearWrites();
-  backend.post('cookRecipe', { recipeId: 'creamy_pasta', consumptionOverrides: [{ itemId: 'red_onion', quantity: 1, unit: 'unit' }] });
+  backend.post('consumeInventory', { recipeId: 'creamy_pasta', consumptions: [{ itemId: 'pasta', quantity: 0.3 }, { itemId: 'cream', quantity: 0.75 }, { itemId: 'red_onion', quantity: 1 }] });
   assert.equal(backend.writes().length, 3, 'one write per changed row');
   assert.ok(backend.writes().every(write => write.op === 'setValues' && write.numRows === 1));
 });
@@ -57,7 +57,7 @@ check('E7: renaming an id rewrites each referencing column once', () => {
 
 check('E1: a stock change keeps the due date and notes it did not change', () => {
   const backend = loadBackend({ tabs: kitchen() });
-  const before = backend.get('getInventory').data.inventory.find(row => row.itemId === 'soy_sauce');
+  const before = backend.get('getBootstrap').data.inventory.find(row => row.itemId === 'soy_sauce');
 
   // What the app sends: the same date and notes it read, the date as an ISO string.
   backend.post('updateInventoryItem', { itemId: 'soy_sauce', quantity: 0.5, dueDate: before.dueDate, notes: before.notes });
@@ -94,31 +94,29 @@ check('E6: editing an item keeps what the edit did not send', () => {
   assert.equal(response.data.item.low, 5);
 });
 
-check('E2: an ingredient that appears twice is deducted once with the total', () => {
+check('E2: a food that comes twice is deducted once with the total', () => {
+  const twice = { recipeId: 'egg_twice', consumptions: [{ itemId: 'egg', quantity: 1 }, { itemId: 'egg', quantity: 2 }] };
   const backend = loadBackend({ tabs: kitchen() });
-  const response = backend.post('cookRecipe', { recipeId: 'egg_twice', consumptionOverrides: [] });
+  const response = backend.post('consumeInventory', twice);
   assert.equal(response.ok, true);
   assert.equal(backend.rows('Inventory').find(row => row.itemId === 'egg').quantity, 19);
   assert.deepEqual(response.data.inventory.map(row => [row.itemId, row.quantity]), [['egg', 19]]);
 
   const tabs = kitchen();
   tabs.Inventory[1][1] = 2; // two eggs left, the recipe takes three
-  const short = loadBackend({ tabs }).post('cookRecipe', { recipeId: 'egg_twice', consumptionOverrides: [] });
+  const short = loadBackend({ tabs }).post('consumeInventory', twice);
   assert.equal(short.ok, false);
   assert.ok(short.errors.some(issue => issue.code === 'not_enough_stock'));
 });
 
 check('E3 + M9: cooking rounds and touches only the amount and its timestamp', () => {
   const backend = loadBackend({ tabs: kitchen() });
-  backend.post('cookRecipe', { recipeId: 'butter_pasta', consumptionOverrides: [] });
+  backend.post('consumeInventory', { recipeId: 'butter_pasta', consumptions: [{ itemId: 'pasta', quantity: 0.3 }] });
   const pasta = backend.rows('Inventory').find(row => row.itemId === 'pasta');
   assert.equal(pasta.quantity, 2.1, 'no 2.0999999999999996');
 
-  const tabs = kitchen();
-  tabs.RecipeItems.push(['butter_pasta', 'soy_sauce', 0.1, 'unit', 'required', '', '', '']);
-  tabs.Items[7][10] = false; // soy sauce stops being a base item, so it is deducted
-  const withDate = loadBackend({ tabs });
-  withDate.post('cookRecipe', { recipeId: 'butter_pasta', consumptionOverrides: [] });
+  const withDate = loadBackend({ tabs: kitchen() });
+  withDate.post('consumeInventory', { recipeId: 'x', consumptions: [{ itemId: 'soy_sauce', quantity: 0.1 }] }); // the row with a date cell
   const soy = withDate.rows('Inventory').find(row => row.itemId === 'soy_sauce');
   assert.equal(soy.quantity, 0.9);
   assert.ok(soy.dueDate instanceof Date, 'the due date keeps its type');
@@ -163,7 +161,7 @@ check('E9: numbers sent as text are read, and text that is not a number is refus
 check('E10: a badly written optional cell does not hide the food', () => {
   const tabs = kitchen();
   tabs.Items[1][11] = 'cinco'; // egg.low
-  const response = loadBackend({ tabs }).get('getItems');
+  const response = loadBackend({ tabs }).get('getBootstrap');
   const egg = response.data.items.find(item => item.id === 'egg');
   assert.ok(egg, 'the egg is still there');
   assert.equal(egg.low, 0, 'with the default');
@@ -175,20 +173,20 @@ check('E17: a problem in an unrelated row does not block saving or cooking', () 
   const tabs = kitchen();
   tabs.RecipeItems.push(['creamy_pasta', 'ghost', 1, 'unit', 'required', '', '', '']); // broken reference elsewhere
   tabs.Inventory.push(['ghost_too', 1, '', '', '', true]);
+  tabs.Inventory[1][1] = 'doce'; // egg: a number written as text
   const backend = loadBackend({ tabs });
-  assert.equal(backend.post('updateInventoryItem', { itemId: 'egg', quantity: 10 }).ok, true);
-  assert.equal(backend.post('cookRecipe', { recipeId: 'butter_pasta', consumptionOverrides: [] }).ok, true);
+  assert.equal(backend.post('updateInventoryItem', { itemId: 'pasta', quantity: 3 }).ok, true);
+  assert.equal(backend.post('consumeInventory', { recipeId: 'butter_pasta', consumptions: [{ itemId: 'pasta', quantity: 0.3 }] }).ok, true);
 
-  const blocked = backend.post('cookRecipe', { recipeId: 'creamy_pasta', consumptionOverrides: [{ itemId: 'red_onion', quantity: 1, unit: 'unit' }] });
-  assert.equal(blocked.ok, false, 'a problem in the recipe being cooked still stops it');
+  const blocked = backend.post('consumeInventory', { recipeId: 'egg_twice', consumptions: [{ itemId: 'egg', quantity: 1 }] });
+  assert.equal(blocked.ok, false, 'a problem in a food being deducted still stops it');
 });
 
 check('E11: reads never create tabs or columns; migrateSchema does', () => {
   const tabs = kitchen();
   delete tabs.ItemPrices;
   const backend = loadBackend({ tabs });
-  backend.get('getItems');
-  backend.get('getAvailableRecipes');
+  backend.get('getBootstrap');
   assert.equal(backend.spreadsheet.getSheetByName('ItemPrices'), null);
   assert.deepEqual(backend.spreadsheet.writes, []);
 
@@ -201,12 +199,12 @@ check('E15: amounts typed with thousands and a decimal comma are read right', ()
   const tabs = kitchen();
   tabs.Inventory[3][1] = '1.234,5'; // butter, typed as text
   tabs.Inventory[2][1] = '2,5'; // pasta
-  const inventory = loadBackend({ tabs }).get('getInventory').data.inventory;
+  const inventory = loadBackend({ tabs }).get('getBootstrap').data.inventory;
   assert.equal(inventory.find(row => row.itemId === 'butter').quantity, 1234.5);
   assert.equal(inventory.find(row => row.itemId === 'pasta').quantity, 2.5);
 });
 
 check('fixture sanity: the kitchen loads without data errors', () => {
-  const response = loadBackend({ tabs: { ...kitchen(), Notas: table('Items', []) } }).get('getAvailableRecipes');
+  const response = loadBackend({ tabs: { ...kitchen(), Notas: table('Items', []) } }).get('getBootstrap');
   assert.deepEqual(response.errors.filter(issue => issue.severity === 'error'), []);
 });

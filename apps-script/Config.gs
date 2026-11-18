@@ -96,8 +96,6 @@ const REQUIREMENTS = ['required', 'optional', 'base'];
 
 const GROUP_RULES = ['one_of'];
 
-const NON_PURCHASABLE_ITEM_KINDS = ['prep'];
-
 const LOCK_WAIT_MS = 20000;
 
 const SHEET_LEVEL_ISSUE_CODES = ['missing_sheet', 'missing_required_header', 'duplicate_header'];

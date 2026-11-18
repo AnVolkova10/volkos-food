@@ -4,16 +4,16 @@ import { kitchen, loadBackend } from './backend/harness.mjs';
 
 // Sprint 3: one read for everything, cooking with the list the app decides, and the optional write key.
 
-test('getBootstrap answers what the separate reads answer, in one go', () => {
+test('getBootstrap answers every tab in one go, and writes nothing', () => {
   const backend = loadBackend({ tabs: kitchen() });
   const bootstrap = backend.get('getBootstrap');
   assert.equal(bootstrap.ok, true);
   assert.deepEqual(Object.keys(bootstrap.data).sort(), ['inventory', 'itemPrices', 'items', 'recipeItems', 'recipes']);
-  assert.deepEqual(bootstrap.data.items, backend.get('getItems').data.items);
-  assert.deepEqual(bootstrap.data.inventory, backend.get('getInventory').data.inventory);
-  assert.deepEqual(bootstrap.data.itemPrices, backend.get('getItemPrices').data.itemPrices);
-  assert.deepEqual(bootstrap.data.recipes, backend.get('getRecipes').data.recipes);
-  assert.deepEqual(bootstrap.data.recipeItems, backend.get('getRecipeItems').data.recipeItems);
+  assert.deepEqual(
+    Object.values(bootstrap.data).map(rows => rows.length),
+    [10, 9, 1, 3, 9],
+    'items, inventory, itemPrices, recipes and recipeItems of the test kitchen',
+  );
   assert.deepEqual(backend.writes(), [], 'a read writes nothing');
 });
 

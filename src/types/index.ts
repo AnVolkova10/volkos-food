@@ -147,22 +147,14 @@ export type ApiResponse<TData> = {
 
 export type AppsScriptAction =
   | 'migrateSchema'
-  | 'getItems'
-  | 'getInventory'
-  | 'getItemPrices'
-  | 'getRecipes'
-  | 'getRecipeItems'
-  | 'getAvailableRecipes'
+  | 'getBootstrap'
   | 'updateInventoryItem'
   | 'updateItem'
   | 'upsertItemPrice'
-  | 'cookRecipe'
+  | 'consumeInventory'
   | 'addItem'
   | 'addRecipe'
-  | 'addRecipeItem'
-  | 'getShoppingListCandidates'
-  | 'getBootstrap'
-  | 'consumeInventory';
+  | 'addRecipeItem';
 
 export type AppsScriptRequestMethod = 'GET' | 'POST';
 
@@ -191,30 +183,6 @@ export type ConsumeInventoryPayload = {
 export type ConsumeInventoryResponseData = {
   recipeId: string;
   inventory: InventoryItem[];
-};
-
-export type ItemsResponseData = {
-  items: Item[];
-};
-
-export type InventoryResponseData = {
-  inventory: InventoryItem[];
-};
-
-export type ItemPricesResponseData = {
-  itemPrices: ItemPrice[];
-};
-
-export type RecipesResponseData = {
-  recipes: Recipe[];
-};
-
-export type RecipeItemsResponseData = {
-  recipeItems: RecipeItem[];
-};
-
-export type AvailableRecipesResponseData = {
-  availableRecipes: AvailableRecipe[];
 };
 
 export type UpdateInventoryItemResponseData = {

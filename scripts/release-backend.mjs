@@ -7,7 +7,7 @@
 //   npm run backend:release -- version "<description>"     freeze the head as a numbered version
 //   npm run backend:release -- test-deploy <n>              temporary deployment at version n, then the reads
 //   npm run backend:release -- test-redeploy <n>            move the temporary deployment to version n, then the reads
-//   npm run backend:release -- reads [test|live]            getBootstrap and the reads that older open tabs still make
+//   npm run backend:release -- reads [test|live]            getBootstrap, the one read the app makes
 //   npm run backend:release -- write-check [test|live]      every write action once, on zz_ rows
 //   npm run backend:release -- date-check [test|live]       re-saves a stock row with a due date: the date must stay
 //   npm run backend:release -- backup                       a backup of every tab (npm run sheets -- backup)
@@ -18,7 +18,8 @@
 //
 // The order of a release is in apps-script/README.md. Never `clasp deploy` for the app: it creates another URL.
 // A deployment is judged by what update-deployment answers, not by the listing, which lags.
-// When the backend asks for a write key, run the write checks with BACKEND_WRITE_KEY set to it.
+// The write key the backend asks for (its WRITE_KEY property) is read from BACKEND_WRITE_KEY, in the environment or
+// in .env.release (gitignored), and is only ever sent, never printed.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -33,8 +34,6 @@ const TEST_ID_FILE = join(PROJECT, '.test-deployment');
 const BACKUP_DIR = join(ROOT, '.sheets-backups');
 const CLASP = '@google/clasp@3.4.1';
 const TEST_DESCRIPTION = 'temporal: prueba antes de pasar la app';
-// Tabs opened before the app moved to getBootstrap read tab by tab until they reload. They leave with the old actions.
-const LEGACY_READS = ['getItems', 'getInventory', 'getItemPrices', 'getRecipes', 'getRecipeItems', 'getAvailableRecipes'];
 const ZZ_ITEM = 'zz_prueba';
 const ZZ_RECIPE = 'zz_prueba_receta';
 const USAGE = `Usage: npm run backend:release -- <command>
@@ -135,9 +134,19 @@ function deployment(target = 'test') {
   return target === 'live' ? liveId() : testId();
 }
 
+/** BACKEND_WRITE_KEY from the environment, or from the given .env.release text; '' when there is none. */
+export function writeKeyFrom(environment, envReleaseText = '') {
+  return (environment.BACKEND_WRITE_KEY ?? parseEnv(envReleaseText).BACKEND_WRITE_KEY ?? '').trim();
+}
+
+function writeKey() {
+  const file = join(ROOT, '.env.release');
+  return writeKeyFrom(process.env, existsSync(file) ? readFileSync(file, 'utf8') : '');
+}
+
 async function call(id, action, payload) {
   const url = `https://script.google.com/macros/s/${id}/exec`;
-  const key = process.env.BACKEND_WRITE_KEY;
+  const key = payload === undefined ? '' : writeKey();
   const started = Date.now();
   const response = payload === undefined
     ? await fetch(`${url}?action=${encodeURIComponent(action)}`)
@@ -157,16 +166,11 @@ async function call(id, action, payload) {
 }
 
 async function reads(target = 'test') {
-  const id = deployment(target);
-  let failed = false;
-  for (const action of ['getBootstrap', ...LEGACY_READS]) {
-    const { body, ms } = await call(id, action);
-    const counts = Object.entries(body.data ?? {}).map(([key, value]) => `${key}=${Array.isArray(value) ? value.length : typeof value}`).join(' ');
-    const errors = (body.errors ?? []).filter(issue => issue.severity === 'error');
-    console.log(`${target} ${action}: ok=${body.ok} ${counts} errors=${errors.length ? maskIds(errors.map(issue => issue.code).join(',')) : 0} (${ms} ms)`);
-    if (!body.ok || errors.length) failed = true;
-  }
-  if (failed) process.exitCode = 1;
+  const { body, ms } = await call(deployment(target), 'getBootstrap');
+  const counts = Object.entries(body.data ?? {}).map(([key, value]) => `${key}=${Array.isArray(value) ? value.length : typeof value}`).join(' ');
+  const errors = (body.errors ?? []).filter(issue => issue.severity === 'error');
+  console.log(`${target} getBootstrap: ok=${body.ok} ${counts} errors=${errors.length ? maskIds(errors.map(issue => issue.code).join(',')) : 0} (${ms} ms)`);
+  if (!body.ok || errors.length) process.exitCode = 1;
 }
 
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
@@ -180,8 +184,8 @@ const WRITES = [
   ['updateInventoryItem', { itemId: ZZ_ITEM, quantity: 3 }, r => r.ok && r.data.inventoryItem.quantity === 3],
   ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 1, unit: 'unit' }] }, r => r.ok && zzStock(r) === 2],
   ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 5, unit: 'unit' }] }, r => !r.ok && firstError(r) === 'not_enough_stock'],
-  // What tabs opened before the app moved to consumeInventory still send.
-  ['cookRecipe', { recipeId: ZZ_RECIPE, consumptionOverrides: [] }, r => r.ok && zzStock(r) === 1],
+  // Taking the 2 left proves the refusal above changed nothing.
+  ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 2, unit: 'unit' }] }, r => r.ok && zzStock(r) === 0],
   ['updateItem', { originalId: ZZ_ITEM, id: ZZ_ITEM, name: 'ZZ prueba 2', kind: 'ingredient', cat: 'other', unit: 'unit', low: 1, storage: 'counter', market: ['zz'], diet: [], taste: [], base: false, notes: '', active: true, img: '' }, r => r.ok && r.data.item.name === 'ZZ prueba 2'],
   ['upsertItemPrice', { itemId: ZZ_ITEM, market: 'zz', price: 1, quantity: 1 }, r => r.ok && r.data.itemPrice.price === 1],
 ];
@@ -194,7 +198,7 @@ async function writeCheck(target = 'test') {
     console.log(`${passed ? 'ok ' : 'BAD'} ${action} (${ms} ms)${passed ? '' : ` -> ${maskIds(JSON.stringify(body.errors ?? body).slice(0, 300))}`}`);
     if (!passed) process.exitCode = 1;
   }
-  if (process.exitCode) console.log('If the backend asked for a key (unauthorized), run again with BACKEND_WRITE_KEY set to it.');
+  if (process.exitCode) console.log('If the backend asked for a key (unauthorized), put BACKEND_WRITE_KEY in .env.release and run again.');
 }
 
 async function dateCheck(target = 'test') {

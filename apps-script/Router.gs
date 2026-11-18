@@ -52,19 +52,11 @@ function routeRequest(method, e) {
 function handleAction(method, action, payload, key) {
   const readActions = [
     'migrateSchema',
-    'getItems',
-    'getInventory',
-    'getItemPrices',
-    'getRecipes',
-    'getRecipeItems',
-    'getAvailableRecipes',
-    'getShoppingListCandidates',
     'getBootstrap',
   ];
 
   const writeActions = [
     'updateInventoryItem',
-    'cookRecipe',
     'addItem',
     'updateItem',
     'upsertItemPrice',
@@ -125,10 +117,6 @@ function handleWriteAction(spreadsheet, action, payload) {
     return updateInventoryItem(spreadsheet, payload, action);
   }
 
-  if (action === 'cookRecipe') {
-    return cookRecipe(spreadsheet, payload, action);
-  }
-
   if (action === 'addItem') {
     return addItem(spreadsheet, payload, action);
   }
@@ -159,47 +147,6 @@ function handleWriteAction(spreadsheet, action, payload) {
 function handleReadAction(spreadsheet, action) {
   if (action === 'getBootstrap') {
     return getBootstrap(spreadsheet, action);
-  }
-
-
-  if (action === 'getItemPrices') {
-    const itemsResult = readItems(spreadsheet);
-    const itemPricesResult = readItemPrices(spreadsheet);
-    const errors = []
-      .concat(itemsResult.errors)
-      .concat(itemPricesResult.errors)
-      .concat(validateItemPrices(itemPricesResult.rows, itemsResult.rows));
-
-    return jsonResponse(true, { itemPrices: itemPricesResult.rows }, errors, { action });
-  }
-
-  const model = readModel(spreadsheet);
-
-  if (action === 'getItems') {
-    return jsonResponse(true, { items: model.items }, model.errors, { action });
-  }
-
-  if (action === 'getInventory') {
-    return jsonResponse(true, { inventory: model.inventory }, model.errors, { action });
-  }
-
-  if (action === 'getRecipes') {
-    return jsonResponse(true, { recipes: model.recipes }, model.errors, { action });
-  }
-
-  if (action === 'getRecipeItems') {
-    return jsonResponse(true, { recipeItems: model.recipeItems }, model.errors, { action });
-  }
-
-  if (action === 'getAvailableRecipes') {
-    const availableRecipes = buildAvailableRecipes(model);
-    return jsonResponse(true, { availableRecipes }, model.errors, { action });
-  }
-
-  if (action === 'getShoppingListCandidates') {
-    const availableRecipes = buildAvailableRecipes(model);
-    const candidates = buildShoppingListCandidates(model, availableRecipes);
-    return jsonResponse(true, { candidates }, model.errors, { action });
   }
 
   return unknownAction(action);

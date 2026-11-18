@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deploymentIdFromEnv, diffBackups, maskIds } from '../scripts/release-backend.mjs';
+import { deploymentIdFromEnv, diffBackups, maskIds, writeKeyFrom } from '../scripts/release-backend.mjs';
 
 const tabs = overrides => ({
   Items: [['id', 'name', 'low'], ['egg', 'Huevo', 6], ['rice', 'Arroz', 1]],
@@ -41,6 +41,13 @@ test('ids never reach the output', () => {
   const id = 'AKfycbx1234567890abcdefghijklmnopqrstuvwxyz_-';
   assert.equal(maskIds(`app deployment ${id} -> version 12`), 'app deployment <id> -> version 12');
   assert.equal(maskIds('getBootstrap: ok=true items=61'), 'getBootstrap: ok=true items=61');
+});
+
+test('the write key comes from the environment first, then from .env.release', () => {
+  assert.equal(writeKeyFrom({ BACKEND_WRITE_KEY: 'de-la-terminal' }, 'BACKEND_WRITE_KEY=del-archivo\n'), 'de-la-terminal');
+  assert.equal(writeKeyFrom({}, 'BACKEND_WRITE_KEY= del-archivo \n'), 'del-archivo');
+  assert.equal(writeKeyFrom({}, ''), '');
+  assert.equal(writeKeyFrom({}, 'OTRA=1\n'), '');
 });
 
 test("the app's deployment comes from VITE_APPS_SCRIPT_URL", () => {

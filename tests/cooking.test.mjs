@@ -80,43 +80,32 @@ test('a group of base foods asks for nothing and takes nothing (the toast case)'
   assert.deepEqual(list(toast.sent), [['bread', 2]]);
 });
 
-// Until cookRecipe leaves the backend: the list the panel sends, applied by consumeInventory, leaves the stock the
-// way cookRecipe left it with the same choices. The toast is the one difference: cookRecipe refused it.
-test('consumeInventory with the panel list leaves the stock that cookRecipe left', () => {
-  const after = (tabs, action, payload) => {
+// What the panel sends, applied by the backend. Up to version 14 each case was compared with cookRecipe, which left
+// the same stock (commit d6ad2ba); the toast is the one it refused. egg_twice is left out: it repeats a food on
+// purpose for the backend tests, and since E8 the app cannot create such a recipe.
+test('consumeInventory takes from the stock exactly what the panel sends', () => {
+  const stockAfter = (tabs, recipeId, changes = {}) => {
+    const { sent } = panel(appData(tabs), recipeId, changes);
     const backend = loadBackend({ tabs });
-    const response = backend.post(action, payload);
-    return { ok: response.ok, codes: response.errors.map(issue => issue.code), stock: Object.fromEntries(backend.rows('Inventory').map(cells => [cells.itemId, cells.quantity])) };
+    const response = backend.post('consumeInventory', { recipeId, consumptions: sent });
+    assert.equal(response.ok, true, `${recipeId}: ${JSON.stringify(response.errors)}`);
+    return Object.fromEntries(backend.rows('Inventory').map(cells => [cells.itemId, cells.quantity]));
   };
+  const pick = (stock, ids) => Object.fromEntries(ids.map(id => [id, stock[id]]));
   const bothOnions = kitchen();
   setStock(bothOnions, 'onion', 3);
-  const withOptional = kitchen();
-  withOptional.RecipeItems.push(['butter_pasta', 'cream', 0.25, 'unit', 'optional', '', '', '']);
-  const cases = [
-    [kitchen(), 'creamy_pasta', {}],
-    [bothOnions, 'creamy_pasta', { alternatives: { cebollas: 'onion' }, quantities: { pasta: '0,5' } }],
-    [kitchen(), 'butter_pasta', {}],
-    [withOptional, 'butter_pasta', {}],
-    [withOptional, 'butter_pasta', { optionals: { cream: false } }],
-    [kitchen(), 'egg_twice', {}],
-  ];
-  for (const [tabs, recipeId, changes] of cases) {
-    const { overrides, sent } = panel(appData(tabs), recipeId, changes);
-    const before = after(tabs, 'cookRecipe', { recipeId, consumptionOverrides: overrides });
-    const now = after(tabs, 'consumeInventory', { recipeId, consumptions: sent });
-    assert.equal(before.ok, true, `${recipeId}: ${before.codes}`);
-    assert.equal(now.ok, true, `${recipeId}: ${now.codes}`);
-    assert.deepEqual(now.stock, before.stock, `${recipeId} ${JSON.stringify(changes)}`);
-  }
-
-  const toastTabs = withToast(kitchen());
-  const { overrides, sent } = panel(appData(toastTabs), 'toast');
-  const before = after(toastTabs, 'cookRecipe', { recipeId: 'toast', consumptionOverrides: overrides });
-  const now = after(toastTabs, 'consumeInventory', { recipeId: 'toast', consumptions: sent });
-  assert.deepEqual(before.codes, ['missing_alternative_selection'], 'cookRecipe asked to choose a spread that is never deducted');
-  assert.equal(now.ok, true);
-  assert.equal(now.stock.bread, 10);
-  assert.equal(now.stock.butter, 250);
+  const withOptional = () => {
+    const tabs = kitchen();
+    tabs.RecipeItems.push(['butter_pasta', 'cream', 0.25, 'unit', 'optional', '', '', '']);
+    return tabs;
+  };
+  const onions = ['pasta', 'cream', 'onion', 'red_onion'];
+  assert.deepEqual(pick(stockAfter(kitchen(), 'creamy_pasta'), onions), { pasta: 2.1, cream: 0.25, onion: 0, red_onion: 1 });
+  assert.deepEqual(pick(stockAfter(bothOnions, 'creamy_pasta', { alternatives: { cebollas: 'onion' }, quantities: { pasta: '0,5' } }), onions), { pasta: 1.9, cream: 0.25, onion: 2, red_onion: 2 });
+  assert.deepEqual(pick(stockAfter(kitchen(), 'butter_pasta'), ['pasta', 'butter']), { pasta: 2.1, butter: 250 });
+  assert.deepEqual(pick(stockAfter(withOptional(), 'butter_pasta'), ['pasta', 'cream']), { pasta: 2.1, cream: 0.75 });
+  assert.deepEqual(pick(stockAfter(withOptional(), 'butter_pasta', { optionals: { cream: false } }), ['pasta', 'cream']), { pasta: 2.1, cream: 1 });
+  assert.deepEqual(pick(stockAfter(withToast(kitchen()), 'toast'), ['bread', 'butter', 'soy_sauce']), { bread: 10, butter: 250, soy_sauce: 1 });
 });
 
 test('only what is really deducted is sent, rounded', () => {

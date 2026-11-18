@@ -1,0 +1,907 @@
+{
+  "asIs": [
+    {
+      "recipe": {
+        "id": "creamy_pasta",
+        "name": "Fideos con crema",
+        "description": "",
+        "servings": null,
+        "time": 30,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "quick",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "onion",
+          "name": "Cebolla",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "alternativeGroups": [
+        {
+          "groupId": "cebollas",
+          "groupRule": "one_of",
+          "requirement": "required",
+          "availableOptions": [
+            {
+              "itemId": "red_onion",
+              "name": "Cebolla morada",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 2,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            }
+          ],
+          "missingOptions": [
+            {
+              "itemId": "onion",
+              "name": "Cebolla",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 0,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            }
+          ]
+        }
+      ],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "butter_pasta",
+        "name": "Fideos con manteca",
+        "description": "",
+        "servings": null,
+        "time": 25,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "egg_twice",
+        "name": "Huevos dobles",
+        "description": "",
+        "servings": 1,
+        "time": 5,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    }
+  ],
+  "runningOut": [
+    {
+      "recipe": {
+        "id": "creamy_pasta",
+        "name": "Fideos con crema",
+        "description": "",
+        "servings": null,
+        "time": 30,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "quick",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "blocked",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [
+        {
+          "itemId": "egg",
+          "name": "Huevo",
+          "kind": "ingredient",
+          "requiredQuantity": 50,
+          "availableQuantity": 5,
+          "unit": "unit",
+          "requirement": "optional",
+          "base": false
+        }
+      ],
+      "missingBaseItems": [],
+      "missingTools": [
+        {
+          "itemId": "pan",
+          "name": "Sartén",
+          "kind": "tool",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": true
+        }
+      ],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "pan",
+          "name": "Sartén",
+          "kind": "tool",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": true
+        },
+        {
+          "itemId": "egg",
+          "name": "Huevo",
+          "kind": "ingredient",
+          "requiredQuantity": 50,
+          "availableQuantity": 5,
+          "unit": "unit",
+          "requirement": "optional",
+          "base": false
+        },
+        {
+          "itemId": "onion",
+          "name": "Cebolla",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        },
+        {
+          "itemId": "red_onion",
+          "name": "Cebolla morada",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [
+        {
+          "groupId": "cebollas",
+          "groupRule": "one_of",
+          "requirement": "required",
+          "availableOptions": [],
+          "missingOptions": [
+            {
+              "itemId": "onion",
+              "name": "Cebolla",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 0,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            },
+            {
+              "itemId": "red_onion",
+              "name": "Cebolla morada",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 0,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            }
+          ]
+        }
+      ],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "butter_pasta",
+        "name": "Fideos con manteca",
+        "description": "",
+        "servings": null,
+        "time": 25,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "missing_base_only",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [
+        {
+          "itemId": "onion",
+          "name": "Cebolla",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "base",
+          "base": false
+        }
+      ],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "onion",
+          "name": "Cebolla",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "base",
+          "base": false
+        }
+      ],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "egg_twice",
+        "name": "Huevos dobles",
+        "description": "",
+        "servings": 1,
+        "time": 5,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "egg",
+          "name": "Huevo",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 5,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        },
+        {
+          "itemId": "egg",
+          "name": "Huevo",
+          "kind": "ingredient",
+          "requiredQuantity": 2,
+          "availableQuantity": 5,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "fried",
+        "name": "Frito",
+        "description": "",
+        "servings": null,
+        "time": null,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "blocked",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [
+        {
+          "itemId": "pan",
+          "name": "Sartén",
+          "kind": "tool",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": true
+        }
+      ],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "egg",
+          "name": "Huevo",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 5,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        },
+        {
+          "itemId": "pan",
+          "name": "Sartén",
+          "kind": "tool",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": true
+        }
+      ],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "clean",
+        "name": "Limpiar",
+        "description": "",
+        "servings": null,
+        "time": null,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [
+        {
+          "itemId": "tissues",
+          "name": "Pañuelitos",
+          "kind": "supply",
+          "requiredQuantity": 10,
+          "availableQuantity": 4,
+          "unit": "unit",
+          "requirement": "required",
+          "base": true
+        }
+      ],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    }
+  ],
+  "dataProblems": [
+    {
+      "recipe": {
+        "id": "creamy_pasta",
+        "name": "Fideos con crema",
+        "description": "",
+        "servings": null,
+        "time": 30,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "quick",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "unavailable",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "onion",
+          "name": "Cebolla",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "alternativeGroups": [
+        {
+          "groupId": "cebollas",
+          "groupRule": "one_of",
+          "requirement": "required",
+          "availableOptions": [
+            {
+              "itemId": "red_onion",
+              "name": "Cebolla morada",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 2,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            }
+          ],
+          "missingOptions": [
+            {
+              "itemId": "onion",
+              "name": "Cebolla",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 0,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            }
+          ]
+        }
+      ],
+      "missingAlternativeGroups": [],
+      "dataErrors": [
+        {
+          "severity": "error",
+          "code": "broken_reference",
+          "message": "La receta referencia un item inexistente o inactivo: cream.",
+          "tab": "RecipeItems",
+          "id": "creamy_pasta:cream",
+          "field": "itemId"
+        }
+      ]
+    },
+    {
+      "recipe": {
+        "id": "butter_pasta",
+        "name": "Fideos con manteca",
+        "description": "",
+        "servings": null,
+        "time": 25,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "egg_twice",
+        "name": "Huevos dobles",
+        "description": "",
+        "servings": 1,
+        "time": 5,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "old",
+        "name": "Vieja",
+        "description": "",
+        "servings": null,
+        "time": null,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": false
+      },
+      "availabilityState": "unavailable",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": [
+        {
+          "severity": "error",
+          "code": "recipe_inactive",
+          "message": "La receta está inactiva."
+        }
+      ]
+    },
+    {
+      "recipe": {
+        "id": "empty",
+        "name": "Sin ingredientes",
+        "description": "",
+        "servings": null,
+        "time": null,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "unavailable",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": [
+        {
+          "severity": "error",
+          "code": "recipe_without_items",
+          "message": "La receta no tiene RecipeItems."
+        }
+      ]
+    },
+    {
+      "recipe": {
+        "id": "soup",
+        "name": "Sopa de lentejas",
+        "description": "",
+        "servings": null,
+        "time": null,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "missing_few",
+      "missingRequiredItems": [
+        {
+          "itemId": "cooked_lentils",
+          "name": "Lentejas cocidas",
+          "kind": "prep",
+          "requiredQuantity": 2,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "weird",
+        "name": "Unidad rara",
+        "description": "",
+        "servings": null,
+        "time": null,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "unavailable",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": [
+        {
+          "severity": "error",
+          "code": "unit_mismatch",
+          "message": "La unidad de receta no coincide con la unidad del item para Manteca.",
+          "tab": "RecipeItems",
+          "id": "weird:butter",
+          "field": "unit"
+        }
+      ]
+    }
+  ],
+  "severalMissing": [
+    {
+      "recipe": {
+        "id": "creamy_pasta",
+        "name": "Fideos con crema",
+        "description": "",
+        "servings": null,
+        "time": 30,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "quick",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "blocked",
+      "missingRequiredItems": [
+        {
+          "itemId": "pasta",
+          "name": "Fideos",
+          "kind": "ingredient",
+          "requiredQuantity": 0.3,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        },
+        {
+          "itemId": "cream",
+          "name": "Crema de leche",
+          "kind": "ingredient",
+          "requiredQuantity": 0.75,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "pasta",
+          "name": "Fideos",
+          "kind": "ingredient",
+          "requiredQuantity": 0.3,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        },
+        {
+          "itemId": "cream",
+          "name": "Crema de leche",
+          "kind": "ingredient",
+          "requiredQuantity": 0.75,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        },
+        {
+          "itemId": "onion",
+          "name": "Cebolla",
+          "kind": "ingredient",
+          "requiredQuantity": 1,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "alternativeGroups": [
+        {
+          "groupId": "cebollas",
+          "groupRule": "one_of",
+          "requirement": "required",
+          "availableOptions": [
+            {
+              "itemId": "red_onion",
+              "name": "Cebolla morada",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 2,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            }
+          ],
+          "missingOptions": [
+            {
+              "itemId": "onion",
+              "name": "Cebolla",
+              "kind": "ingredient",
+              "requiredQuantity": 1,
+              "availableQuantity": 0,
+              "unit": "unit",
+              "requirement": "required",
+              "base": false
+            }
+          ]
+        }
+      ],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "butter_pasta",
+        "name": "Fideos con manteca",
+        "description": "",
+        "servings": null,
+        "time": 25,
+        "difficulty": "easy",
+        "meal": [
+          "lunch",
+          "dinner"
+        ],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "missing_few",
+      "missingRequiredItems": [
+        {
+          "itemId": "pasta",
+          "name": "Fideos",
+          "kind": "ingredient",
+          "requiredQuantity": 0.3,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [
+        {
+          "itemId": "pasta",
+          "name": "Fideos",
+          "kind": "ingredient",
+          "requiredQuantity": 0.3,
+          "availableQuantity": 0,
+          "unit": "unit",
+          "requirement": "required",
+          "base": false
+        }
+      ],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    },
+    {
+      "recipe": {
+        "id": "egg_twice",
+        "name": "Huevos dobles",
+        "description": "",
+        "servings": 1,
+        "time": 5,
+        "difficulty": "",
+        "meal": [],
+        "occasion": "",
+        "instructions": "",
+        "img": "",
+        "notes": "",
+        "active": true
+      },
+      "availabilityState": "available",
+      "missingRequiredItems": [],
+      "missingOptionalItems": [],
+      "missingBaseItems": [],
+      "missingTools": [],
+      "supplyWarnings": [],
+      "lowStockWarnings": [],
+      "alternativeGroups": [],
+      "missingAlternativeGroups": [],
+      "dataErrors": []
+    }
+  ]
+}
