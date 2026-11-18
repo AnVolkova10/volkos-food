@@ -10,8 +10,8 @@ import { formatPricePresentation, formatUnitPrice } from '@/utils/prices';
 import { editableQuantity, formatQuantity, parseQuantity, quantityStep, unitLabel } from '@/utils/quantity';
 import { stockStatus } from '@/utils/stockStatus';
 import { plural } from '@/utils/text';
-import { buildLowStockShoppingItems, groupShoppingItemsByMarket } from './shoppingModel';
-import type { LowStockShoppingItem } from './shoppingModel';
+import { buildLowStockShoppingItems, groupShoppingItemsByMarket } from '@/domain/shopping';
+import type { LowStockShoppingItem } from '@/domain/shopping';
 import page from './page.module.css';
 import styles from './ShoppingScreen.module.css';
 

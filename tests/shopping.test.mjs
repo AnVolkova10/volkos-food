@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { buildLowStockShoppingItems, getMarkets, groupShoppingItemsByMarket, NO_MARKET } from '../src/domain/shopping.ts';
+
+const item = (id, overrides = {}) => ({
+  id, name: id, kind: 'ingredient', cat: 'other', unit: 'unit', img: '', market: ['coto'], storage: 'fridge',
+  diet: [], taste: [], base: false, low: 1, notes: '', active: true, ...overrides,
+});
+const stock = (itemId, quantity, active = true) => ({ itemId, quantity, dueDate: '', notes: '', updatedAt: '', active });
+const price = (itemId, market, value, active = true) => ({ itemId, market, price: value, currency: 'ARS', quantity: 1, unit: 'unit', updatedAt: '', notes: '', active });
+
+test('E12: a food with no stock row shows up as something to buy', () => {
+  const entries = buildLowStockShoppingItems([item('lentils'), item('egg')], [stock('egg', 10)], []);
+  assert.deepEqual(entries.map(entry => [entry.item.id, entry.inventoryItem.quantity]), [['lentils', 0]]);
+});
+
+test('what is fine, archived or a preparation stays off the list', () => {
+  const items = [item('egg'), item('old', { active: false }), item('soup', { kind: 'prep' }), item('salt', { low: 0 })];
+  const entries = buildLowStockShoppingItems(items, [stock('egg', 5), stock('old', 0), stock('salt', 0.3)], []);
+  assert.deepEqual(entries, []);
+});
+
+test('running low and running out both count, once per market', () => {
+  const items = [item('milk', { market: ['coto', 'verdulería'] }), item('egg')];
+  const entries = buildLowStockShoppingItems(items, [stock('milk', 0), stock('egg', 1)], []);
+  assert.deepEqual(entries.map(entry => `${entry.item.id}@${entry.market}`), ['egg@coto', 'milk@coto', 'milk@verdulería']);
+});
+
+test('E14: a price in a market the food does not list is still shown', () => {
+  const tissues = item('tissues', { market: ['transfeministas'] });
+  assert.deepEqual(getMarkets(tissues, [price('tissues', 'tren', 2000), price('tissues', 'kiosco', 1, false)]), ['transfeministas', 'tren']);
+  const entries = buildLowStockShoppingItems([tissues], [stock('tissues', 0)], [price('tissues', 'tren', 2000)]);
+  assert.deepEqual(entries.map(entry => [entry.market, entry.itemPrice?.price ?? null]), [['transfeministas', null], ['tren', 2000]]);
+});
+
+test('markets are matched without caring about case, and a food with none goes under «Sin mercado»', () => {
+  assert.deepEqual(getMarkets(item('a', { market: ['Coto'] }), [price('a', 'coto', 1)]), ['Coto']);
+  assert.deepEqual(getMarkets(item('b', { market: [] })), [NO_MARKET]);
+  const grouped = groupShoppingItemsByMarket(buildLowStockShoppingItems([item('b', { market: [] }), item('c', { market: ['almacén'] })], [], []));
+  assert.deepEqual([...grouped.keys()], ['almacén', NO_MARKET]);
+});
