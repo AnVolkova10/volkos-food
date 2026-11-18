@@ -13,7 +13,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Cada sprint cierra con lint, tests, build y commit.
 - [x] Backend: primero tests locales que fijen lo que hace hoy; después un arreglo por test; se publica de a poco, con prueba previa. Arreglos, reestructura y cambios de API nunca van en la misma versión.
 - [x] Para cambiar cómo hablan la app y el backend: primero se agrega lo nuevo, después se pasa la app, y lo viejo se quita cuando ninguna pestaña abierta lo usa.
-- [x] La planilla solo suma columnas: la versión anterior del backend siempre sirve para volver atrás.
+- [x] La planilla solo suma columnas: la versión anterior del backend siempre sirve para volver atrás. Desde la 14, volver más atrás obliga a volver atrás también el frontend: la app publicada usa `getBootstrap` y `consumeInventory`.
 - [x] Antes de cambiar la planilla a mano: backup con `npm run sheets -- backup`, vista previa y recién ahí aplicar.
 - [x] Las altas van por la app o su API; `npm run sheets` es para leer, respaldar y corregir.
 - [x] Hallazgos con evidencia: `docs/BACKEND_REVIEW.md` (códigos M, E y S). Lo ya hecho: `docs/HISTORIAL.md`.
@@ -77,11 +77,13 @@ Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La 
 - [x] Separar `Code.gs` por responsabilidad en 10 archivos sin cambiar lo que hace; `npm run sheets -- check`, su test y `.claspignore` leen todos los `.gs`. Publicado solo, en la versión 13.
 - [x] Agregar `getBootstrap`: todo lo que necesita la app en un pedido, leyendo cada pestaña una vez (versión 14).
 - [x] Pasar la app a `getBootstrap`: abre con un pedido, no seis. Medido en vivo: 2,9–4,9 s (mediana 4,2 s), contra 3,8–6,6 s (mediana 4,9 s) de las seis lecturas en paralelo.
-- [x] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta (`src/domain/`). Da lo mismo que el backend en todas las ramas (`tests/availabilityParity.test.mjs`) y se actualiza al instante con cada cambio de stock.
+- [x] Calcular en el frontend, con tests, qué se puede cocinar, qué falta y qué se descuenta (`src/domain/`). Da lo mismo que el backend en todas las ramas (`tests/availabilityParity.test.mjs`) y se actualiza al instante con cada cambio de stock. La lista de lo que se descuenta la sigue armando el panel de cocinar (`src/screens/cookModel.ts`): comparada a mano contra `cookRecipe` con la planilla, da lo mismo en las 4 recetas listas y arregla las tostadas (ver abajo).
 - [x] Cocinar: la app manda lo que se descuenta y el backend lo aplica con candado, controlando el stock (`consumeInventory`, versión 14). Probado en Google: descuenta, y si no alcanza rechaza sin tocar nada.
 - [x] Compras: mostrar los alimentos sin fila de stock (E12) y los precios aunque el mercado no esté en la lista (E14).
 - [x] Pedir una clave para escribir (S1): la app la manda desde Ajustes («Clave para guardar») y el backend la exige solo si la propiedad `WRITE_KEY` tiene valor (versión 14).
 - [ ] **Ángela:** activar la clave. Primero escribirla en Ajustes en cada dispositivo; después cargarla en Apps Script → Configuración del proyecto → Propiedades del script, como `WRITE_KEY`. Pasos en `apps-script/README.md`.
+- [x] Arreglo que salió de esa comparación: con manteca y queso crema en stock, cocinar tostadas fallaba siempre. `cookRecipe` pedía elegir el untable aunque las dos opciones son básicos, que no se descuentan, y el panel no ofrece el grupo. Con `consumeInventory` descuenta solo el pan.
+- [ ] Pasar a `src/domain/`, con tests, la lista de lo que se descuenta (hoy en `src/screens/cookModel.ts`), con una prueba contra `cookRecipe` antes de quitarlo.
 - [ ] Quitar lo que la app ya no usa (`getAvailableRecipes`, `getShoppingListCandidates`, `cookRecipe` y las lecturas por pestaña) cuando ninguna pestaña abierta lo use: después de que Ángela recargue la app en el celu y en la compu.
 
 ## Sprint 4 - Medidas (B + C)
@@ -130,7 +132,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 ## Cosas por cerrar
 
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
-- [x] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel): sí, Ángela lo pidió al cerrar los Sprints 2 y 3 (18/11).
+- [ ] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel). Ángela lo pidió al cerrar los Sprints 2 y 3; falta saber si queda como regla. Decide: Ángela. Default: preguntar al cerrar cada sprint.
 - [ ] **Cuándo una receta «falta poco» y cuándo está bloqueada (E16).** Hoy cuenta faltantes de a uno: falta 1 obligatorio → falta poco; faltan 1 obligatorio y 1 básico → bloqueada. La regla pasó al frontend sin cambios, para poder compararla con el backend. Decide: Ángela. Default: revisarla en el Sprint 4, con las medidas nuevas.
 - [ ] **Lecturas con clave.** La clave protege los guardados; leer la planilla sigue abierto para quien tenga la URL, que está dentro del sitio publicado. Pedirla también para leer obliga a cargarla antes de ver nada en cada dispositivo. Decide: Ángela. Default: solo para guardar.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).

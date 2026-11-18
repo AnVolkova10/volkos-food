@@ -40,9 +40,9 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 7. `npm run backend:release -- cleanup`, otro `backup` y `diff <backup del paso 1> <el último>`: solo queda ese `updatedAt`.
 8. `npm run backend:release -- promote <n> "descripción"`: la app pasa a esa versión, juzgado por la respuesta del comando y no por el listado, que tarda en actualizarse; después lee en vivo. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
 9. `npm run backend:release -- undeploy-test`.
-10. Si la versión suma columnas o pestañas, abrir una vez `?action=migrateSchema`: las lecturas y los guardados ya no las crean solos.
+10. Si la versión suma columnas o pestañas, abrir una vez `?action=migrateSchema` (con `&key=<clave>` si `WRITE_KEY` tiene valor): las lecturas y los guardados ya no las crean solos.
 
-Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
+Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
 
 La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos y la 14 suma `getBootstrap`, `consumeInventory` y la clave.
 
@@ -63,6 +63,8 @@ Abrir:
 ```txt
 WEB_APP_URL?action=migrateSchema
 ```
+
+Con `WRITE_KEY` cargada, `migrateSchema` también pide la clave: `WEB_APP_URL?action=migrateSchema&key=<clave>`.
 
 Esperado:
 
