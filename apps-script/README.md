@@ -4,16 +4,16 @@ Fuente versionada del Google Apps Script web app de Volko's Food. Los `.gs` de e
 
 ## Archivos
 
-Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global, así que el orden no importa:  solo tiene literales y los demás los leen dentro de funciones.
+Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global, así que el orden no importa: `Config.gs` solo tiene literales y los demás los leen dentro de funciones.
 
-- : nombres de pestañas, columnas y límites.
-- : /, qué acción corre y bajo qué candado.
-- : la respuesta de siempre (, , , ) y cómo se pesan los errores.
-- : abrir la planilla, encabezados, leer y escribir filas.
-- : leer cada pestaña y validar las referencias.
-- , , : las acciones de escritura.
-- : qué se puede cocinar, para versiones viejas de la app (ver TODO).
-- : leer y escribir valores de celdas, sin acceso a la planilla.
+- `Config.gs`: nombres de pestañas, columnas y límites.
+- `Router.gs`: `doGet`/`doPost`, qué acción corre y bajo qué candado.
+- `Responses.gs`: la respuesta de siempre (`ok`, `data`, `errors`, `meta`) y cómo se pesan los errores.
+- `Sheet.gs`: abrir la planilla, encabezados, leer y escribir filas.
+- `Model.gs`: leer cada pestaña y validar las referencias.
+- `Inventory.gs`, `Catalog.gs`, `Recipes.gs`: las acciones de escritura.
+- `Availability.gs`: qué se puede cocinar, para versiones viejas de la app (ver TODO).
+- `Values.gs`: leer y escribir valores de celdas, sin acceso a la planilla.
 
 ## Configuración (una vez por máquina)
 
