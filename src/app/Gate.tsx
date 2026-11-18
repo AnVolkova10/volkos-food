@@ -7,16 +7,17 @@ import styles from './Gate.module.css';
 
 type Answer = 'none' | 'waiting' | 'wrong' | 'unreachable';
 
-const LINES = {
-  asking: '',
-  closed: '',
-  waiting: 'Preguntando adentro…',
-  wrong: 'Esa no es la clave. Probá otra vez.',
-  unreachable: 'No hubo respuesta. Revisá la conexión y probá otra vez.',
-  open: '¡Pasá!',
+// Only screen readers hear what happened; on screen the door says it.
+const SPOKEN: Record<Answer, string> = {
+  none: '',
+  waiting: '',
+  wrong: 'Esa no es la clave.',
+  unreachable: 'No hubo respuesta. Probá otra vez.',
 };
 
 // The kitchen door: it stands in for the app while the backend has not let this device in, and opens when it does.
+// No words: it knocks while it waits for an answer, shakes at a wrong key, knocks twice and stops when nobody
+// answers, and swings open for the right one.
 export function Gate({ onGone }: { onGone: () => void }) {
   const access = useStore(state => state.access);
   const unlock = useStore(state => state.unlock);
@@ -29,8 +30,10 @@ export function Gate({ onGone }: { onGone: () => void }) {
   // The form keeps its place from the start and comes in once the door asks for the key; it stays while the door
   // opens for a key that was right.
   const showForm = access === 'locked' || answer !== 'none';
-  const line = open ? 'open' : access === 'asking' ? 'asking' : answer === 'none' ? 'closed' : answer;
-  const door = open ? 'open' : line === 'asking' || line === 'waiting' ? 'knocking' : line === 'wrong' ? 'wrong' : 'closed';
+  const door = open ? 'open'
+    : access === 'asking' || answer === 'waiting' ? 'knocking'
+    : answer === 'wrong' ? 'wrong'
+    : 'closed';
 
   useEffect(() => { if (access === 'locked') input.current?.focus(); }, [access]);
 
@@ -56,7 +59,7 @@ export function Gate({ onGone }: { onGone: () => void }) {
     >
       <div className={`${page.cloth} ${styles.card}`}>
         <p className={styles.brand}>volkos<span>food</span><i>.</i></p>
-        {/* Remounting on each refusal plays the shake again. */}
+        {/* Remounting on each answer plays the shake, or the two knocks, again. */}
         <div key={attempts} className={styles.doorway} aria-hidden="true">
           <span className={styles.light} />
           <span className={styles.leaf}>
@@ -67,9 +70,7 @@ export function Gate({ onGone }: { onGone: () => void }) {
           </span>
         </div>
         <h1 className={styles.title}>Knock, knock</h1>
-        <p className={styles.line} role={line === 'wrong' || line === 'unreachable' ? 'alert' : 'status'}>
-          {LINES[line] ? <span key={line} className={styles.lineText}>{LINES[line]}</span> : null}
-        </p>
+        <p className={ui.visuallyHidden} role="status">{SPOKEN[answer]}</p>
         <form className={styles.form} data-shown={showForm || undefined} onSubmit={submit}>
           <input
             ref={input}

@@ -54,19 +54,15 @@
 }
 
 .title { margin: 0; font-family: var(--font-display); font-size: 36px; font-weight: 600; line-height: 1.05; letter-spacing: -.02em; color: var(--ink); }
-/* One line kept free, so a message appearing under the title does not push the form down. */
-.line { min-height: 1.45em; margin: 8px 0 0; font-size: 15.5px; line-height: 1.45; color: var(--ink-soft); }
-.line[role='alert'] { color: var(--danger); }
 /* Hidden but in place while the door knocks, so the card does not grow when it comes in. */
-.form { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 8px; visibility: hidden; }
+.form { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; margin-top: 26px; visibility: hidden; }
 .form[data-shown] { visibility: visible; animation: form-in .8s var(--ease) .1s both; }
 .form[data-shown] button { animation: form-in .8s var(--ease) .28s both; }
-/* Each message comes in softly too; the region that announces it stays the same element. */
-.lineText { display: inline-block; animation: line-in .45s var(--ease) both; }
 .form input { flex: 1 1 170px; min-width: 0; text-align: center; }
 .form button { flex: 1 0 auto; }
 
-/* Arriving: two knocks, once. Waiting for an answer: the same two knocks, again and again. */
+/* Arriving, or nobody answered: two knocks, once. Waiting for an answer: the same two knocks, again and again.
+   A wrong key: the door shakes. */
 .gate[data-door='closed'] .leaf { animation: knock 1.5s var(--ease) .45s 1 both; }
 .gate[data-door='closed'] .knocker { animation: tap 1.5s var(--ease) .45s 1 both; }
 .gate[data-door='knocking'] .leaf { animation: knock 1.7s var(--ease) infinite both; }
@@ -95,9 +91,6 @@
 @keyframes form-in {
   from { opacity: 0; transform: translateY(16px) scale(.97); }
 }
-@keyframes line-in {
-  from { opacity: 0; transform: translateY(5px); }
-}
 @keyframes leave {
   0%, 55% { opacity: 1; }
   100% { opacity: 0; }
@@ -106,7 +99,7 @@
 @media (max-height: 620px) {
   .card { --u: .72px; padding-block: 22px 24px; }
   .title { font-size: 30px; }
-  .line { min-height: 0; }
+  .form { margin-top: 18px; }
 }
 @media (max-height: 430px) {
   .doorway { display: none; }
