@@ -1,6 +1,9 @@
+// Units that come in whole pieces. Only foods saved before Sprint 4, with no track, are drawn by this list; the rest
+// follow how they are tracked (src/domain/measures.ts).
 const COUNTABLE_UNITS = new Set([
   'unit', 'unidad', 'unidades', 'u', 'units', 'bag', 'slice', 'flask',
-  'medium glass flask', 'plastic flask', 'big glass flask',
+  'medium glass flask', 'plastic flask', 'big glass flask', 'spice jar',
+  'package', 'small box', 'carton', 'box', 'head', 'can', 'wrapper', 'roll',
 ]);
 
 const UNIT_LABELS: Record<string, [singular: string, plural: string]> = {
@@ -9,8 +12,20 @@ const UNIT_LABELS: Record<string, [singular: string, plural: string]> = {
   slice: ['rodaja', 'rodajas'],
   flask: ['frasco', 'frascos'],
   'medium glass flask': ['frasco mediano', 'frascos medianos'],
-  'plastic flask': ['frasco de plástico', 'frascos de plástico'],
+  'plastic flask': ['pote de plástico', 'potes de plástico'],
   'big glass flask': ['frasco grande', 'frascos grandes'],
+  'spice jar': ['especiero', 'especieros'],
+  package: ['paquete', 'paquetes'],
+  'small box': ['cajita', 'cajitas'],
+  carton: ['cartón', 'cartones'],
+  box: ['caja', 'cajas'],
+  head: ['cabeza', 'cabezas'],
+  can: ['lata', 'latas'],
+  wrapper: ['tapa', 'tapas'],
+  roll: ['rollo', 'rollos'],
+  portion: ['porción', 'porciones'],
+  clove: ['diente', 'dientes'],
+  container: ['envase', 'envases'],
 };
 
 const numberFormat = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 2 });
@@ -49,13 +64,19 @@ export function quantityBadge(quantity: number, unit: string) {
 
 export type Stack = { copies: number; fill: number };
 
-// How an amount is drawn: up to three copies, and how full the last one is.
+// Whole pieces: up to three copies, and how full the last one is.
+export function pieces(quantity: number): Stack {
+  if (!Number.isFinite(quantity) || quantity <= 0) return { copies: 0, fill: 0 };
+  const rounded = roundQuantity(quantity);
+  const fraction = roundQuantity(rounded % 1);
+  return { copies: Math.min(3, Math.ceil(rounded)), fill: fraction === 0 ? 1 : fraction };
+}
+
+// How an amount is drawn: in pieces when the unit comes in pieces, else one full copy.
 export function stackOf(quantity: number, unit: string): Stack {
   if (!Number.isFinite(quantity) || quantity <= 0) return { copies: 0, fill: 0 };
   if (!isCountable(unit)) return { copies: 1, fill: 1 };
-  const rounded = roundQuantity(quantity);
-  const fraction = rounded % 1;
-  return { copies: Math.min(3, Math.ceil(rounded)), fill: fraction === 0 ? 1 : roundQuantity(fraction) };
+  return pieces(quantity);
 }
 
 export function quantityStep(unit: string) {

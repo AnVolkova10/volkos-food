@@ -29,6 +29,11 @@
 
 .amountRow { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: center; }
 .amountRow > select:only-child { grid-column: 1 / -1; }
+.rowUnit { align-self: center; font-size: 14px; color: var(--ink-soft); }
+.rowAmount > .rowUnit:first-child { grid-column: span 2; }
+/* «Viene en [paquete] de [500] [gramos]». */
+.measureRow { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, .8fr) minmax(0, 1fr); gap: 8px; align-items: center; }
+.measureRow > span { font-size: 14px; color: var(--ink-soft); }
 
 .picker { display: grid; gap: 12px; padding: 12px; border-radius: var(--radius); background: var(--well); animation: rise-in .25s var(--ease); }
 .pickerGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 4px; max-height: 232px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }

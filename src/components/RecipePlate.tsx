@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { isByState } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { Item, RecipeItem } from '@/types';
 import { isImageSource, resolveArtwork } from '@/utils/foodArtwork';
@@ -21,12 +22,12 @@ export function RecipePlate({ items, img = '', muted = false, className = '' }: 
   );
 }
 
-// The ingredients that best picture a recipe: real food first, basics and tools last.
+// The ingredients that best picture a recipe: real food first, what goes by state and tools last.
 export function pickPlateItems(recipeItems: RecipeItem[], itemById: Map<string, Item>) {
   const score = (recipeItem: RecipeItem, item: Item) =>
     (item.kind === 'ingredient' || item.kind === 'prep' ? 0 : 8)
     + (resolveArtwork(item.name, item.img) ? 0 : 4)
-    + (item.base || recipeItem.requirement === 'base' ? 2 : 0)
+    + (isByState(item) ? 2 : 0)
     + (recipeItem.requirement === 'optional' ? 1 : 0);
   return recipeItems
     .map((recipeItem, index) => ({ recipeItem, item: itemById.get(recipeItem.itemId), index }))

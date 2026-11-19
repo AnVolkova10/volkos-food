@@ -2,16 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
+import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
 import { COOKABLE_AVAILABILITY_STATES } from '@/consts';
+import { formatMeasure, formatStock, isMeasured, recipeStep, splitRunningOut, stockStatus } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { CookRecipeResponseData } from '@/types';
-import { editableQuantity, formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
-import { splitRunningOut } from '@/utils/stockStatus';
+import { editableQuantity, unitLabel } from '@/utils/quantity';
 import {
   buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
-  buildInitialQuantityState, validateCookReview,
+  buildInitialQuantityState, stateItemsToMark, validateCookReview,
 } from '@/domain/cooking';
 import type { CookReviewItem } from '@/domain/cooking';
 import forms from './forms.module.css';
@@ -38,6 +39,8 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
   const [isCooking, setIsCooking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [result, setResult] = useState<CookRecipeResponseData | null>(null);
+  // What goes by state and was there when cooking: kept as it was, so a tap on «No hay» does not hide the row.
+  const [toMark, setToMark] = useState<CookReviewItem[]>([]);
 
   useEffect(() => { onBusyChange(isCooking); return () => onBusyChange(false); }, [isCooking, onBusyChange]);
 
@@ -68,6 +71,7 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
     setProblem(null);
     if (validationErrors.length > 0) return;
     setIsCooking(true);
+    const marks = stateItemsToMark(model);
     const outcome = await cookRecipe({
       recipeId,
       consumptionOverrides: buildConsumptionOverrides({
@@ -77,6 +81,7 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
     setIsCooking(false);
     if (!outcome.ok) { setProblem(outcome.error.message); return; }
     setHasTriedSubmit(false);
+    setToMark(marks);
     setResult(outcome.data);
   };
 
@@ -89,6 +94,7 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
         <p>{result.inventory.length === 0 ? 'No hubo nada que descontar.' : `Se descont${result.inventory.length === 1 ? 'ó 1 alimento' : `aron ${result.inventory.length} alimentos`} de tu cocina.`}</p>
         {runningOut.gone.length > 0 ? <p className={ui.warning}>Se terminó: {runningOut.gone.map(item => item.name).join(', ')}</p> : null}
         {runningOut.low.length > 0 ? <p className={ui.warning}>Queda poco de: {runningOut.low.map(item => item.name).join(', ')}</p> : null}
+        {toMark.length > 0 ? <StateMarks entries={toMark} /> : null}
         <button type="button" className={ui.button} onClick={onClose}>Listo</button>
       </div>
     );
@@ -114,7 +120,7 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
       <fieldset className={forms.fields} disabled={isCooking}>
         {problem ? <div className={ui.error} role="alert">{problem}</div> : null}
         {visibleErrors.length > 0 ? <div className={ui.error} role="alert"><strong>Revisá antes de seguir</strong><ul>{visibleErrors.map(message => <li key={message}>{message}</li>)}</ul></div> : null}
-        {nothingToDeduct ? <p className={ui.notice}>Esta receta no descuenta nada: solo usa básicos y utensilios.</p> : null}
+        {nothingToDeduct ? <p className={ui.notice}>Esta receta no descuenta nada: solo usa lo que va por estado y utensilios.</p> : null}
 
         {model.requiredItems.length > 0 ? (
           <section className={styles.section}>
@@ -149,7 +155,7 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
 
         {model.noDeductItems.length > 0 ? (
           <section className={styles.section}>
-            <h3>No se descuenta</h3>
+            <h3>No se descuenta: al terminar, decís si quedó poco</h3>
             <p className={styles.plain}>{model.noDeductItems.map(entry => entry.item.name).join(' · ')}</p>
           </section>
         ) : null}
@@ -164,17 +170,46 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
 
 type Choice = { type: 'checkbox' | 'radio'; name?: string; checked: boolean; label: string; onChange: (checked: boolean) => void };
 
+// After cooking, what goes by state and the recipe used: a tap says if it ran low or ran out.
+function StateMarks({ entries }: { entries: CookReviewItem[] }) {
+  const inventory = useStore(state => state.inventory);
+  const setStockState = useStore(state => state.setStockState);
+  const notify = useStore(state => state.notify);
+  return (
+    <section className={styles.marks} aria-label="Cómo quedó lo que va por estado">
+      <h4>¿Quedó poco de algo?</h4>
+      {entries.map(entry => {
+        const row = inventory.find(candidate => candidate.itemId === entry.item.id && candidate.active) ?? null;
+        return (
+          <div key={entry.item.id} className={styles.mark}>
+            <FoodVisual className={styles.markArt} name={entry.item.name} img={entry.item.img} category={entry.item.cat} kind={entry.item.kind} />
+            <strong>{entry.item.name}</strong>
+            <StatePicker
+              value={stockStatus(entry.item, row)}
+              label={`Cuánto queda de ${entry.item.name}`}
+              onChange={state => void setStockState(entry.item.id, state).then(saved => {
+                if (!saved.ok) notify('error', `No se guardó ${entry.item.name}: ${saved.error.message}`);
+              })}
+            />
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
 function CookRow({ entry, quantity, onQuantity, choice }: { entry: CookReviewItem; quantity: string; onQuantity: (value: string) => void; choice?: Choice }) {
   const off = Boolean(choice && !choice.checked);
+  const measure = entry.inventoryItem && isMeasured(entry.item) ? formatMeasure(entry.item, entry.inventoryItem.quantity) : '';
   return (
     <div className={`${styles.row} ${off ? styles.off : ''}`}>
       {choice ? <input type={choice.type} name={choice.name} checked={choice.checked} aria-label={choice.label} onChange={event => choice.onChange(event.target.checked)} /> : null}
       <FoodVisual className={styles.art} name={entry.item.name} img={entry.item.img} category={entry.item.cat} kind={entry.item.kind} />
       <div className={styles.rowText}>
         <strong>{entry.item.name}</strong>
-        <span>{entry.inventoryItem ? `Hay ${formatQuantity(entry.inventoryItem.quantity, entry.item.unit)}` : 'No hay'}</span>
+        <span>{entry.inventoryItem ? `Hay ${formatStock(entry.item, entry.inventoryItem)}${measure ? ` · ${measure}` : ''}` : 'No hay'}</span>
       </div>
-      <Stepper value={quantity} onChange={onQuantity} step={quantityStep(entry.unit)} label={`Cuánto ${entry.item.name} usaste`} unit={unitLabel(entry.unit)} disabled={off} />
+      <Stepper value={quantity} onChange={onQuantity} step={recipeStep(entry.unit)} label={`Cuánto ${entry.item.name} usaste`} unit={unitLabel(entry.unit)} disabled={off} />
     </div>
   );
 }

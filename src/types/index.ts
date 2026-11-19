@@ -1,6 +1,14 @@
 // Tipos de catálogo e inventario.
 export type ItemKind = 'ingredient' | 'tool' | 'supply' | 'prep';
 
+// How a food is followed (docs/MEDIDAS.md). count: how many there are, in `unit`. measure: how much, stored in its
+// measure (`unit`: g, ml, portion, clove) and shown in containers of `content` each. state: only whether there is
+// some. Empty means count, as before Sprint 4.
+export type ItemTrack = 'count' | 'measure' | 'state';
+
+// How much is left of something: there is, little left, none. Foods followed by state store it in Inventory.state.
+export type StockState = 'ok' | 'low' | 'out';
+
 export type FieldOption<TValue extends string = string> = {
   value: TValue;
   label: string;
@@ -17,11 +25,17 @@ export type Item = {
   storage: string;
   diet: string[];
   taste: string[];
-  // No se descuenta al cocinar; RecipeItem.requirement decide si bloquea o no.
+  // Not used since Sprint 4: what is not deducted is followed by state. The column stays in the sheet.
   base: boolean;
+  // The minimum, in the stored unit (grams for something measured in grams).
   low: number;
   notes: string;
   active: boolean;
+  track: ItemTrack | '';
+  // What a measured food comes in (package, carton, big glass flask), or the jar a food followed by state lives in.
+  container: string;
+  // How much of `unit` one full container holds.
+  content: number | null;
 };
 
 export type InventoryItem = {
@@ -31,6 +45,8 @@ export type InventoryItem = {
   notes: string;
   updatedAt: string;
   active: boolean;
+  // Only for foods followed by state; empty otherwise.
+  state: StockState | '';
 };
 
 export type ItemPrice = {
@@ -46,7 +62,7 @@ export type ItemPrice = {
 };
 
 // Tipos de recetas y relación técnica receta-item.
-// `base` en RecipeItems se mantiene para básicos requeridos; Items.base evita descuentos.
+// 'base' is an old value: it reads as 'required' (docs/MEDIDAS.md).
 export type RecipeRequirement = 'required' | 'optional' | 'base';
 export type RecipeItemGroupRule = 'one_of';
 
@@ -77,10 +93,12 @@ export type RecipeItem = {
 };
 
 // Tipos de disponibilidad: explican por qué una receta entra o no entra al pool.
+// greengrocer: all that is missing is fruit or vegetables, from across the street. missing_few: one other thing is
+// missing. blocked: two or more. unavailable: the recipe's data has a problem.
 export type AvailabilityState =
   | 'available'
-  | 'missing_base_only'
   | 'missing_optional_only'
+  | 'greengrocer'
   | 'missing_few'
   | 'blocked'
   | 'unavailable';
@@ -89,11 +107,14 @@ export type AvailabilityItem = {
   itemId: string;
   name: string;
   kind: ItemKind;
+  // Null for what carries no amount: tools and foods followed by state.
   requiredQuantity: number | null;
   availableQuantity: number;
   unit: string;
   requirement: RecipeRequirement;
-  base?: boolean;
+  status: StockState;
+  // Fruit or vegetables: bought at the greengrocer's.
+  greengrocer: boolean;
 };
 
 export type AvailabilityAlternativeGroup = {
@@ -102,6 +123,8 @@ export type AvailabilityAlternativeGroup = {
   requirement: 'required';
   availableOptions: AvailabilityItem[];
   missingOptions: AvailabilityItem[];
+  // Missing, and one of its options can be bought at the greengrocer's.
+  greengrocer: boolean;
 };
 
 export type AvailableRecipe = {
@@ -109,7 +132,6 @@ export type AvailableRecipe = {
   availabilityState: AvailabilityState;
   missingRequiredItems: AvailabilityItem[];
   missingOptionalItems: AvailabilityItem[];
-  missingBaseItems: AvailabilityItem[];
   missingTools: AvailabilityItem[];
   supplyWarnings: AvailabilityItem[];
   lowStockWarnings: AvailabilityItem[];
@@ -232,6 +254,9 @@ export type AddItemPayload = {
   low?: number;
   notes?: string;
   active?: boolean;
+  track?: ItemTrack | '';
+  container?: string;
+  content?: number | null;
 };
 
 export type UpdateItemPayload = AddItemPayload & {
@@ -280,9 +305,11 @@ export type UpsertItemPricePayload = {
   active?: boolean;
 };
 
+// A quantity, a state, or both: a food followed by state sends only its state.
 export type UpdateInventoryItemPayload = {
   itemId: string;
-  quantity: number;
+  quantity?: number;
+  state?: StockState;
   dueDate?: string;
   notes?: string;
   active?: boolean;

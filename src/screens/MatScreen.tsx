@@ -6,8 +6,8 @@ import { Icon } from '@/components/Icon';
 import ui from '@/components/ui.module.css';
 import { useStore } from '@/store/useStore';
 import { displayLabel, STORAGE_ORDER } from '@/utils/foodPresentation';
+import { badgeFor, formatStock, isByState, stackFor } from '@/domain/measures';
 import { DESKTOP_MAT, layoutMat, PHONE_MAT } from '@/utils/matLayout';
-import { formatQuantity, quantityBadge, stackOf } from '@/utils/quantity';
 import { buildEntries, buildTable, OUT_GROUP } from '@/utils/tableModel';
 import type { Grouping, TableEntry } from '@/utils/tableModel';
 import { normalizeText } from '@/utils/text';
@@ -263,12 +263,13 @@ type MatObjectProps = {
 };
 
 function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect }: MatObjectProps) {
-  const { item, quantity, out, low, dueInDays } = entry;
-  const stack = stackOf(quantity, item.unit);
-  const badge = quantityBadge(quantity, item.unit);
+  const { item, row, out, low, dueInDays } = entry;
+  const stack = stackFor(item, row);
+  const badge = badgeFor(item, row);
   const copies = Math.max(1, stack.copies);
   const dueSoon = dueInDays !== null && dueInDays <= 7;
-  const description = out ? 'se terminó' : formatQuantity(quantity, item.unit);
+  const byState = isByState(item);
+  const description = out ? (byState ? 'no hay' : 'se terminó') : formatStock(item, row);
   return (
     <div
       className={`${styles.slot} ${selected ? styles.selected : ''} ${dimmed ? styles.dimmed : ''} ${found ? styles.found : ''} ${out ? styles.out : ''}`}
@@ -279,7 +280,7 @@ function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect
         className={styles.object}
         data-item={item.id}
         aria-pressed={selected}
-        aria-label={`${item.name}, ${description}${low ? ', queda poco' : ''}${dueSoon ? ', vence pronto' : ''}`}
+        aria-label={`${item.name}, ${description}${low && !byState ? ', queda poco' : ''}${dueSoon ? ', vence pronto' : ''}`}
         onClick={event => onSelect(item.id, event.currentTarget)}
       >
         <span className={styles.pile} data-copies={copies}>

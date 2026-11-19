@@ -39,3 +39,13 @@ test('markets are matched without caring about case, and a food with none goes u
   const grouped = groupShoppingItemsByMarket(buildLowStockShoppingItems([item('b', { market: [] }), item('c', { market: ['almacén'] })], [], []));
   assert.deepEqual([...grouped.keys()], ['almacén', NO_MARKET]);
 });
+
+test('what goes by state comes when it says «queda poco» or «no hay», and measured foods by their minimum', () => {
+  const items = [
+    item('salt', { track: 'state', low: 0 }), item('oil', { track: 'state' }), item('honey', { track: 'state' }), item('sugar', { track: 'state' }),
+    item('pasta', { track: 'measure', unit: 'g', container: 'package', content: 500, low: 500 }),
+  ];
+  const inventory = [{ ...stock('salt', 1300), state: 'low' }, { ...stock('oil', 0), state: 'ok' }, { ...stock('honey', 1), state: 'out' }, { ...stock('pasta', 400), state: '' }];
+  const entries = buildLowStockShoppingItems(items, inventory, []);
+  assert.deepEqual(entries.map(entry => [entry.item.id, entry.status]), [['honey', 'out'], ['pasta', 'low'], ['salt', 'low'], ['sugar', 'out']]);
+});

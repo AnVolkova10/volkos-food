@@ -2,29 +2,100 @@ import type {
   AvailabilityState,
   FieldOption,
   ItemKind,
+  ItemTrack,
   RecipeRequirement,
+  StockState,
 } from '@/types'
 
-// Estados que pueden aparecer en la pantalla "qué puedo cocinar".
+// Recipes that can be cooked now.
 export const COOKABLE_AVAILABILITY_STATES: AvailabilityState[] = [
   'available',
   'missing_optional_only',
 ]
 
-// Estados que aparecen debajo, como recetas arreglables con una sola cosa.
-export const ALMOST_COOKABLE_AVAILABILITY_STATES: AvailabilityState[] = [
-  'missing_few',
-  'missing_base_only',
-]
+// The four groups of the recipe book, in order (docs/MEDIDAS.md, E16).
+export type RecipeGroup = 'ready' | 'greengrocer' | 'almost' | 'later'
+
+export const RECIPE_GROUP_BY_STATE: Record<AvailabilityState, RecipeGroup> = {
+  available: 'ready',
+  missing_optional_only: 'ready',
+  greengrocer: 'greengrocer',
+  missing_few: 'almost',
+  blocked: 'later',
+  unavailable: 'later',
+}
+
+export const RECIPE_GROUP_LABELS: Record<RecipeGroup, string> = {
+  ready: 'Para hoy',
+  greengrocer: 'A la verdulería',
+  almost: 'Falta poco',
+  later: 'No disponible',
+}
 
 export const AVAILABILITY_STATE_LABELS: Record<AvailabilityState, string> = {
   available: 'Lista para cocinar',
   missing_optional_only: 'Lista sin opcionales',
-  missing_base_only: 'Falta básico',
+  greengrocer: 'A la verdulería',
   missing_few: 'Falta poco',
-  blocked: 'Bloqueada',
-  unavailable: 'No disponible',
+  blocked: 'No disponible',
+  unavailable: 'Revisar datos',
 }
+
+// How a food is followed, as the food form offers it.
+export const ITEM_TRACK_OPTIONS: (FieldOption<ItemTrack> & { hint: string })[] = [
+  { value: 'count', label: 'Se cuenta', hint: 'Huevos, latas, rodajas: cuántos hay.' },
+  { value: 'measure', label: 'Se mide', hint: 'Fideos, leche, arroz: cuánto queda en su envase.' },
+  { value: 'state', label: 'Por estado', hint: 'Sal, aceite, condimentos: hay, queda poco o no hay.' },
+]
+
+export const STOCK_STATE_OPTIONS: FieldOption<StockState>[] = [
+  { value: 'ok', label: 'Hay' },
+  { value: 'low', label: 'Queda poco' },
+  { value: 'out', label: 'No hay' },
+]
+
+// What a counted food is counted in.
+export const COUNT_UNIT_OPTIONS: FieldOption[] = [
+  { value: 'unit', label: 'Unidades' },
+  { value: 'slice', label: 'Rodajas' },
+  { value: 'wrapper', label: 'Tapas' },
+  { value: 'can', label: 'Latas' },
+  { value: 'package', label: 'Paquetes' },
+  { value: 'roll', label: 'Rollos' },
+  { value: 'portion', label: 'Porciones' },
+  { value: 'bag', label: 'Bolsas' },
+]
+
+// What a measured food is measured in: what recipes ask for and what the sheet stores.
+export const MEASURE_UNIT_OPTIONS: FieldOption[] = [
+  { value: 'g', label: 'gramos' },
+  { value: 'ml', label: 'mililitros' },
+  { value: 'portion', label: 'porciones' },
+  { value: 'clove', label: 'dientes' },
+]
+
+// What a measured food comes in.
+export const CONTAINER_OPTIONS: FieldOption[] = [
+  { value: 'package', label: 'Paquete' },
+  { value: 'small box', label: 'Cajita' },
+  { value: 'carton', label: 'Cartón' },
+  { value: 'box', label: 'Caja' },
+  { value: 'bag', label: 'Bolsa' },
+  { value: 'head', label: 'Cabeza' },
+  { value: 'can', label: 'Lata' },
+  { value: 'big glass flask', label: 'Frasco grande' },
+  { value: 'medium glass flask', label: 'Frasco mediano' },
+  { value: 'plastic flask', label: 'Pote de plástico' },
+]
+
+// The jars of the kitchen (docs/MEDIDAS.md), for what goes by state.
+export const JAR_OPTIONS: FieldOption[] = [
+  { value: '', label: 'Sin frasco' },
+  { value: 'big glass flask', label: 'Frasco grande' },
+  { value: 'medium glass flask', label: 'Frasco mediano' },
+  { value: 'plastic flask', label: 'Pote de plástico' },
+  { value: 'spice jar', label: 'Especiero' },
+]
 
 export const ITEM_KIND_OPTIONS: FieldOption<ItemKind>[] = [
   { value: 'ingredient', label: 'Ingrediente' },
@@ -83,6 +154,7 @@ export const ITEM_CATEGORY_OPTIONS_BY_KIND: Record<ItemKind, FieldOption[]> = {
   ],
 }
 
+// Every unit a price or an old food may use.
 export const ITEM_UNIT_OPTIONS: FieldOption[] = [
   { value: 'unit', label: 'Unidad' },
   { value: 'g', label: 'g' },
@@ -92,9 +164,20 @@ export const ITEM_UNIT_OPTIONS: FieldOption[] = [
   { value: 'bag', label: 'Bolsa' },
   { value: 'slice', label: 'Rodaja' },
   { value: 'flask', label: 'Frasco' },
-  { value: 'medium glass flask', label: 'Frasco mediano de vidrio' },
-  { value: 'plastic flask', label: 'Frasco de plástico' },
-  { value: 'big glass flask', label: 'Frasco grande de vidrio' },
+  { value: 'medium glass flask', label: 'Frasco mediano' },
+  { value: 'plastic flask', label: 'Pote de plástico' },
+  { value: 'big glass flask', label: 'Frasco grande' },
+  { value: 'spice jar', label: 'Especiero' },
+  { value: 'package', label: 'Paquete' },
+  { value: 'small box', label: 'Cajita' },
+  { value: 'carton', label: 'Cartón' },
+  { value: 'box', label: 'Caja' },
+  { value: 'head', label: 'Cabeza' },
+  { value: 'can', label: 'Lata' },
+  { value: 'wrapper', label: 'Tapa' },
+  { value: 'roll', label: 'Rollo' },
+  { value: 'portion', label: 'Porción' },
+  { value: 'clove', label: 'Diente' },
 ]
 
 export const ITEM_STORAGE_OPTIONS: FieldOption[] = [
@@ -164,5 +247,4 @@ export const RECIPE_OCCASION_OPTIONS: FieldOption[] = [
 export const RECIPE_REQUIREMENT_OPTIONS: FieldOption<RecipeRequirement>[] = [
   { value: 'required', label: 'Necesario' },
   { value: 'optional', label: 'Opcional' },
-  { value: 'base', label: 'Básico' },
 ]

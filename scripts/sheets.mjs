@@ -7,6 +7,7 @@
 //   npm run sheets -- set <Tab> <key=value ...> '<json>'    change cells of the one row the keys match
 //   npm run sheets -- append <Tab> '<json | json[]>'        add rows at the end
 //   npm run sheets -- delete <Tab> <key=value ...>          remove the matching row (--all for several)
+//   npm run sheets -- patch <file.json>                     change cells of many rows at once: { "changes": [{ tab, key, set }] }
 //
 // Writes only preview. The preview prints a check code; `--yes --expect <code>` applies it. Applying re-reads
 // the tab and stops if the rows or the change differ from the preview, backs the tab up, and then writes only
@@ -41,7 +42,8 @@ const USAGE = `Usage:
   node scripts/sheets.mjs read <Tab> [column=value ...]
   node scripts/sheets.mjs set <Tab> <key=value ...> '<json>' [--yes --expect <code>]
   node scripts/sheets.mjs append <Tab> '<json | json[]>' [--yes --expect <code>]
-  node scripts/sheets.mjs delete <Tab> <key=value ...> [--all] [--force] [--yes --expect <code>]`;
+  node scripts/sheets.mjs delete <Tab> <key=value ...> [--all] [--force] [--yes --expect <code>]
+  node scripts/sheets.mjs patch <file.json> [--yes --expect <code>]`;
 
 class Stop extends Error {}
 const fail = message => {
@@ -324,6 +326,64 @@ async function deleteRows(client, config, tab, args, flags) {
   console.log(left ? `Warning: ${left} matching row(s) still there.` : 'Removed.');
 }
 
+// Many rows, one review: every change is found by its key columns, the preview lists each cell, and applying backs
+// up every tab first and writes all the cells in one call.
+async function patchRows(client, config, path, flags) {
+  if (!path || !existsSync(path)) fail('patch takes the path of a JSON file: { "changes": [{ "tab", "key": {...}, "set": {...} }] }.');
+  const payload = parseJson(readFileSync(path, 'utf8'), 'The patch file');
+  const list = Array.isArray(payload?.changes) ? payload.changes : fail('The patch file needs a "changes" list.');
+  for (const change of list) {
+    const shaped = change && typeof change === 'object' && change.key && typeof change.key === 'object' && change.set && typeof change.set === 'object' && !Array.isArray(change.set);
+    if (!shaped) fail('Each change is { "tab", "key": {...}, "set": {...} }.');
+    if (!KEYS[change.tab]) fail(`Only these tabs can be written: ${Object.keys(KEYS).join(', ')}.`);
+  }
+  const titles = [...new Set(list.map(change => change.tab))];
+  const tables = {};
+  for (const title of titles) tables[title] = await client.tab(title);
+  const seen = new Set();
+  const planned = [];
+  for (const { tab, key, set } of list) {
+    const table = tables[tab];
+    const keys = KEYS[tab];
+    if (keys.some(column => typeof key[column] !== 'string' || !key[column])) fail(`Rows of ${tab} are found by ${keys.join(' and ')}.`);
+    for (const column of Object.keys(set)) {
+      if (!table.headers.includes(column)) fail(`${tab} has no column "${column}".`);
+      if (keys.includes(column)) fail(`${column} identifies the row and is not changed here: whatever points to it would break.`);
+    }
+    const selector = Object.fromEntries(keys.map(column => [column, key[column]]));
+    const label = keyLabel(tab, selector);
+    if (seen.has(`${tab} ${label}`)) fail(`${tab} ${label} appears twice in the patch.`);
+    seen.add(`${tab} ${label}`);
+    const found = matching(table.rows, selector);
+    if (found.length !== 1) fail(`${tab} ${label}: ${found.length} rows match; each change needs exactly one.`);
+    const [target] = found;
+    const cells = Object.entries(set)
+      .map(([column, value]) => ({ column, before: target.values[column], after: toCell(value, column) }))
+      .filter(cell => cell.before !== cell.after);
+    if (cells.length) planned.push({ tab, row: target.row, label, values: target.values, cells });
+  }
+  const count = planned.reduce((total, entry) => total + entry.cells.length, 0);
+  console.log(`${count} cell(s) in ${planned.length} row(s)`);
+  for (const entry of planned) {
+    console.log(`${entry.tab}, row ${entry.row} (${entry.label})`);
+    entry.cells.forEach(cell => console.log(`  ${cell.column}: ${JSON.stringify(cell.before)} → ${JSON.stringify(cell.after)}`));
+  }
+  if (!planned.length) return console.log('Nothing to change.');
+  if (!confirm(flags, checkCode(planned.map(({ tab, row, values, cells }) => ({ tab, row, values, cells }))))) return;
+  console.log(`Backup: ${await backup(client, config, null, 'before-patch')}`);
+  await client.setCells(planned.flatMap(entry => entry.cells.map(cell => ({ tab: entry.tab, column: tables[entry.tab].headers.indexOf(cell.column) + 1, row: entry.row, value: cell.after }))));
+  const wrong = [];
+  for (const title of titles) {
+    const rows = (await client.tab(title)).rows;
+    for (const entry of planned.filter(candidate => candidate.tab === title)) {
+      const saved = rows.find(row => row.row === entry.row)?.values ?? {};
+      entry.cells.filter(cell => saved[cell.column] !== cell.after).forEach(cell => wrong.push(`${title} row ${entry.row} ${cell.column}`));
+    }
+  }
+  if (wrong.length) fail(`${wrong.length} cell(s) read back different: ${wrong.join(', ')}`);
+  console.log(`Saved ${count} cell(s).`);
+}
+
 async function main(argv) {
   const flags = { yes: false, all: false, force: false, expect: '' };
   const args = [];
@@ -336,8 +396,8 @@ async function main(argv) {
     else args.push(arg);
   }
   const [command, tab, ...rest] = args;
-  if (!['check', 'backup', 'read', 'set', 'append', 'delete'].includes(command)) fail(USAGE);
-  if (['read', 'set', 'append', 'delete'].includes(command) && !tab) fail(USAGE);
+  if (!['check', 'backup', 'read', 'set', 'append', 'delete', 'patch'].includes(command)) fail(USAGE);
+  if (['read', 'set', 'append', 'delete', 'patch'].includes(command) && !tab) fail(USAGE);
   if (['set', 'append', 'delete'].includes(command) && !KEYS[tab]) fail(`Only these tabs can be written: ${Object.keys(KEYS).join(', ')}.`);
   if (flags.yes && !flags.expect) fail('--yes needs --expect <code>: run the preview first and use its code.');
 
@@ -353,6 +413,7 @@ async function main(argv) {
   }
   if (command === 'set') return setRow(client, config, tab, rest, flags);
   if (command === 'append') return appendRows(client, config, tab, rest, flags);
+  if (command === 'patch') return patchRows(client, config, tab, flags);
   return deleteRows(client, config, tab, rest, flags);
 }
 

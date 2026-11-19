@@ -5,8 +5,9 @@
 //
 //   npm run backend:release -- push [--force]               upload apps-script/ to the script's head
 //   npm run backend:release -- version "<description>"     freeze the head as a numbered version
-//   npm run backend:release -- test-deploy <n>              temporary deployment at version n, then the reads
-//   npm run backend:release -- test-redeploy <n>            move the temporary deployment to version n, then the reads
+//   npm run backend:release -- test-deploy <n>              temporary deployment at version n, its columns, then the reads
+//   npm run backend:release -- test-redeploy <n>            move the temporary deployment to version n, its columns, then the reads
+//   npm run backend:release -- migrate [test|live]          migrateSchema: adds the tabs and columns the version reads
 //   npm run backend:release -- reads [test|live]            getBootstrap, the one read the app makes; without the key it must be refused
 //   npm run backend:release -- write-check [test|live]      every write action once, on zz_ rows
 //   npm run backend:release -- date-check [test|live]       re-saves a stock row with a due date: the date must stay
@@ -37,7 +38,7 @@ const TEST_DESCRIPTION = 'temporal: prueba antes de pasar la app';
 const ZZ_ITEM = 'zz_prueba';
 const ZZ_RECIPE = 'zz_prueba_receta';
 const USAGE = `Usage: npm run backend:release -- <command>
-  push [--force] | version "<description>" | test-deploy <n> | test-redeploy <n> | reads [test|live]
+  push [--force] | version "<description>" | test-deploy <n> | test-redeploy <n> | migrate [test|live] | reads [test|live]
   write-check [test|live] | date-check [test|live] | backup | diff [before after] | cleanup
   promote <n> "<description>" | undeploy-test`;
 
@@ -168,6 +169,18 @@ async function call(id, action, payload, key = writeKey()) {
   return { body, ms: Date.now() - started };
 }
 
+// A version that reads new columns finds none of its rows until they exist, so the columns come first. Adding
+// columns at the end is safe for the version the app still uses: it reads its columns by name.
+async function migrate(target = 'test') {
+  const { body, ms } = await call(deployment(target), 'migrateSchema');
+  const added = Object.entries(body.data?.addedHeaders ?? {}).map(([tab, headers]) => `${tab}: ${headers.join(', ')}`);
+  const created = body.data?.createdTabs ?? [];
+  const errors = (body.errors ?? []).filter(issue => issue.severity === 'error');
+  const changes = [...created.map(tab => `new tab ${tab}`), ...added].join('; ') || 'nothing to add';
+  console.log(`${target} migrateSchema: ok=${body.ok} ${changes}${errors.length ? ` errors=${maskIds(errors.map(issue => issue.code).join(','))}` : ''} (${ms} ms)`);
+  if (!body.ok || errors.length) fail('migrateSchema failed: the reads would find no rows.');
+}
+
 async function reads(target = 'test') {
   const { body, ms } = await call(deployment(target), 'getBootstrap');
   const counts = Object.entries(body.data ?? {}).map(([key, value]) => `${key}=${Array.isArray(value) ? value.length : typeof value}`).join(' ');
@@ -185,7 +198,7 @@ async function reads(target = 'test') {
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
 const firstError = response => response.errors?.[0]?.code;
 // One call per write action, in an order where each builds on the last; two of them are refusals on purpose.
-const WRITES = [
+export const WRITES = [
   ['addItem', { id: ZZ_ITEM, name: 'ZZ prueba', kind: 'ingredient', cat: 'other', unit: 'unit', low: '2', storage: 'counter', market: ['zz'] }, r => r.ok && r.data.item.low === 2],
   ['addRecipe', { id: ZZ_RECIPE, name: 'ZZ prueba', servings: '1', time: '5' }, r => r.ok && r.data.recipe.servings === 1],
   ['addRecipeItem', { recipeId: ZZ_RECIPE, itemId: ZZ_ITEM, quantity: '1' }, r => r.ok && r.data.recipeItem.unit === 'unit' && r.data.recipeItem.quantity === 1],
@@ -197,6 +210,11 @@ const WRITES = [
   ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 2, unit: 'unit' }] }, r => r.ok && zzStock(r) === 0],
   ['updateItem', { originalId: ZZ_ITEM, id: ZZ_ITEM, name: 'ZZ prueba 2', kind: 'ingredient', cat: 'other', unit: 'unit', low: 1, storage: 'counter', market: ['zz'], diet: [], taste: [], base: false, notes: '', active: true, img: '' }, r => r.ok && r.data.item.name === 'ZZ prueba 2'],
   ['upsertItemPrice', { itemId: ZZ_ITEM, market: 'zz', price: 1, quantity: 1 }, r => r.ok && r.data.itemPrice.price === 1],
+  // How a food is followed (version 17): a measure needs the size of its container, and state is never deducted.
+  ['updateItem', { originalId: ZZ_ITEM, track: 'measure', content: 0 }, r => !r.ok && firstError(r) === 'invalid_number'],
+  ['updateItem', { originalId: ZZ_ITEM, track: 'state', container: 'spice jar' }, r => r.ok && r.data.item.track === 'state' && r.data.item.container === 'spice jar'],
+  ['updateInventoryItem', { itemId: ZZ_ITEM, state: 'low' }, r => r.ok && r.data.inventoryItem.state === 'low' && r.data.inventoryItem.quantity === 0],
+  ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 1, unit: 'unit' }] }, r => !r.ok && firstError(r) === 'not_deductible'],
 ];
 
 async function writeCheck(target = 'test') {
@@ -288,6 +306,7 @@ async function main([command, ...args]) {
     if (!id) fail(`Unexpected answer from create-deployment: ${maskIds(JSON.stringify(answer))}`);
     writeFileSync(TEST_ID_FILE, id);
     console.log(`temporary deployment -> version ${args[0]}`);
+    await migrate('test');
     return reads('test');
   }
   if (command === 'test-redeploy') {
@@ -296,8 +315,10 @@ async function main([command, ...args]) {
     const now = answer.versionNumber ?? answer.deploymentConfig?.versionNumber;
     console.log(`temporary deployment -> version ${now} (as update-deployment answered)`);
     if (String(now) !== version) fail(`The temporary deployment did not move to version ${version}.`);
+    await migrate('test');
     return reads('test');
   }
+  if (command === 'migrate') return migrate(args[0]);
   if (command === 'reads') return reads(args[0]);
   if (command === 'write-check') return writeCheck(args[0]);
   if (command === 'date-check') return dateCheck(args[0]);

@@ -16,7 +16,7 @@
 .done { display: grid; justify-items: center; gap: 12px; padding: 48px 12px; text-align: center; }
 .done h3 { font-family: var(--font-display); font-weight: 500; font-size: 32px; }
 .done p { color: var(--ink-soft); }
-.done button { margin-top: 10px; min-width: 160px; }
+.done > button { margin-top: 10px; min-width: 160px; }
 .doneMark {
   display: grid; place-items: center; width: 96px; height: 96px; border-radius: 50%; background: var(--ok-soft); color: var(--ok);
   animation: done-pop .6s var(--spring);
@@ -24,6 +24,15 @@
 .doneMark svg { stroke-dasharray: 30; stroke-dashoffset: 30; animation: done-draw .45s .25s ease-out forwards; }
 @keyframes done-pop { from { transform: scale(.3); opacity: 0; } }
 @keyframes done-draw { to { stroke-dashoffset: 0; } }
+
+.marks { display: grid; gap: 8px; width: 100%; max-width: 440px; margin-top: 6px; text-align: left; }
+.marks h4 { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); text-align: center; }
+.mark {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 8px 12px; border-radius: var(--radius);
+  background: var(--paper); box-shadow: var(--shadow-s);
+}
+.mark strong { flex: 1; min-width: 6em; font-size: 15px; }
+.markArt { width: 38px; }
 
 @media (max-width: 760px) {
   .row { flex-wrap: wrap; }

@@ -3,12 +3,13 @@
 //
 //   npm run backend:local                 latest backup in .sheets-backups/
 //   npm run backend:local -- --fixture    the small kitchen of the tests
+//   npm run backend:local -- --file <backup.json>   a given backup, for example one a migration rewrote
 //   VITE_APPS_SCRIPT_URL=http://127.0.0.1:8787/exec npm run dev
 //
 // Writes change only the copy in memory; restarting starts over. Set LOCAL_WRITE_KEY to try the write key.
 import { readdirSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { kitchen, loadBackend } from '../tests/backend/harness.mjs';
 
@@ -22,7 +23,10 @@ function latestBackup() {
   return { name: file, tabs: JSON.parse(readFileSync(join(dir, file), 'utf8')).tabs };
 }
 
-const source = process.argv.includes('--fixture') ? { name: 'test kitchen', tabs: kitchen() } : latestBackup();
+const fileArgument = process.argv.indexOf('--file');
+const source = fileArgument !== -1
+  ? { name: basename(process.argv[fileArgument + 1] ?? ''), tabs: JSON.parse(readFileSync(process.argv[fileArgument + 1], 'utf8')).tabs }
+  : process.argv.includes('--fixture') ? { name: 'test kitchen', tabs: kitchen() } : latestBackup();
 const properties = { SPREADSHEET_ID: 'local', ...(process.env.LOCAL_WRITE_KEY ? { WRITE_KEY: process.env.LOCAL_WRITE_KEY } : {}) };
 const backend = loadBackend({ tabs: source.tabs, properties });
 

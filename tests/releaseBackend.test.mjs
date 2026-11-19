@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deploymentIdFromEnv, diffBackups, maskIds, writeKeyFrom } from '../scripts/release-backend.mjs';
+import { deploymentIdFromEnv, diffBackups, maskIds, writeKeyFrom, WRITES } from '../scripts/release-backend.mjs';
+import { kitchen, loadBackend } from './backend/harness.mjs';
 
 const tabs = overrides => ({
   Items: [['id', 'name', 'low'], ['egg', 'Huevo', 6], ['rice', 'Arroz', 1]],
@@ -54,4 +55,13 @@ test("the app's deployment comes from VITE_APPS_SCRIPT_URL", () => {
   assert.equal(deploymentIdFromEnv('VITE_APPS_SCRIPT_URL=https://script.google.com/macros/s/AKfy-cb_1/exec\n'), 'AKfy-cb_1');
   assert.equal(deploymentIdFromEnv('VITE_APPS_SCRIPT_URL=http://localhost:8787/exec\n'), '');
   assert.equal(deploymentIdFromEnv('OTHER=1\n'), '');
+});
+
+test('the write check passes, call by call, against the backend in this repo', () => {
+  // The same sequence the release runs on a temporary deployment; here against the code about to be pushed.
+  const backend = loadBackend({ tabs: kitchen() });
+  for (const [action, payload, expected] of WRITES) {
+    const response = backend.post(action, payload);
+    assert.ok(expected(response), `${action} ${JSON.stringify(payload)} -> ${JSON.stringify(response.errors)}`);
+  }
 });

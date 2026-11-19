@@ -278,3 +278,58 @@ test('the script cannot leave loopback or fall back to the real config under the
   }
   assert.equal(requests.length, 0);
 });
+
+test('patch changes many rows of several tabs with one preview, one backup and one write', async () => {
+  const file = join(work, 'patch.json');
+  const changes = [
+    { tab: 'Items', key: { id: 'egg' }, set: { low: 6, name: 'Huevo' } },
+    { tab: 'Items', key: { id: 'butter' }, set: { unit: 'unit' } },
+    { tab: 'RecipeItems', key: { recipeId: 'toast', itemId: 'butter' }, set: { quantity: '', unit: '' } },
+    { tab: 'Inventory', key: { itemId: 'egg' }, set: { quantity: 30 } },
+  ];
+  writeFileSync(file, JSON.stringify({ changes }));
+  const preview = await sheets('patch', file);
+  assert.ok(preview.ok, preview.out);
+  assert.match(preview.out, /5 cell\(s\) in 4 row\(s\)/);
+  assert.match(preview.out, /low: 5 → 6/);
+  assert.doesNotMatch(preview.out, /name:/, 'unchanged cells are left out');
+  assert.equal(posts().length, 0);
+
+  const applied = await sheets('patch', file, '--yes', '--expect', codeOf(preview.out));
+  assert.ok(applied.ok, applied.out);
+  assert.match(applied.out, /Saved 5 cell\(s\)/);
+  assert.deepEqual([cell('Items', 2, 'low'), cell('Items', 3, 'unit'), cell('RecipeItems', 3, 'quantity'), cell('RecipeItems', 3, 'unit'), cell('Inventory', 2, 'quantity')], [6, 'unit', '', '', 30]);
+  const writes = posts();
+  assert.equal(writes.length, 1, 'every cell in one call');
+  assert.equal(writes[0].body.data.length, 5);
+  assert.ok(readdirSync(backups).some(name => name.endsWith('-before-patch.json')));
+
+  const again = await sheets('patch', file);
+  assert.match(again.out, /Nothing to change/);
+});
+
+test('patch refuses a change that cannot find exactly one row, and then writes nothing', async () => {
+  const file = join(work, 'bad-patch.json');
+  const cases = [
+    [[{ tab: 'Items', key: { id: 'ghost' }, set: { low: 1 } }], /0 rows match/],
+    [[{ tab: 'RecipeItems', key: { recipeId: 'toast' }, set: { quantity: 1 } }], /found by recipeId and itemId/],
+    [[{ tab: 'Items', key: { id: 'egg' }, set: { colour: 'white' } }], /no column "colour"/],
+    [[{ tab: 'Notas', key: { libre: 'x' }, set: { libre: 'y' } }], /Only these tabs/],
+    [[{ tab: 'Items', key: { id: 'egg' }, set: { low: 1 } }, { tab: 'Items', key: { id: 'egg' }, set: { low: 2 } }], /appears twice/],
+  ];
+  for (const [changes, message] of cases) {
+    writeFileSync(file, JSON.stringify({ changes }));
+    const result = await sheets('patch', file);
+    assert.equal(result.ok, false, JSON.stringify(changes));
+    assert.match(result.out, message);
+  }
+
+  writeFileSync(file, JSON.stringify({ changes: [{ tab: 'Items', key: { id: 'egg' }, set: { low: 7 } }] }));
+  const preview = await sheets('patch', file);
+  tabs.Items.values[1][schema.Items.indexOf('name')] = 'Huevos';
+  const moved = await sheets('patch', file, '--yes', '--expect', codeOf(preview.out));
+  assert.equal(moved.ok, false);
+  assert.match(moved.out, /differ from the preview/);
+  assert.equal(posts().length, 0);
+  assert.equal(cell('Items', 2, 'low'), 5);
+});

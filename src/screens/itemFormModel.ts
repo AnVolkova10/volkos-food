@@ -1,5 +1,7 @@
-// Rules of the food form: validation and the payloads the backend expects.
+// Rules of the food form: validation and the payloads the backend expects. A measured food is typed in containers
+// (its stock and its minimum) and saved in its measure, with the size of the container the form says.
 import { NON_PURCHASABLE_ITEM_KINDS } from '@/consts';
+import { stockStatus, storedFromShown, trackOf } from '@/domain/measures';
 import type {
   AddItemPayload,
   FieldOption,
@@ -7,6 +9,9 @@ import type {
   Item,
   ItemKind,
   ItemPrice,
+  ItemTrack,
+  StockState,
+  UpdateInventoryItemPayload,
   UpdateItemPayload,
   UpsertItemPricePayload,
 } from '@/types';
@@ -20,26 +25,38 @@ export type ItemPriceFormValue = {
   notes: string;
 };
 
+// What the form showed when it opened: an amount left as it was keeps its exact stored value.
+export type LoadedAmounts = { stockText: string; stock: number; lowText: string; low: number; content: number | null };
+
 export type ItemFormValues = {
   id: string;
   name: string;
   kind: ItemKind;
   cat: string;
+  track: ItemTrack;
+  // Counted: what it is counted in. Measured: its measure (g, ml, portion, clove). By state: kept as it was.
   unit: string;
+  // Measured: what it comes in. By state: the jar it lives in, or none.
+  container: string;
+  // Measured: how much of its measure one container holds.
+  content: string;
   img: string;
   market: string[];
   storage: string;
   diet: string[];
   taste: string[];
-  base: boolean;
+  // In containers for something measured.
   low: string;
   notes: string;
   active: boolean;
   addInitialStock: boolean;
+  // In containers for something measured.
   inventoryQuantity: string;
+  inventoryState: StockState;
   inventoryDueDate: string;
   inventoryNotes: string;
   pricesByMarket: Record<string, ItemPriceFormValue>;
+  loaded: LoadedAmounts | null;
 };
 
 export const INITIAL_FORM_VALUES: ItemFormValues = {
@@ -47,25 +64,32 @@ export const INITIAL_FORM_VALUES: ItemFormValues = {
   name: '',
   kind: 'ingredient',
   cat: '',
+  track: 'count',
   unit: 'unit',
+  container: '',
+  content: '',
   img: '',
   market: [],
   storage: '',
   diet: [],
   taste: [],
-  base: false,
   low: '0',
   notes: '',
   active: true,
   addInitialStock: true,
   inventoryQuantity: '1',
+  inventoryState: 'ok',
   inventoryDueDate: '',
   inventoryNotes: '',
   pricesByMarket: {},
+  loaded: null,
 };
 
+// The unit each way of following a food starts with.
+export const DEFAULT_UNIT_BY_TRACK: Record<ItemTrack, string> = { count: 'unit', measure: 'g', state: 'unit' };
+
 export function suggestItemId(name: string, items: Item[]) {
-  const base = name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const base = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   if (!base) return '';
   const existingIds = new Set(items.map((item) => item.id));
   let result = base;
@@ -73,6 +97,25 @@ export function suggestItemId(name: string, items: Item[]) {
   while (existingIds.has(result)) result = `${base}_${suffix++}`;
   return result;
 }
+
+// Tools are there or not: they are counted, whatever the form says.
+export function effectiveTrack(form: Pick<ItemFormValues, 'kind' | 'track'>): ItemTrack {
+  return form.kind === 'tool' ? 'count' : form.track;
+}
+
+export function parseContent(form: Pick<ItemFormValues, 'content'>) {
+  return parsePositiveDecimal(form.content || '');
+}
+
+// An amount typed in the form, as the sheet stores it. Measured: containers times their size; left as it was loaded
+// (same text, same container size), the exact stored amount instead of the rounded one the screen showed.
+export function storedAmount(text: string, form: Pick<ItemFormValues, 'kind' | 'track' | 'content'>, loaded?: { text: string; stored: number; content: number | null }) {
+  const shown = parseDecimal(text);
+  if (shown === null) return null;
+  const content = effectiveTrack(form) === 'measure' ? parseContent(form) : null;
+  return storedFromShown(shown, content, loaded ? { shown: parseDecimal(loaded.text) ?? Number.NaN, stored: loaded.stored, content: loaded.content } : undefined);
+}
+
 export function validateItemForm(
   form: ItemFormValues,
   items: Item[],
@@ -80,6 +123,7 @@ export function validateItemForm(
 ) {
   const errors: string[] = [];
   const id = form.id.trim();
+  const track = effectiveTrack(form);
   const low = parseDecimal(form.low || '0');
   const inventoryQuantity = parseDecimal(form.inventoryQuantity);
 
@@ -101,15 +145,20 @@ export function validateItemForm(
     errors.push('Elegí una categoría.');
   }
 
-  if (!form.unit.trim()) {
-    errors.push('Elegí la unidad de medida.');
+  if (track !== 'state' && !form.unit.trim()) {
+    errors.push(track === 'measure' ? 'Elegí en qué se mide.' : 'Elegí en qué se cuenta.');
   }
 
-  if (!isNonPurchasableItemKind(form.kind) && low === null) {
+  if (track === 'measure') {
+    if (!form.container.trim()) errors.push('Elegí en qué viene.');
+    if (parseContent(form) === null) errors.push('Cuánto trae el envase tiene que ser un número mayor a 0.');
+  }
+
+  if (track !== 'state' && !isNonPurchasableItemKind(form.kind) && low === null) {
     errors.push('El aviso de reposición debe ser un número mayor o igual a 0.');
   }
 
-  if (form.addInitialStock && inventoryQuantity === null) {
+  if (track !== 'state' && form.addInitialStock && inventoryQuantity === null) {
     errors.push('Cantidad de stock debe ser un número mayor o igual a 0.');
   }
 
@@ -140,21 +189,25 @@ export function validateItemForm(
 }
 
 export function buildAddItemPayload(form: ItemFormValues): AddItemPayload {
+  const track = effectiveTrack(form);
+  const loadedLow = form.loaded ? { text: form.loaded.lowText, stored: form.loaded.low, content: form.loaded.content } : undefined;
   return {
     id: form.id.trim(),
     name: form.name.trim(),
     kind: form.kind,
     cat: form.cat.trim(),
-    unit: form.unit.trim(),
+    track: form.kind === 'tool' ? '' : track,
+    unit: form.unit.trim() || DEFAULT_UNIT_BY_TRACK[track],
+    container: track === 'count' ? '' : form.container.trim(),
+    content: track === 'measure' ? parseContent(form) : null,
     img: form.img.trim(),
     market: form.market,
     storage: form.storage.trim(),
     diet: form.diet,
     taste: form.taste,
-    base: form.base,
-    low: isNonPurchasableItemKind(form.kind)
-      ? 0
-      : parseDecimal(form.low || '0') ?? 0,
+    low: isNonPurchasableItemKind(form.kind) || track === 'state'
+      ? (form.loaded?.low ?? 0)
+      : storedAmount(form.low || '0', form, loadedLow) ?? 0,
     notes: form.notes.trim(),
     active: form.active,
   };
@@ -170,32 +223,54 @@ export function buildUpdateItemPayload(
   };
 }
 
+// The stock row to save: a state for what goes by state, an amount for the rest.
+export function buildInventoryPayload(form: ItemFormValues, itemId: string, dueDate: string): UpdateInventoryItemPayload {
+  const base = { itemId, dueDate, notes: form.inventoryNotes.trim(), active: true };
+  if (effectiveTrack(form) === 'state') return { ...base, state: form.inventoryState };
+  const loaded = form.loaded ? { text: form.loaded.stockText, stored: form.loaded.stock, content: form.loaded.content } : undefined;
+  return { ...base, quantity: storedAmount(form.inventoryQuantity, form, loaded) ?? 0 };
+}
+
 export function buildEditFormValues(
   item: Item,
   inventoryItem: InventoryItem | null,
   itemPrices: ItemPrice[],
 ): ItemFormValues {
+  const track = trackOf(item);
+  const content = track === 'measure' ? item.content : null;
+  const shown = (stored: number) => editableQuantity(content ? stored / content : stored);
+  const stockText = inventoryItem ? shown(inventoryItem.quantity) : '1';
+  const lowText = shown(item.low);
   return {
     id: item.id,
     name: item.name,
     kind: item.kind,
     cat: item.cat,
+    track,
     unit: item.unit,
+    container: item.container,
+    content: content ? editableQuantity(content) : '',
     img: item.img,
     market: item.market,
     storage: item.storage,
     diet: item.diet,
     taste: item.taste,
-    base: item.base,
-    low: String(item.low),
+    low: lowText,
     notes: item.notes,
     active: item.active,
     addInitialStock: Boolean(inventoryItem),
-    inventoryQuantity: inventoryItem ? editableQuantity(inventoryItem.quantity) : '1',
+    inventoryQuantity: stockText,
+    inventoryState: stockStatus(item, inventoryItem),
     inventoryDueDate: toDateInput(inventoryItem?.dueDate ?? ''),
     inventoryNotes: inventoryItem?.notes ?? '',
     pricesByMarket: buildEditPricesByMarket(item, itemPrices),
+    loaded: { stockText, stock: inventoryItem?.quantity ?? 0, lowText, low: item.low, content },
   };
+}
+
+// A price is per container for something measured: «$1.200 por 1 paquete».
+export function priceUnitOf(item: Pick<Item, 'unit' | 'container' | 'track'>) {
+  return item.track === 'measure' && item.container ? item.container : item.unit;
 }
 
 export function buildEditPricesByMarket(item: Item, itemPrices: ItemPrice[]) {
@@ -206,7 +281,7 @@ export function buildEditPricesByMarket(item: Item, itemPrices: ItemPrice[]) {
         price:
           typeof itemPrice.price === 'number' ? String(itemPrice.price) : '',
         quantity: String(itemPrice.quantity),
-        unit: itemPrice.unit || item.unit,
+        unit: itemPrice.unit || priceUnitOf(item),
         notes: itemPrice.notes,
       },
     ]),
@@ -216,7 +291,7 @@ export function buildEditPricesByMarket(item: Item, itemPrices: ItemPrice[]) {
     (pricesByMarket, market) => ({
       ...pricesByMarket,
       [market]:
-        itemPriceByMarket.get(market) ?? createInitialPriceFormValue(item.unit),
+        itemPriceByMarket.get(market) ?? createInitialPriceFormValue(priceUnitOf(item)),
     }),
     {},
   );
@@ -247,7 +322,7 @@ export function buildItemPricePayloads(
         price,
         currency: 'ARS',
         quantity,
-        unit: itemPrice.unit.trim() || form.unit.trim(),
+        unit: itemPrice.unit.trim() || priceUnitOf(form),
         notes: itemPrice.notes.trim(),
         active: true,
       });

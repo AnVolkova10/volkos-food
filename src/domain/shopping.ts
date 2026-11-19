@@ -1,11 +1,12 @@
 // What needs buying: everything purchasable that ran out or reached its minimum, once per place it is bought.
 import { NON_PURCHASABLE_ITEM_KINDS } from '../consts/index.ts';
-import type { InventoryItem, Item, ItemPrice } from '@/types';
-import { stockStatus } from '../utils/stockStatus.ts';
+import type { InventoryItem, Item, ItemPrice, StockState } from '@/types';
+import { stockStatus } from './measures.ts';
 
 export type LowStockShoppingItem = {
   item: Item;
   inventoryItem: InventoryItem;
+  status: StockState;
   itemPrice: ItemPrice | null;
   market: string;
   unit: string;
@@ -23,12 +24,15 @@ export function buildLowStockShoppingItems(items: Item[], inventory: InventoryIt
     .filter(item => item.active && !NON_PURCHASABLE_ITEM_KINDS.includes(item.kind))
     .forEach(item => {
       // A food with no stock row was never loaded or ran out long ago: it needs buying too.
-      const inventoryItem = stockByItemId.get(item.id) ?? { itemId: item.id, quantity: 0, dueDate: '', notes: '', updatedAt: '', active: true };
-      if (stockStatus(item, inventoryItem.quantity) === 'ok') return;
+      const inventoryItem = stockByItemId.get(item.id) ?? { itemId: item.id, quantity: 0, dueDate: '', notes: '', updatedAt: '', active: true, state: '' as const };
+      // A food followed by state comes here when it says «queda poco» or «no hay».
+      const status = stockStatus(item, stockByItemId.get(item.id) ?? null);
+      if (status === 'ok') return;
       getMarkets(item, itemPrices).forEach(market => {
         shoppingItems.push({
           item,
           inventoryItem,
+          status,
           itemPrice: priceByKey.get(createItemPriceKey(item.id, market)) ?? null,
           market,
           unit: item.unit,

@@ -1,5 +1,7 @@
-// Stock changes: setting an amount, and taking what a cooked recipe used.
+// Stock changes: setting an amount or a state, and taking what a cooked recipe used.
 
+// Payload: { itemId, quantity?, state?, dueDate?, notes?, active? }. A quantity, a state or both: a food followed
+// by state sends only its state, and its amount stays as it was (0 on a new row).
 function updateInventoryItem(spreadsheet, payload, action) {
   const model = readModel(spreadsheet);
   const itemById = indexBy(model.items, 'id');
@@ -16,9 +18,23 @@ function updateInventoryItem(spreadsheet, payload, action) {
     }));
   }
 
-  const quantity = parseNumber(payload.quantity, null, INVENTORY_SHEET_NAME, null, 'quantity', errors);
+  const hasState = hasOwn(payload, 'state');
+  const state = parseString(payload.state);
+  const hasQuantity = !hasState || (hasOwn(payload, 'quantity') && parseString(payload.quantity) !== '');
+  const quantity = hasQuantity ? parseNumber(payload.quantity, null, INVENTORY_SHEET_NAME, null, 'quantity', errors) : null;
 
-  if (quantity === null || quantity < 0) {
+  if (hasState && STOCK_STATES.indexOf(state) === -1) {
+    errors.push(createIssue({
+      tab: INVENTORY_SHEET_NAME,
+      id: itemId,
+      field: 'state',
+      severity: 'error',
+      code: 'invalid_enum',
+      message: 'state debe ser ok, low u out.',
+    }));
+  }
+
+  if (hasQuantity && (quantity === null || quantity < 0)) {
     errors.push(createIssue({
       tab: INVENTORY_SHEET_NAME,
       id: itemId,
@@ -52,11 +68,12 @@ function updateInventoryItem(spreadsheet, payload, action) {
   if (activeRows.length === 0) {
     const created = {
       itemId: itemId,
-      quantity: quantity,
+      quantity: hasQuantity ? quantity : 0,
       dueDate: parseString(payload.dueDate),
       notes: parseString(payload.notes),
       updatedAt: updatedAt,
       active: typeof payload.active === 'boolean' ? payload.active : true,
+      state: hasState ? state : '',
     };
     appendObjectRow(sheet, context.headerMap, created);
     return jsonResponse(true, { inventoryItem: created }, [], { action });
@@ -65,7 +82,15 @@ function updateInventoryItem(spreadsheet, payload, action) {
   // The app sends back the date and notes it read (the date as an ISO string): a field is written only when
   // it differs from what the cell holds, so an untouched date cell keeps its type.
   const current = readRowObject(sheet, context.headerMap, activeRows[0]);
-  const changes = { quantity: quantity, updatedAt: updatedAt };
+  const changes = { updatedAt: updatedAt };
+
+  if (hasQuantity) {
+    changes.quantity = quantity;
+  }
+
+  if (hasState) {
+    changes.state = state;
+  }
 
   if (hasOwn(payload, 'dueDate') && parseString(payload.dueDate) !== parseDateString(current.dueDate)) {
     changes.dueDate = parseString(payload.dueDate);
@@ -84,11 +109,12 @@ function updateInventoryItem(spreadsheet, payload, action) {
   return jsonResponse(true, {
     inventoryItem: {
       itemId: itemId,
-      quantity: quantity,
+      quantity: hasQuantity ? quantity : parseNumber(saved.quantity, 0, INVENTORY_SHEET_NAME, activeRows[0], 'quantity', []),
       dueDate: parseDateString(saved.dueDate),
       notes: parseString(saved.notes),
       updatedAt: updatedAt,
       active: parseBoolean(saved.active, true, INVENTORY_SHEET_NAME, activeRows[0], 'active', []),
+      state: parseString(saved.state),
     },
   }, [], { action });
 }
@@ -230,6 +256,18 @@ function consumeInventory(spreadsheet, payload, action) {
         severity: 'error',
         code: 'not_deductible',
         message: item.name + ' no se descuenta al cocinar.',
+      }));
+      return;
+    }
+
+    if (item.track === 'state') {
+      errors.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        id: itemId,
+        field: 'itemId',
+        severity: 'error',
+        code: 'not_deductible',
+        message: item.name + ' va por estado: no se descuenta al cocinar.',
       }));
       return;
     }

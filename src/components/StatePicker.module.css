@@ -1,0 +1,4 @@
+.wide { display: flex; width: 100%; }
+.wide .option { flex: 1 1 0; padding: 0 8px; }
+.option[aria-checked='true'][data-state='low'] { color: var(--warn); }
+.option[aria-checked='true'][data-state='out'] { color: var(--danger); }

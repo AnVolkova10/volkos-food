@@ -1,5 +1,7 @@
-// What can be cooked with the current stock. Same rules as apps-script/Availability.gs, kept in step by
-// tests/availabilityParity.test.mjs: the app computes this itself, so it updates the moment the stock changes.
+// What can be cooked with the current stock (docs/MEDIDAS.md, E16). The app computes it, so it updates the moment
+// the stock changes. A recipe counts what it needs and is missing: a food, something followed by state, a tool, or a
+// «one of» group with no option. Fruit and vegetables are bought across the street, so on their own they only send
+// you to the greengrocer's; one other missing thing is «falta poco», two or more and it is not available.
 import type {
   AvailabilityAlternativeGroup,
   AvailabilityItem,
@@ -11,6 +13,9 @@ import type {
   Recipe,
   RecipeItem,
 } from '@/types';
+import { familyOf } from '../utils/foodArtwork.ts';
+import { roundQuantity } from '../utils/quantity.ts';
+import { stockStatus, trackOf } from './measures.ts';
 
 export type Kitchen = {
   items: Item[];
@@ -27,8 +32,11 @@ const RECIPE_ITEMS_TAB = 'RecipeItems';
 // An ingredient row without an amount counts as one of its unit.
 const DEFAULT_QUANTITY = 1;
 
+// What the greengrocer's sells: what sits in the «Frutas y verduras» tray of the table.
+export const isProduce = (item: Item) => item.kind !== 'tool' && familyOf(item) === 'produce';
+
 export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }: Kitchen): AvailableRecipe[] {
-  // Like the backend: the last row wins when an id repeats.
+  // The last row wins when an id repeats.
   const itemById = new Map(items.map(item => [item.id, item]));
   const stockByItemId = new Map(inventory.filter(row => row.active).map(row => [row.itemId, row]));
   const rowsByRecipeId = new Map<string, RecipeItem[]>();
@@ -37,7 +45,7 @@ export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }
   return recipes.map(recipe => {
     if (!recipe.active) return unavailable(recipe, 'recipe_inactive', 'La receta está inactiva.');
     const rows = rowsByRecipeId.get(recipe.id) ?? [];
-    if (rows.length === 0) return unavailable(recipe, 'recipe_without_items', 'La receta no tiene RecipeItems.');
+    if (rows.length === 0) return unavailable(recipe, 'recipe_without_items', 'La receta no tiene ingredientes.');
 
     const result = emptyResult(recipe, 'available');
     const groups = new Map<string, RecipeItem[]>();
@@ -54,32 +62,40 @@ export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }
 function evaluate(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>): Evaluation {
   const item = itemById.get(row.itemId);
   if (!item || !item.active) {
-    return { dataError: issue('itemId', 'broken_reference', `La receta referencia un item inexistente o inactivo: ${row.itemId}.`, row) };
+    return { dataError: issue('itemId', 'broken_reference', `La receta usa un alimento que no existe o está archivado: ${row.itemId}.`, row) };
   }
 
-  const stock = stockByItemId.get(item.id);
-  const requiredQuantity = row.quantity === null ? DEFAULT_QUANTITY : row.quantity;
-  const availableQuantity = stock ? stock.quantity : 0;
-  const unit = row.unit || item.unit;
+  const track = trackOf(item);
+  const stock = stockByItemId.get(item.id) ?? null;
+  const status = stockStatus(item, stock);
+  const carriesAmount = track !== 'state' && item.kind !== 'tool';
+  const requiredQuantity = carriesAmount ? (row.quantity === null ? DEFAULT_QUANTITY : row.quantity) : null;
+  const unit = carriesAmount ? row.unit || item.unit : '';
   const availabilityItem: AvailabilityItem = {
     itemId: item.id,
     name: item.name,
     kind: item.kind,
     requiredQuantity,
-    availableQuantity,
+    availableQuantity: stock ? stock.quantity : 0,
     unit,
     requirement: row.requirement,
-    base: item.base,
+    status,
+    greengrocer: isProduce(item),
   };
 
-  if ((item.kind === 'ingredient' || item.kind === 'prep') && unit !== item.unit && stock) {
-    return { availabilityItem, dataError: issue('unit', 'unit_mismatch', `La unidad de receta no coincide con la unidad del item para ${item.name}.`, row) };
+  // Recipes take a food in its own unit: grams for what is measured in grams.
+  if ((item.kind === 'ingredient' || item.kind === 'prep') && carriesAmount && unit !== item.unit) {
+    return { availabilityItem, dataError: issue('unit', 'unit_mismatch', `La receta pide ${item.name} en otra unidad que la del alimento.`, row) };
   }
 
-  // Preparations are never bought, so they never run low.
-  const lowStockWarning = stock && item.kind !== 'prep' && typeof item.low === 'number' && stock.quantity <= item.low ? availabilityItem : null;
-  const needed = item.kind === 'tool' ? 1 : requiredQuantity;
-  return { availabilityItem, lowStockWarning, isAvailable: Boolean(stock && availableQuantity >= needed) };
+  // Preparations are never bought, so they never run low; tools are there or not.
+  const lowStockWarning = stock && item.kind !== 'prep' && item.kind !== 'tool' && status !== 'ok' ? availabilityItem : null;
+  const isAvailable = item.kind === 'tool'
+    ? Boolean(stock && stock.quantity >= 1)
+    : track === 'state'
+      ? status !== 'out'
+      : Boolean(stock && roundQuantity(stock.quantity - (requiredQuantity ?? DEFAULT_QUANTITY)) >= 0);
+  return { availabilityItem, lowStockWarning, isAvailable };
 }
 
 function applyRow(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, result: AvailableRecipe) {
@@ -93,14 +109,14 @@ function applyRow(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: M
   if (isAvailable) return;
 
   if (availabilityItem.kind === 'supply') result.supplyWarnings.push(availabilityItem);
-  else if (availabilityItem.kind === 'tool') (row.requirement === 'required' ? result.missingTools : result.missingOptionalItems).push(availabilityItem);
   else if (row.requirement === 'optional') result.missingOptionalItems.push(availabilityItem);
-  else if (row.requirement === 'base') result.missingBaseItems.push(availabilityItem);
+  else if (availabilityItem.kind === 'tool') result.missingTools.push(availabilityItem);
+  // 'base' is an old value: it reads as required.
   else result.missingRequiredItems.push(availabilityItem);
 }
 
 function applyGroup(groupId: string, rows: RecipeItem[], itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, result: AvailableRecipe) {
-  const group: AvailabilityAlternativeGroup = { groupId, groupRule: 'one_of', requirement: 'required', availableOptions: [], missingOptions: [] };
+  const group: AvailabilityAlternativeGroup = { groupId, groupRule: 'one_of', requirement: 'required', availableOptions: [], missingOptions: [], greengrocer: false };
   rows.forEach(row => {
     const evaluation = evaluate(row, itemById, stockByItemId);
     if (evaluation.dataError) {
@@ -110,21 +126,21 @@ function applyGroup(groupId: string, rows: RecipeItem[], itemById: Map<string, I
     if (evaluation.lowStockWarning) result.lowStockWarnings.push(evaluation.lowStockWarning);
     (evaluation.isAvailable ? group.availableOptions : group.missingOptions).push(evaluation.availabilityItem);
   });
-  (group.availableOptions.length > 0 ? result.alternativeGroups : result.missingAlternativeGroups).push(group);
+  if (group.availableOptions.length > 0) {
+    result.alternativeGroups.push(group);
+    return;
+  }
+  group.greengrocer = group.missingOptions.some(option => option.greengrocer);
+  result.missingAlternativeGroups.push(group);
 }
 
 function resolveState(result: AvailableRecipe): AvailabilityState {
   if (result.dataErrors.length > 0) return 'unavailable';
-  if (result.missingTools.length > 0) return 'blocked';
-
-  const required = result.missingRequiredItems.length;
-  const base = result.missingBaseItems.length;
-  const groups = result.missingAlternativeGroups.length;
-  if (required + base + groups === 0) return result.missingOptionalItems.length > 0 ? 'missing_optional_only' : 'available';
-  if (required === 1 && base === 0 && groups === 0) return 'missing_few';
-  if (required === 0 && base === 1 && groups === 0) return 'missing_base_only';
-  if (required === 0 && base === 0 && groups === 1) return 'missing_few';
-  return 'blocked';
+  const missing = [...result.missingRequiredItems, ...result.missingTools, ...result.missingAlternativeGroups];
+  if (missing.length === 0) return result.missingOptionalItems.length > 0 ? 'missing_optional_only' : 'available';
+  const elsewhere = missing.filter(entry => !entry.greengrocer).length;
+  if (elsewhere === 0) return 'greengrocer';
+  return elsewhere === 1 ? 'missing_few' : 'blocked';
 }
 
 function emptyResult(recipe: Recipe, availabilityState: AvailabilityState): AvailableRecipe {
@@ -133,7 +149,6 @@ function emptyResult(recipe: Recipe, availabilityState: AvailabilityState): Avai
     availabilityState,
     missingRequiredItems: [],
     missingOptionalItems: [],
-    missingBaseItems: [],
     missingTools: [],
     supplyWarnings: [],
     lowStockWarnings: [],

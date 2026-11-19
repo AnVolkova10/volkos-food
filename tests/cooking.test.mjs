@@ -2,19 +2,25 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
-  buildInitialQuantityState, consumptionsToSend, runningOutAfterCooking, validateCookReview,
+  buildInitialQuantityState, consumptionsToSend, runningOutAfterCooking, stateItemsToMark, validateCookReview,
 } from '../src/domain/cooking.ts';
+import { stockStatus } from '../src/domain/measures.ts';
 import { kitchen, loadBackend, table } from './backend/harness.mjs';
 
 const item = (id, overrides = {}) => ({
   id, name: id, kind: 'ingredient', cat: 'other', unit: 'unit', img: '', market: [], storage: '',
-  diet: [], taste: [], base: false, low: 1, notes: '', active: true, ...overrides,
+  diet: [], taste: [], base: false, low: 1, notes: '', active: true, track: '', container: '', content: null, ...overrides,
 });
-const row = (itemId, quantity) => ({ itemId, quantity, dueDate: '', notes: '', updatedAt: '', active: true });
+const row = (itemId, quantity, state = '') => ({ itemId, quantity, dueDate: '', notes: '', updatedAt: '', active: true, state });
 
 // What the app reads, from the same kitchen the backend tests use.
 const appData = tabs => loadBackend({ tabs }).get('getBootstrap').data;
-const setStock = (tabs, itemId, quantity) => { tabs.Inventory.find(cells => cells[0] === itemId)[1] = quantity; };
+const column = (tabs, tab, name) => tabs[tab][0].indexOf(name);
+function set(tabs, tab, key, values) {
+  const keys = Array.isArray(key) ? key : [key];
+  const found = tabs[tab].find(cells => keys.every((value, index) => cells[index] === value));
+  for (const [name, value] of Object.entries(values)) found[column(tabs, tab, name)] = value;
+}
 const list = sent => sent.map(entry => [entry.itemId, entry.quantity]);
 
 // The cook panel on a recipe: its defaults, then what the person changes.
@@ -30,29 +36,40 @@ function panel(data, recipeId, { quantities = {}, optionals = {}, alternatives =
   return { model: reviewModel, errors: validateCookReview({ ...selection, isCookable: true }), overrides, sent: consumptionsToSend(overrides) };
 }
 
-// Like the real toast: bread, and a spread to choose that is always a base food.
-function withToast(tabs) {
-  tabs.Items.push(...table('Items', [{ id: 'bread', name: 'Pan lactal', kind: 'ingredient', cat: 'carbohydrates', unit: 'unit', base: false, low: 2, active: true }]).slice(1));
-  tabs.Inventory.push(...table('Inventory', [{ itemId: 'bread', quantity: 12, active: true }]).slice(1));
-  tabs.Recipes.push(...table('Recipes', [{ id: 'toast', name: 'Tostadas', active: true }]).slice(1));
-  tabs.RecipeItems.push(['toast', 'bread', 2, 'unit', 'required', '', '', '']);
-  tabs.RecipeItems.push(['toast', 'butter', 4, 'g', 'required', 'spread', 'one_of', '']);
-  tabs.RecipeItems.push(['toast', 'soy_sauce', 0.1, 'unit', 'required', 'spread', 'one_of', '']);
+// Butter and soy sauce followed by state, as they are since Sprint 4.
+function byState(tabs) {
+  set(tabs, 'Items', 'butter', { track: 'state' });
+  set(tabs, 'Items', 'soy_sauce', { track: 'state' });
+  set(tabs, 'Inventory', 'butter', { state: 'ok' });
+  set(tabs, 'Inventory', 'soy_sauce', { state: 'low' });
   return tabs;
 }
 
-test('the panel sends what the recipe takes; tools, supplies and base foods stay out', () => {
-  const data = appData(kitchen());
+// Like the real toast: bread, and a spread to choose, both options followed by state.
+function withToast(tabs) {
+  tabs.Items.push(...table('Items', [{ id: 'bread', name: 'Pan lactal', kind: 'ingredient', cat: 'carbohydrates', unit: 'slice', low: 2, active: true, track: 'count' }]).slice(1));
+  tabs.Inventory.push(...table('Inventory', [{ itemId: 'bread', quantity: 12, active: true }]).slice(1));
+  tabs.Recipes.push(...table('Recipes', [{ id: 'toast', name: 'Tostadas', active: true }]).slice(1));
+  tabs.RecipeItems.push(['toast', 'bread', 2, 'slice', 'required', '', '', '']);
+  tabs.RecipeItems.push(['toast', 'butter', '', '', 'required', 'spread', 'one_of', '']);
+  tabs.RecipeItems.push(['toast', 'soy_sauce', '', '', 'required', 'spread', 'one_of', '']);
+  return byState(tabs);
+}
+
+test('the panel sends what the recipe takes; tools, supplies and what goes by state stay out', () => {
+  const data = appData(byState(kitchen()));
   const creamy = panel(data, 'creamy_pasta');
   assert.deepEqual(creamy.errors, []);
   assert.deepEqual(list(creamy.sent), [['pasta', 0.3], ['cream', 0.75], ['red_onion', 1]], 'the only onion in stock is chosen');
   assert.deepEqual(creamy.model.noDeductItems.map(entry => entry.item.id), ['pan']);
-  assert.deepEqual(list(panel(data, 'butter_pasta').sent), [['pasta', 0.3]], 'butter is a base food');
+  assert.deepEqual(list(panel(data, 'butter_pasta').sent), [['pasta', 0.3]], 'butter goes by state');
+  // Counted, butter in grams leaves the stock like anything else: base is not used any more.
+  assert.deepEqual(list(panel(appData(kitchen()), 'butter_pasta').sent), [['pasta', 0.3], ['butter', 10]]);
 });
 
 test('what the person changes is what is sent, and the checks stop what cannot be taken', () => {
   const tabs = kitchen();
-  setStock(tabs, 'onion', 3); // both onions in stock: the group needs a choice
+  set(tabs, 'Inventory', 'onion', { quantity: 3 }); // both onions in stock: the group needs a choice
   const data = appData(tabs);
   const undecided = panel(data, 'creamy_pasta');
   assert.deepEqual(undecided.errors, ['Elegí una opción para cebollas.']);
@@ -66,23 +83,30 @@ test('what the person changes is what is sent, and the checks stop what cannot b
 test('an optional row goes only while it is chosen', () => {
   const tabs = kitchen();
   tabs.RecipeItems.push(['butter_pasta', 'cream', 0.25, 'unit', 'optional', '', '', '']);
-  const data = appData(tabs);
+  const data = appData(byState(tabs));
   assert.deepEqual(list(panel(data, 'butter_pasta').sent), [['pasta', 0.3], ['cream', 0.25]], 'chosen by default when there is enough');
   const leftOut = panel(data, 'butter_pasta', { optionals: { cream: false } });
   assert.deepEqual(leftOut.overrides.at(-1), { itemId: 'cream', quantity: 0, unit: 'unit' });
   assert.deepEqual(list(leftOut.sent), [['pasta', 0.3]]);
 });
 
-test('a group of base foods asks for nothing and takes nothing (the toast case)', () => {
+test('a group of things that go by state asks for nothing and takes nothing (the toast case)', () => {
   const toast = panel(appData(withToast(kitchen())), 'toast');
   assert.deepEqual(toast.model.alternativeGroups, []);
   assert.deepEqual(toast.errors, []);
   assert.deepEqual(list(toast.sent), [['bread', 2]]);
 });
 
-// What the panel sends, applied by the backend. Up to version 14 each case was compared with cookRecipe, which left
-// the same stock (commit d6ad2ba); the toast is the one it refused. egg_twice is left out: it repeats a food on
-// purpose for the backend tests, and since E8 the app cannot create such a recipe.
+test('after cooking, what goes by state and is still there is offered once each, for a tap', () => {
+  const tabs = withToast(kitchen());
+  tabs.RecipeItems.push(['toast', 'pan', '', '', 'required', '', '', '']);
+  const { model } = panel(appData(tabs), 'toast');
+  assert.deepEqual(stateItemsToMark(model).map(entry => entry.item.id), ['butter', 'soy_sauce'], 'not the tool, not the bread');
+  set(tabs, 'Inventory', 'soy_sauce', { state: 'out' });
+  assert.deepEqual(stateItemsToMark(panel(appData(tabs), 'toast').model).map(entry => entry.item.id), ['butter'], 'what is already gone is not offered');
+});
+
+// What the panel sends, applied by the backend: the stock it leaves.
 test('consumeInventory takes from the stock exactly what the panel sends', () => {
   const stockAfter = (tabs, recipeId, changes = {}) => {
     const { sent } = panel(appData(tabs), recipeId, changes);
@@ -93,19 +117,54 @@ test('consumeInventory takes from the stock exactly what the panel sends', () =>
   };
   const pick = (stock, ids) => Object.fromEntries(ids.map(id => [id, stock[id]]));
   const bothOnions = kitchen();
-  setStock(bothOnions, 'onion', 3);
+  set(bothOnions, 'Inventory', 'onion', { quantity: 3 });
   const withOptional = () => {
-    const tabs = kitchen();
+    const tabs = byState(kitchen());
     tabs.RecipeItems.push(['butter_pasta', 'cream', 0.25, 'unit', 'optional', '', '', '']);
     return tabs;
   };
   const onions = ['pasta', 'cream', 'onion', 'red_onion'];
   assert.deepEqual(pick(stockAfter(kitchen(), 'creamy_pasta'), onions), { pasta: 2.1, cream: 0.25, onion: 0, red_onion: 1 });
   assert.deepEqual(pick(stockAfter(bothOnions, 'creamy_pasta', { alternatives: { cebollas: 'onion' }, quantities: { pasta: '0,5' } }), onions), { pasta: 1.9, cream: 0.25, onion: 2, red_onion: 2 });
-  assert.deepEqual(pick(stockAfter(kitchen(), 'butter_pasta'), ['pasta', 'butter']), { pasta: 2.1, butter: 250 });
+  assert.deepEqual(pick(stockAfter(byState(kitchen()), 'butter_pasta'), ['pasta', 'butter']), { pasta: 2.1, butter: 250 });
   assert.deepEqual(pick(stockAfter(withOptional(), 'butter_pasta'), ['pasta', 'cream']), { pasta: 2.1, cream: 0.75 });
   assert.deepEqual(pick(stockAfter(withOptional(), 'butter_pasta', { optionals: { cream: false } }), ['pasta', 'cream']), { pasta: 2.1, cream: 1 });
   assert.deepEqual(pick(stockAfter(withToast(kitchen()), 'toast'), ['bread', 'butter', 'soy_sauce']), { bread: 10, butter: 250, soy_sauce: 1 });
+});
+
+// The rounding trap of keeping jars in thirds: stored in portions, a full jar of N cooks exactly N times.
+test('a full jar of N portions cooks exactly N times, ends at 0 and reads «se terminó»', () => {
+  for (const portions of [3, 4, 15, 20]) {
+    const tabs = kitchen();
+    tabs.Items.push(...table('Items', [{ id: 'cereal', name: 'Cereales', kind: 'ingredient', cat: 'carbohydrates', unit: 'portion', low: 0, active: true, track: 'measure', container: 'big glass flask', content: portions }]).slice(1));
+    tabs.Inventory.push(...table('Inventory', [{ itemId: 'cereal', quantity: portions, active: true }]).slice(1));
+    tabs.Recipes.push(...table('Recipes', [{ id: 'bowl', name: 'Bowl', active: true }]).slice(1));
+    tabs.RecipeItems.push(['bowl', 'cereal', 1, 'portion', 'required', '', '', '']);
+    const backend = loadBackend({ tabs });
+    for (let cooked = 1; cooked <= portions; cooked++) {
+      const data = backend.get('getBootstrap').data;
+      const { sent, errors } = panel(data, 'bowl');
+      assert.deepEqual(errors, [], `${portions}: cooking number ${cooked}`);
+      assert.equal(backend.post('consumeInventory', { recipeId: 'bowl', consumptions: sent }).ok, true, `${portions}: cooking number ${cooked}`);
+    }
+    const data = backend.get('getBootstrap').data;
+    const left = data.inventory.find(entry => entry.itemId === 'cereal');
+    assert.equal(left.quantity, 0, `${portions} portions`);
+    assert.equal(stockStatus(data.items.find(entry => entry.id === 'cereal'), left), 'out');
+  }
+});
+
+test('grams are deducted exactly too: ten times 17,5 g empty a bag of 175 g', () => {
+  const tabs = kitchen();
+  set(tabs, 'Items', 'pasta', { track: 'measure', unit: 'g', container: 'bag', content: 175 });
+  set(tabs, 'Inventory', 'pasta', { quantity: 175 });
+  set(tabs, 'RecipeItems', ['butter_pasta', 'pasta'], { quantity: 17.5, unit: 'g' });
+  const backend = loadBackend({ tabs: byState(tabs) });
+  for (let cooked = 1; cooked <= 10; cooked++) {
+    const { sent } = panel(backend.get('getBootstrap').data, 'butter_pasta');
+    assert.equal(backend.post('consumeInventory', { recipeId: 'butter_pasta', consumptions: sent }).ok, true, `cooking number ${cooked}`);
+  }
+  assert.equal(backend.rows('Inventory').find(entry => entry.itemId === 'pasta').quantity, 0);
 });
 
 test('only what is really deducted is sent, rounded', () => {
@@ -122,9 +181,9 @@ test('only what is really deducted is sent, rounded', () => {
   assert.deepEqual(consumptionsToSend([]), []);
 });
 
-test('after cooking, what reached 0 or its minimum is reported; base foods are not', () => {
-  const items = [item('pasta'), item('egg', { low: 5 }), item('cream', { low: 0 }), item('butter', { base: true, low: 30 }), item('soup', { kind: 'prep', low: 3 })];
-  const warnings = runningOutAfterCooking(items, [row('pasta', 0), row('egg', 5), row('cream', 0.25), row('butter', 10), row('soup', 2), row('ghost', 0)]);
-  assert.deepEqual(warnings.map(entry => [entry.itemId, entry.availableQuantity]), [['pasta', 0], ['egg', 5]]);
-  assert.deepEqual(Object.keys(warnings[0]).sort(), ['availableQuantity', 'base', 'itemId', 'kind', 'name', 'requiredQuantity', 'requirement', 'unit']);
+test('after cooking, what reached 0 or its minimum is reported with its status', () => {
+  const items = [item('pasta'), item('egg', { low: 5 }), item('cream', { low: 0 }), item('soup', { kind: 'prep', low: 3 }), item('rice', { unit: 'portion', track: 'measure', content: 4, low: 2 })];
+  const warnings = runningOutAfterCooking(items, [row('pasta', 0), row('egg', 5), row('cream', 0.25), row('soup', 2), row('rice', 1.5), row('ghost', 0)]);
+  assert.deepEqual(warnings.map(entry => [entry.itemId, entry.status]), [['pasta', 'out'], ['egg', 'low'], ['rice', 'low']]);
+  assert.deepEqual(Object.keys(warnings[0]).sort(), ['availableQuantity', 'greengrocer', 'itemId', 'kind', 'name', 'requiredQuantity', 'requirement', 'status', 'unit']);
 });

@@ -4,11 +4,11 @@ import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
+import { isByState, stockView, toShown, toStored } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import { displayLabel } from '@/utils/foodPresentation';
 import { formatPricePresentation, formatUnitPrice } from '@/utils/prices';
-import { editableQuantity, formatQuantity, parseQuantity, quantityStep, unitLabel } from '@/utils/quantity';
-import { stockStatus } from '@/utils/stockStatus';
+import { editableQuantity, formatQuantity, parseQuantity, unitLabel } from '@/utils/quantity';
 import { plural } from '@/utils/text';
 import { buildLowStockShoppingItems, groupShoppingItemsByMarket } from '@/domain/shopping';
 import type { LowStockShoppingItem } from '@/domain/shopping';
@@ -53,7 +53,7 @@ export function ShoppingScreen() {
             <div className={page.empty}>
               <span className={styles.allGood}><Icon name="check" size={40} /></span>
               <h2>No falta nada</h2>
-              <p>Cuando algo llegue a su mínimo, aparece acá.</p>
+              <p>Cuando algo llegue a su mínimo, o quede poco, aparece acá.</p>
             </div>
           ) : [...byMarket.entries()].map(([market, entries]) => (
             <section key={market}>
@@ -72,18 +72,29 @@ export function ShoppingScreen() {
 }
 
 function ShoppingRow({ entry, open, onToggle }: { entry: LowStockShoppingItem; open: boolean; onToggle: () => void }) {
-  const { item, inventoryItem, itemPrice } = entry;
+  const { item, inventoryItem, itemPrice, status } = entry;
   const setQuantity = useStore(state => state.setQuantity);
+  const setStockState = useStore(state => state.setStockState);
   const notify = useStore(state => state.notify);
-  const out = stockStatus(item, inventoryItem.quantity) === 'out';
-  const [draft, setDraft] = useState(() => editableQuantity(Math.max(inventoryItem.quantity, item.low) + quantityStep(item.unit)));
+  const out = status === 'out';
+  const byState = isByState(item);
+  const view = stockView(item);
+  // Bought: what there was plus one more, in whole packages for what is measured.
+  const [draft, setDraft] = useState(() => editableQuantity(toShown(item, Math.max(inventoryItem.quantity, item.low)) + (view.scale === 1 ? view.step : 1)));
   const parsed = parseQuantity(draft);
 
   const confirm = () => {
     if (parsed === null) return;
     onToggle();
-    void setQuantity(item.id, parsed).then(result => {
-      if (result.ok) notify('ok', `${item.name}: ${formatQuantity(parsed, item.unit)}`);
+    void setQuantity(item.id, toStored(item, parsed)).then(result => {
+      if (result.ok) notify('ok', `${item.name}: ${formatQuantity(parsed, view.unit)}`);
+      else notify('error', `No se guardó ${item.name}: ${result.error.message}`);
+    });
+  };
+  // What goes by state: one tap and there is some again.
+  const restock = () => {
+    void setStockState(item.id, 'ok').then(result => {
+      if (result.ok) notify('ok', `${item.name}: hay`);
       else notify('error', `No se guardó ${item.name}: ${result.error.message}`);
     });
   };
@@ -96,13 +107,16 @@ function ShoppingRow({ entry, open, onToggle }: { entry: LowStockShoppingItem; o
       <div className={styles.text}>
         <strong>{item.name}</strong>
         <span className={out ? styles.out : styles.low}>
-          {out ? 'Se terminó' : `Queda ${formatQuantity(inventoryItem.quantity, item.unit)}`}{item.low > 0 ? ` · mínimo ${formatQuantity(item.low, item.unit)}` : ''}
+          {byState ? (out ? 'No hay' : 'Queda poco')
+            : <>{out ? 'Se terminó' : `Queda ${formatQuantity(toShown(item, inventoryItem.quantity), view.unit)}`}{item.low > 0 ? ` · mínimo ${formatQuantity(toShown(item, item.low), view.unit)}` : ''}</>}
         </span>
         {itemPrice ? <span className={styles.price}>{formatPricePresentation(itemPrice)} · {formatUnitPrice(itemPrice)}</span> : null}
       </div>
-      {open ? (
+      {byState ? (
+        <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={restock}><Icon name="check" size={16} /> Ya compré</button>
+      ) : open ? (
         <form className={styles.restock} onSubmit={event => { event.preventDefault(); confirm(); }}>
-          <Stepper value={draft} onChange={setDraft} step={quantityStep(item.unit)} label={`Cuánto ${item.name} hay ahora`} unit={unitLabel(item.unit, parsed ?? 2)} invalid={parsed === null} autoFocus />
+          <Stepper value={draft} onChange={setDraft} step={view.scale === 1 ? view.step : 1} label={`Cuánto ${item.name} hay ahora`} unit={unitLabel(view.unit, parsed ?? 2)} invalid={parsed === null} autoFocus />
           <button type="submit" className={`${ui.button} ${ui.small}`} disabled={parsed === null}>Listo</button>
           <button type="button" className={ui.icon} onClick={onToggle} aria-label="Cancelar"><Icon name="close" size={18} /></button>
         </form>

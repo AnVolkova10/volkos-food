@@ -3,17 +3,20 @@ import type { CSSProperties } from 'react';
 import { navigate, openPanel } from '@/app/router';
 import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
+import { RecipeStatePill } from '@/components/RecipeStatePill';
 import ui from '@/components/ui.module.css';
-import { AVAILABILITY_STATE_LABELS } from '@/consts';
+import { RECIPE_GROUP_LABELS } from '@/consts';
+import type { RecipeGroup } from '@/consts';
 import { useStore } from '@/store/useStore';
 import type { AvailableRecipe, Item } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
 import { normalizeText } from '@/utils/text';
-import { getMissingText, getStockNote, isAlmost, isReady } from './recipesModel';
+import { getMissingText, getStockNote, groupOf, isAlmost, isReady } from './recipesModel';
 import page from './page.module.css';
 import styles from './RecipesScreen.module.css';
 
-type Filter = 'all' | 'ready' | 'almost' | 'later';
+type Filter = 'all' | RecipeGroup;
+const GROUP_ORDER: RecipeGroup[] = ['ready', 'greengrocer', 'almost', 'later'];
 
 export function RecipesScreen({ ingredientId }: { ingredientId: string | null }) {
   const availableRecipes = useStore(state => state.availableRecipes);
@@ -33,11 +36,9 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
 
   const needle = normalizeText(search);
   const found = recipes.filter(entry => !needle || normalizeText(`${entry.recipe.name} ${entry.recipe.description} ${entry.recipe.meal.map(displayLabel).join(' ')}`).includes(needle));
-  const groups: { key: Exclude<Filter, 'all'>; label: string; entries: AvailableRecipe[] }[] = [
-    { key: 'ready', label: 'Para hoy', entries: found.filter(isReady) },
-    { key: 'almost', label: 'Falta poco', entries: found.filter(isAlmost) },
-    { key: 'later', label: 'Para después', entries: found.filter(entry => !isReady(entry) && !isAlmost(entry)) },
-  ];
+  const groups: { key: RecipeGroup; label: string; entries: AvailableRecipe[] }[] = GROUP_ORDER.map(key => ({
+    key, label: RECIPE_GROUP_LABELS[key], entries: found.filter(entry => groupOf(entry) === key),
+  }));
   const visible = groups.filter(group => (filter === 'all' || filter === group.key) && group.entries.length > 0);
   let order = 0;
 
@@ -111,7 +112,7 @@ function RecipeCard({ entry, items, order }: { entry: AvailableRecipe; items: It
     <button type="button" className={styles.card} style={{ '--i': Math.min(order, 14) } as CSSProperties} onClick={() => navigate(`/receta/${encodeURIComponent(recipe.id)}`)}>
       <RecipePlate className={styles.plate} items={items} img={recipe.img} muted={!ready && !almost} />
       <span className={styles.body}>
-        <span className={`${ui.pill} ${ready ? ui.pillOk : almost ? ui.pillWarn : ''}`}>{ready ? <Icon name="check" size={13} /> : null}{AVAILABILITY_STATE_LABELS[entry.availabilityState]}</span>
+        <RecipeStatePill entry={entry} />
         <strong className={styles.name}>{recipe.name}</strong>
         {missing ? <span className={styles.note}>{missing}</span> : stockNote ? <span className={styles.note}>{stockNote}</span> : null}
         <span className={styles.meta}>

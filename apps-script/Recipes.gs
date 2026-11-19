@@ -136,12 +136,14 @@ function addRecipeItem(spreadsheet, payload, action) {
   }
 
   const item = itemById[recipeItem.itemId];
+  // A food followed by state carries no amount, so no unit either.
+  const byState = Boolean(item && item.track === 'state');
 
-  if (item && !recipeItem.unit) {
+  if (item && !recipeItem.unit && !byState) {
     recipeItem.unit = item.unit;
   }
 
-  if (item && (item.kind === 'ingredient' || item.kind === 'prep') && recipeItem.unit !== item.unit) {
+  if (item && !byState && (item.kind === 'ingredient' || item.kind === 'prep') && recipeItem.unit !== item.unit) {
     errors.push(createIssue({
       tab: RECIPE_ITEMS_SHEET_NAME,
       id: recipeItem.recipeId + ':' + recipeItem.itemId,

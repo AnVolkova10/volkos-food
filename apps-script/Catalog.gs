@@ -1,5 +1,40 @@
 // The catalogue of foods and their prices.
 
+// How a food is followed, checked before saving: a measured food needs the size of its container, or the app
+// could not show it in containers.
+function checkItemMeasure(item, errors) {
+  if (item.track && ITEM_TRACKS.indexOf(item.track) === -1) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'track',
+      severity: 'error',
+      code: 'invalid_enum',
+      message: 'track debe ser count, measure o state.',
+    }));
+  }
+
+  if (typeof item.content === 'number' && item.content < 0) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'content',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'content no puede ser negativo.',
+    }));
+  } else if (item.track === 'measure' && !(item.content > 0)) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'content',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'Para medirlo hace falta cuánto trae el envase: content tiene que ser mayor a 0.',
+    }));
+  }
+}
+
 function addItem(spreadsheet, payload, action) {
   const errors = [];
   const item = {
@@ -17,8 +52,12 @@ function addItem(spreadsheet, payload, action) {
     low: parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors),
     notes: parseString(payload.notes),
     active: typeof payload.active === 'boolean' ? payload.active : true,
+    track: parseString(payload.track),
+    container: parseString(payload.container),
+    content: parseOptionalNumber(payload.content, ITEMS_SHEET_NAME, 'content', errors),
   };
   requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, null, errors);
+  checkItemMeasure(item, errors);
 
   if (typeof item.low === 'number' && item.low < 0) {
     errors.push(createIssue({
@@ -88,6 +127,9 @@ function updateItem(spreadsheet, payload, action) {
     low: hasOwn(payload, 'low') ? parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors) : current.low,
     notes: pick('notes', parseString),
     active: hasOwn(payload, 'active') ? parseBoolean(payload.active, true, ITEMS_SHEET_NAME, null, 'active', errors) : current.active,
+    track: pick('track', parseString),
+    container: pick('container', parseString),
+    content: hasOwn(payload, 'content') ? parseOptionalNumber(payload.content, ITEMS_SHEET_NAME, 'content', errors) : current.content,
   };
 
   if (!originalId) {
@@ -101,6 +143,7 @@ function updateItem(spreadsheet, payload, action) {
   }
 
   requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, null, errors);
+  checkItemMeasure(item, errors);
 
   if (ITEM_KINDS.indexOf(item.kind) === -1) {
     errors.push(createIssue({

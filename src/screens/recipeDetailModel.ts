@@ -7,8 +7,8 @@ import type {
   Item,
   RecipeItem,
 } from '@/types';
+import { isByState, splitRunningOut, stockStatus } from '@/domain/measures';
 import { displayLabel } from '@/utils/foodPresentation';
-import { splitRunningOut, stockStatus } from '@/utils/stockStatus';
 
 export type RowState = { label: string; tone: 'ok' | 'missing' | 'warning' | 'error' };
 
@@ -60,8 +60,9 @@ export function isFoodRow(row: RecipeDetailRow) {
   return row.item?.kind === 'ingredient' || row.item?.kind === 'prep';
 }
 
+// What goes by state is not deducted: it says hay, queda poco or no hay.
 export function isNoDeductRow(row: RecipeDetailRow) {
-  return Boolean(row.item?.base || row.recipeItem.requirement === 'base');
+  return Boolean(row.item && isByState(row.item));
 }
 
 export function getRowState(
@@ -73,7 +74,6 @@ export function getRowState(
   }
 
   if (hasAvailabilityItem(availableRecipe?.missingRequiredItems, row.item.id)
-    || hasAvailabilityItem(availableRecipe?.missingBaseItems, row.item.id)
     || hasAvailabilityItem(availableRecipe?.missingOptionalItems, row.item.id)
     || hasAvailabilityItem(availableRecipe?.missingTools, row.item.id)
     || hasAlternativeOption(availableRecipe?.alternativeGroups, row.item.id)
@@ -81,7 +81,7 @@ export function getRowState(
       availableRecipe?.missingAlternativeGroups,
       row.item.id,
     )) {
-    return { label: 'Falta', tone: 'missing' };
+    return { label: isByState(row.item) ? 'No hay' : 'Falta', tone: 'missing' };
   }
 
   if (hasAvailabilityItem(availableRecipe?.supplyWarnings, row.item.id)) {
@@ -89,10 +89,10 @@ export function getRowState(
   }
 
   // The stock in the store is fresher than the backend's list, which arrives a few seconds after each change.
-  const status = row.item.kind === 'tool' ? 'ok' : stockStatus(row.item, row.inventoryItem?.quantity ?? 0);
+  const status = row.item.kind === 'tool' ? 'ok' : stockStatus(row.item, row.inventoryItem);
 
   if (status === 'out') {
-    return { label: 'Se terminó', tone: 'missing' };
+    return { label: isByState(row.item) ? 'No hay' : 'Se terminó', tone: 'missing' };
   }
 
   if (status === 'low') {
@@ -144,16 +144,9 @@ export function formatInventoryQuantity(row: RecipeDetailRow) {
   return `${row.inventoryItem.quantity} ${displayLabel(unit)}`.trim();
 }
 
+// 'base' is an old value: it reads as required.
 export function formatRequirement(requirement: RecipeItem['requirement']) {
-  if (requirement === 'required') {
-    return 'Requerido';
-  }
-
-  if (requirement === 'optional') {
-    return 'Opcional';
-  }
-
-  return 'Base';
+  return requirement === 'optional' ? 'Opcional' : 'Requerido';
 }
 
 export function formatList(values: string[] | string) {
@@ -180,7 +173,6 @@ export function buildNotices(
     'Falta requerido',
     availableRecipe.missingRequiredItems,
   );
-  pushNotice(notices, 'Falta básico', availableRecipe.missingBaseItems);
   pushNotice(notices, 'Opcional faltante', availableRecipe.missingOptionalItems);
   pushNotice(notices, 'Herramienta faltante', availableRecipe.missingTools);
   pushNotice(notices, 'Insumo para revisar', availableRecipe.supplyWarnings);

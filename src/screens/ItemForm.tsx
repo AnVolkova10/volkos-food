@@ -3,24 +3,26 @@ import type { FormEvent } from 'react';
 import { openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
+import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
 import {
-  ITEM_CATEGORY_OPTIONS_BY_KIND, ITEM_DIET_OPTIONS, ITEM_KIND_OPTIONS, ITEM_MARKET_OPTIONS,
-  ITEM_STORAGE_OPTIONS, ITEM_TASTE_OPTIONS, ITEM_UNIT_OPTIONS,
+  CONTAINER_OPTIONS, COUNT_UNIT_OPTIONS, ITEM_CATEGORY_OPTIONS_BY_KIND, ITEM_DIET_OPTIONS, ITEM_KIND_OPTIONS, ITEM_MARKET_OPTIONS,
+  ITEM_STORAGE_OPTIONS, ITEM_TASTE_OPTIONS, ITEM_TRACK_OPTIONS, ITEM_UNIT_OPTIONS, JAR_OPTIONS, MEASURE_UNIT_OPTIONS,
 } from '@/consts';
+import { formatStock } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
-import type { FieldOption, ItemKind } from '@/types';
+import type { FieldOption, ItemKind, ItemTrack } from '@/types';
 import { toDateInput } from '@/utils/dates';
 import { allArtwork, ARTWORK_PREFIX, resolveArtwork } from '@/utils/foodArtwork';
 import type { FoodFamily } from '@/utils/foodArtwork';
-import { formatQuantity, quantityStep } from '@/utils/quantity';
+import { formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
 import { capitalize, normalizeText } from '@/utils/text';
 import {
-  buildAddItemPayload, buildEditFormValues, buildItemPricePayloads, buildPricesByMarket, buildUpdateItemPayload,
-  createInitialPriceFormValue, createOptionsFromValues, getExistingListOptions, getExistingSingleValueOptions,
-  INITIAL_FORM_VALUES, isNonPurchasableItemKind, mergeOptions, parseDecimal, suggestItemId, toggleMultiValue,
-  updateDefaultPriceUnits, validateItemForm,
+  buildAddItemPayload, buildEditFormValues, buildInventoryPayload, buildItemPricePayloads, buildPricesByMarket, buildUpdateItemPayload,
+  createInitialPriceFormValue, createOptionsFromValues, DEFAULT_UNIT_BY_TRACK, effectiveTrack, getExistingListOptions,
+  getExistingSingleValueOptions, INITIAL_FORM_VALUES, isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf,
+  storedAmount, suggestItemId, toggleMultiValue, updateDefaultPriceUnits, validateItemForm,
 } from './itemFormModel';
 import type { ItemFormValues, ItemPriceFormValue } from './itemFormModel';
 import forms from './forms.module.css';
@@ -32,19 +34,22 @@ type ItemFormProps = {
   onDone: () => void;
 };
 
-// Typing a known name is enough to fill in what kind of thing it is.
-const FAMILY_DEFAULTS: Record<FoodFamily, { kind: ItemKind; cat: string }> = {
-  produce: { kind: 'ingredient', cat: 'vegetable' },
-  protein: { kind: 'ingredient', cat: 'protein' },
-  dairy: { kind: 'ingredient', cat: 'dairy' },
-  pantry: { kind: 'ingredient', cat: 'carbohydrates' },
-  seasoning: { kind: 'ingredient', cat: 'seasoning' },
-  sauces: { kind: 'ingredient', cat: 'dressing' },
-  sweet: { kind: 'ingredient', cat: 'sweet' },
-  prep: { kind: 'prep', cat: 'cooked' },
-  tools: { kind: 'tool', cat: 'cookware' },
-  supply: { kind: 'supply', cat: 'other' },
+// Typing a known name is enough to fill in what kind of thing it is, and how it is usually followed: seasonings and
+// sauces by state, the rest counted.
+const FAMILY_DEFAULTS: Record<FoodFamily, { kind: ItemKind; cat: string; track: ItemTrack }> = {
+  produce: { kind: 'ingredient', cat: 'vegetable', track: 'count' },
+  protein: { kind: 'ingredient', cat: 'protein', track: 'count' },
+  dairy: { kind: 'ingredient', cat: 'dairy', track: 'count' },
+  pantry: { kind: 'ingredient', cat: 'carbohydrates', track: 'count' },
+  seasoning: { kind: 'ingredient', cat: 'seasoning', track: 'state' },
+  sauces: { kind: 'ingredient', cat: 'dressing', track: 'state' },
+  sweet: { kind: 'ingredient', cat: 'sweet', track: 'count' },
+  prep: { kind: 'prep', cat: 'cooked', track: 'count' },
+  tools: { kind: 'tool', cat: 'cookware', track: 'count' },
+  supply: { kind: 'supply', cat: 'other', track: 'count' },
 };
+
+const hasOption = (options: FieldOption[], value: string) => options.some(option => option.value === value);
 
 export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFormProps) {
   const formId = useId();
@@ -99,7 +104,7 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
         ...current,
         name,
         id: !idWasEdited.current && !savedCatalogItemId ? suggestItemId(name, items) : current.id,
-        ...(defaults ? { kind: defaults.kind, cat: defaults.cat } : {}),
+        ...(defaults ? { kind: defaults.kind, cat: defaults.cat, ...trackFields(current, defaults.track) } : {}),
       };
     });
     setJustSaved(null);
@@ -110,16 +115,25 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
     if (suggestedName) { applyNameRef.current(capitalize(suggestedName)); nameInput.current?.focus(); }
   }, [suggestedName]);
 
+  const track = effectiveTrack(form);
   const isNonPurchasable = isNonPurchasableItemKind(form.kind);
   const validationErrors = validateItemForm(form, items, savedCatalogItemId ?? itemId ?? null);
   const visibleErrors = hasTriedSubmit ? validationErrors : [];
   const categoryOptions = mergeOptions(ITEM_CATEGORY_OPTIONS_BY_KIND[form.kind], getExistingSingleValueOptions(items, 'cat', item => item.kind === form.kind), createOptionsFromValues([form.cat]));
-  const unitOptions = mergeOptions(ITEM_UNIT_OPTIONS, getExistingSingleValueOptions(items, 'unit'), createOptionsFromValues([form.unit]));
+  const countUnitOptions = mergeOptions(COUNT_UNIT_OPTIONS, hasOption(MEASURE_UNIT_OPTIONS, form.unit) ? [] : createOptionsFromValues([form.unit]));
+  const measureUnitOptions = mergeOptions(MEASURE_UNIT_OPTIONS, createOptionsFromValues([form.unit]));
+  const containerOptions = mergeOptions(CONTAINER_OPTIONS, createOptionsFromValues([form.container]));
+  const jarOptions = mergeOptions(JAR_OPTIONS.filter(option => option.value), createOptionsFromValues([form.container]));
+  const priceUnitOptions = mergeOptions(ITEM_UNIT_OPTIONS, getExistingSingleValueOptions(items, 'unit'), createOptionsFromValues([form.unit, form.container]));
   const storageOptions = mergeOptions(ITEM_STORAGE_OPTIONS, getExistingSingleValueOptions(items, 'storage'), createOptionsFromValues([form.storage]));
   const marketOptions = mergeOptions(ITEM_MARKET_OPTIONS, getExistingListOptions(items, 'market'), createOptionsFromValues(form.market));
   const dietOptions = mergeOptions(ITEM_DIET_OPTIONS, getExistingListOptions(items, 'diet'), createOptionsFromValues(form.diet));
   const tasteOptions = mergeOptions(ITEM_TASTE_OPTIONS, getExistingListOptions(items, 'taste'), createOptionsFromValues(form.taste));
   const disabled = isSubmitting || !initialized || !itemsLoaded;
+  // Something measured is typed in its containers: «paquetes», a quarter at a time.
+  const amountUnit = track === 'measure' ? form.container || 'container' : form.unit;
+  const amountStep = track === 'measure' ? 0.25 : quantityStep(form.unit);
+  const content = parseContent(form);
 
   const twin = useMemo(() => {
     const wanted = normalizeText(form.name);
@@ -136,14 +150,21 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
     categoryWasChosen.current = true;
     setForm(current => ({ ...current, kind, cat: '', low: isNonPurchasableItemKind(kind) ? '0' : current.low }));
   };
+  const updateTrack = (next: ItemTrack) => {
+    categoryWasChosen.current = true;
+    setForm(current => ({ ...current, ...trackFields(current, next) }));
+    setJustSaved(null);
+  };
   const updateUnit = (unit: string) =>
-    setForm(current => ({ ...current, unit, pricesByMarket: updateDefaultPriceUnits(current.pricesByMarket, current.unit, unit) }));
+    setForm(current => ({ ...current, unit, pricesByMarket: updateDefaultPriceUnits(current.pricesByMarket, priceUnitOf(current), priceUnitOf({ ...current, unit })) }));
+  const updateContainer = (container: string) =>
+    setForm(current => ({ ...current, container, pricesByMarket: updateDefaultPriceUnits(current.pricesByMarket, priceUnitOf(current), priceUnitOf({ ...current, container })) }));
   const updateMarkets = (market: string[]) =>
-    setForm(current => ({ ...current, market, pricesByMarket: buildPricesByMarket(market, current.pricesByMarket, current.unit) }));
+    setForm(current => ({ ...current, market, pricesByMarket: buildPricesByMarket(market, current.pricesByMarket, priceUnitOf(current)) }));
   const updatePrice = <TField extends keyof ItemPriceFormValue>(market: string, field: TField, value: ItemPriceFormValue[TField]) =>
     setForm(current => ({
       ...current,
-      pricesByMarket: { ...current.pricesByMarket, [market]: { ...createInitialPriceFormValue(current.unit), ...current.pricesByMarket[market], [field]: value } },
+      pricesByMarket: { ...current.pricesByMarket, [market]: { ...createInitialPriceFormValue(priceUnitOf(current)), ...current.pricesByMarket[market], [field]: value } },
     }));
   const reset = () => {
     setForm(INITIAL_FORM_VALUES);
@@ -185,8 +206,8 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
         // An untouched date goes back exactly as the sheet sent it.
         const original = stockRow?.dueDate ?? '';
         const dueDate = form.inventoryDueDate === toDateInput(original) ? original : form.inventoryDueDate.trim();
-        const stock = await saveInventory({ itemId: savedItem.id, quantity: parseDecimal(form.inventoryQuantity) ?? 0, dueDate, notes: form.inventoryNotes.trim(), active: true });
-        if (!stock.ok) failedParts.push('la cantidad');
+        const stock = await saveInventory(buildInventoryPayload(form, savedItem.id, dueDate));
+        if (!stock.ok) failedParts.push(track === 'state' ? 'cómo está' : 'la cantidad');
       }
       for (const pricePayload of buildItemPricePayloads(form, savedItem.id)) {
         const price = await upsertItemPrice(pricePayload);
@@ -228,6 +249,7 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
 
   const usesArtwork = form.img.startsWith(ARTWORK_PREFIX);
   const quantityInvalid = hasTriedSubmit && form.addInitialStock && parseDecimal(form.inventoryQuantity) === null;
+  const storedStock = track === 'measure' && content !== null && form.addInitialStock ? storedAmount(form.inventoryQuantity, form) : null;
 
   return (
     <form className={forms.form} onSubmit={submit} noValidate>
@@ -252,7 +274,7 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
 
         {twin ? (
           <div className={ui.warning} role="status">
-            Ya tenés {twin.name}{twinStock ? ` (${formatQuantity(twinStock.quantity, twin.unit)})` : ''}.
+            Ya tenés {twin.name}{twinStock ? ` (${formatStock(twin, twinStock)})` : ''}.
             <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => openPanel('alimento', twin.id)}>Abrirlo</button>
           </div>
         ) : null}
@@ -288,17 +310,61 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
           </div>
         </div>
 
+        {form.kind !== 'tool' ? (
+          <div className={forms.group}>
+            <span className={ui.label} id={`${formId}-track`}>Cómo lo llevás</span>
+            <div className={ui.chips} role="radiogroup" aria-labelledby={`${formId}-track`}>
+              {ITEM_TRACK_OPTIONS.map(option => <button key={option.value} type="button" role="radio" className={ui.chip} aria-checked={form.track === option.value} onClick={() => updateTrack(option.value)}>{option.label}</button>)}
+            </div>
+            <p className={ui.hint}>{ITEM_TRACK_OPTIONS.find(option => option.value === form.track)?.hint}</p>
+          </div>
+        ) : null}
+
+        {track === 'measure' ? (
+          <div className={forms.group}>
+            <span className={ui.label} id={`${formId}-container`}>Viene en</span>
+            <div className={forms.measureRow} aria-labelledby={`${formId}-container`}>
+              <select className={ui.select} value={form.container} onChange={event => updateContainer(event.target.value)} aria-label="Envase">
+                <option value="">Elegí…</option>
+                {containerOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+              <span>de</span>
+              <input className={ui.input} inputMode="decimal" value={form.content} onChange={event => update('content', event.target.value)} placeholder="500" aria-label="Cuánto trae" />
+              <select className={ui.select} value={form.unit} onChange={event => updateUnit(event.target.value)} aria-label="Medida">
+                {measureUnitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </div>
+            <p className={ui.hint}>Las recetas lo piden en {MEASURE_UNIT_OPTIONS.find(option => option.value === form.unit)?.label ?? form.unit}; en la mesa lo ves por {unitLabel(amountUnit, 1)}.</p>
+          </div>
+        ) : null}
+
+        {track === 'state' ? (
+          <label className={ui.field}>
+            <span className={ui.label}>Va en</span>
+            <select className={ui.select} value={form.container} onChange={event => update('container', event.target.value)}>
+              <option value="">Sin frasco</option>
+              {jarOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+            </select>
+          </label>
+        ) : null}
+
         <div className={forms.group}>
           <label className={ui.check}>
             <input type="checkbox" checked={form.addInitialStock} onChange={event => update('addInitialStock', event.target.checked)} />
-            {isEdit ? 'Guardar también cuánto hay' : 'Ya lo tengo en casa'}
+            {isEdit ? (track === 'state' ? 'Guardar también cómo está' : 'Guardar también cuánto hay') : 'Ya lo tengo en casa'}
           </label>
-          <div className={forms.amountRow}>
-            {form.addInitialStock ? <Stepper value={form.inventoryQuantity} onChange={value => update('inventoryQuantity', value)} step={quantityStep(form.unit)} label="Cantidad" invalid={quantityInvalid} /> : null}
-            <select className={ui.select} value={form.unit} onChange={event => updateUnit(event.target.value)} aria-label="Unidad de medida">
-              {unitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-            </select>
-          </div>
+          {track === 'state' ? (
+            form.addInitialStock ? <StatePicker wide value={form.inventoryState} onChange={state => update('inventoryState', state)} label="Cuánto queda" /> : null
+          ) : (
+            <div className={forms.amountRow}>
+              {form.addInitialStock ? <Stepper value={form.inventoryQuantity} onChange={value => update('inventoryQuantity', value)} step={amountStep} label="Cantidad" unit={track === 'measure' ? unitLabel(amountUnit, parseDecimal(form.inventoryQuantity) ?? 2) : undefined} invalid={quantityInvalid} /> : null}
+              {track === 'count' ? (
+                <select className={ui.select} value={form.unit} onChange={event => updateUnit(event.target.value)} aria-label="Se cuenta en">
+                  {countUnitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </select>
+              ) : storedStock !== null ? <span className={ui.hint}>{formatQuantity(storedStock, form.unit)}</span> : null}
+            </div>
+          )}
         </div>
 
         <label className={ui.field}>
@@ -320,22 +386,22 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
                 <label className={ui.field}><span className={ui.label}>Nota de esta tanda</span><input className={ui.input} value={form.inventoryNotes} onChange={event => update('inventoryNotes', event.target.value)} placeholder="Paquete abierto" /></label>
               </div>
             ) : null}
-            {!isNonPurchasable ? (
+            {!isNonPurchasable && track !== 'state' ? (
               <label className={ui.field}>
-                <span className={ui.label}>Avisarme cuando quede esto o menos</span>
+                <span className={ui.label}>Avisarme cuando quede esto o menos{track === 'measure' ? ` (en ${unitLabel(amountUnit, 2)})` : ''}</span>
                 <input className={ui.input} inputMode="decimal" value={form.low} onChange={event => update('low', event.target.value)} placeholder="0" />
               </label>
             ) : null}
             <ChipsField label="Dónde lo comprás" values={form.market} options={marketOptions} onChange={updateMarkets} />
             {form.market.map(market => {
-              const price = form.pricesByMarket[market] ?? createInitialPriceFormValue(form.unit);
+              const price = form.pricesByMarket[market] ?? createInitialPriceFormValue(priceUnitOf(form));
               return (
                 <fieldset key={market} className={forms.price}>
                   <legend>Precio en {capitalize(market)}</legend>
                   <label className={ui.field}><span className={ui.label}>Precio ($)</span><input className={ui.input} inputMode="decimal" value={price.price} onChange={event => updatePrice(market, 'price', event.target.value)} placeholder="0" /></label>
                   <label className={ui.field}><span className={ui.label}>Por</span><input className={ui.input} inputMode="decimal" value={price.quantity} onChange={event => updatePrice(market, 'quantity', event.target.value)} placeholder="1" /></label>
                   <label className={ui.field}><span className={ui.label}>Unidad</span>
-                    <select className={ui.select} value={price.unit} onChange={event => updatePrice(market, 'unit', event.target.value)}>{unitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
+                    <select className={ui.select} value={price.unit} onChange={event => updatePrice(market, 'unit', event.target.value)}>{priceUnitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
                   </label>
                   <label className={`${ui.field} ${forms.span}`}><span className={ui.label}>Nota del precio</span><input className={ui.input} value={price.notes} onChange={event => updatePrice(market, 'notes', event.target.value)} placeholder="Pack de 12" /></label>
                 </fieldset>
@@ -344,10 +410,6 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
             <label className={ui.field}><span className={ui.label}>Notas</span><textarea className={ui.textarea} value={form.notes} onChange={event => update('notes', event.target.value)} /></label>
             <ChipsField label="Alimentación" values={form.diet} options={dietOptions} onChange={values => update('diet', values)} />
             <ChipsField label="Sabor" values={form.taste} options={tasteOptions} onChange={values => update('taste', values)} />
-            <div>
-              <label className={ui.check}><input type="checkbox" checked={form.base} onChange={event => update('base', event.target.checked)} />No descontarlo al cocinar</label>
-              <p className={ui.hint}>Para básicos como la sal o el aceite, que reponés a ojo.</p>
-            </div>
             <label className={ui.check}><input type="checkbox" checked={form.active} onChange={event => update('active', event.target.checked)} />Activo en mi cocina</label>
             <label className={ui.field}>
               <span className={ui.label}>Identificador</span>
@@ -366,6 +428,22 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
       </div>
     </form>
   );
+}
+
+// Switching how a food is followed brings a unit and a container that fit it, keeping what still does.
+function trackFields(current: ItemFormValues, track: ItemTrack): Partial<ItemFormValues> {
+  if (track === current.track) return {};
+  if (track === 'measure') {
+    return {
+      track,
+      unit: hasOption(MEASURE_UNIT_OPTIONS, current.unit) ? current.unit : DEFAULT_UNIT_BY_TRACK.measure,
+      container: hasOption(CONTAINER_OPTIONS, current.container) ? current.container : 'package',
+    };
+  }
+  if (track === 'state') {
+    return { track, container: hasOption(JAR_OPTIONS, current.container) ? current.container : '' };
+  }
+  return { track, unit: hasOption(COUNT_UNIT_OPTIONS, current.unit) ? current.unit : DEFAULT_UNIT_BY_TRACK.count, container: '' };
 }
 
 function ChipsField({ label, values, options, onChange }: { label: string; values: string[]; options: FieldOption[]; onChange: (values: string[]) => void }) {

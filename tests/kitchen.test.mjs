@@ -3,25 +3,79 @@ import { test } from 'node:test';
 import { daysUntil, toDateInput } from '../src/utils/dates.ts';
 import { ARTWORK_PREFIX, familyOf, resolveArtwork } from '../src/utils/foodArtwork.ts';
 import { editableQuantity, formatQuantity, parseQuantity, quantityBadge, roundQuantity, stackOf } from '../src/utils/quantity.ts';
-import { splitRunningOut, stockStatus } from '../src/utils/stockStatus.ts';
+import { badgeFor, formatMeasure, formatStock, splitRunningOut, stackFor, stockStatus, stockView, storedFromShown, toShown, toStored, trackOf } from '../src/domain/measures.ts';
 import { buildEntries, buildTable, OUT_GROUP } from '../src/utils/tableModel.ts';
+
+const amount = quantity => ({ quantity });
 
 test('something at 0 se terminó; it never queda poco', () => {
   const food = { kind: 'ingredient', low: 2 };
-  assert.equal(stockStatus(food, 0), 'out');
-  assert.equal(stockStatus(food, 0.0000001), 'out', 'float noise counts as nothing');
-  assert.equal(stockStatus(food, -1), 'out');
-  assert.equal(stockStatus(food, NaN), 'out');
-  assert.equal(stockStatus(food, 2), 'low', 'at its minimum');
-  assert.equal(stockStatus(food, 2.5), 'ok');
-  assert.equal(stockStatus({ kind: 'ingredient', low: 0 }, 0.3), 'ok', 'no minimum, never low');
-  assert.equal(stockStatus({ kind: 'prep', low: 5 }, 1), 'ok', 'preparations are not bought');
-  assert.equal(stockStatus({ kind: 'prep', low: 5 }, 0), 'out');
+  assert.equal(stockStatus(food, amount(0)), 'out');
+  assert.equal(stockStatus(food, amount(0.0000001)), 'out', 'float noise counts as nothing');
+  assert.equal(stockStatus(food, amount(-1)), 'out');
+  assert.equal(stockStatus(food, amount(NaN)), 'out');
+  assert.equal(stockStatus(food, null), 'out', 'no stock row');
+  assert.equal(stockStatus(food, amount(2)), 'low', 'at its minimum');
+  assert.equal(stockStatus(food, amount(2.5)), 'ok');
+  assert.equal(stockStatus({ kind: 'ingredient', low: 0 }, amount(0.3)), 'ok', 'no minimum, never low');
+  assert.equal(stockStatus({ kind: 'prep', low: 5 }, amount(1)), 'ok', 'preparations are not bought');
+  assert.equal(stockStatus({ kind: 'prep', low: 5 }, amount(0)), 'out');
 
-  const warnings = [{ name: 'Huevo', availableQuantity: 0 }, { name: 'Leche', availableQuantity: 0.5 }, { name: 'Ajo', availableQuantity: 1e-9 }];
+  const warnings = [{ name: 'Huevo', status: 'out' }, { name: 'Leche', status: 'low' }, { name: 'Ajo', status: 'out' }, { name: 'Sal', status: 'ok' }];
   const { gone, low } = splitRunningOut(warnings);
   assert.deepEqual(gone.map(item => item.name), ['Huevo', 'Ajo']);
   assert.deepEqual(low.map(item => item.name), ['Leche']);
+});
+
+test('what goes by state says it itself; a row from before says it by its amount', () => {
+  const salt = { kind: 'ingredient', low: 40, track: 'state' };
+  assert.equal(stockStatus(salt, { quantity: 1300, state: 'low' }), 'low', 'the state wins over any number');
+  assert.equal(stockStatus(salt, { quantity: 0, state: 'ok' }), 'ok');
+  assert.equal(stockStatus(salt, { quantity: 1300, state: 'out' }), 'out');
+  assert.equal(stockStatus(salt, { quantity: 1300, state: '' }), 'ok', 'no state yet: there is some');
+  assert.equal(stockStatus(salt, { quantity: 0, state: '' }), 'out');
+  assert.equal(stockStatus(salt, null), 'out');
+  assert.equal(trackOf({ kind: 'tool', track: 'state', content: null }), 'count', 'a tool is there or not');
+  assert.equal(trackOf({ kind: 'ingredient', track: 'measure', content: null }), 'count', 'measured without a container size: counted');
+  assert.equal(trackOf({ kind: 'ingredient', track: '', content: null }), 'count');
+});
+
+test('a measured food is stored in its measure and shown in containers, a quarter at a time', () => {
+  const pasta = { kind: 'ingredient', track: 'measure', unit: 'g', container: 'package', content: 500, low: 500 };
+  assert.deepEqual(stockView(pasta), { unit: 'package', step: 0.25, scale: 500 });
+  assert.equal(toShown(pasta, 1200), 2.4);
+  assert.equal(toStored(pasta, 2.4), 1200, 'typing 2,4 packages saves 1200 g');
+  assert.equal(formatStock(pasta, amount(1200)), '2,4 paquetes');
+  assert.equal(formatMeasure(pasta, 1200), '1,2 kg');
+  assert.deepEqual(stackFor(pasta, amount(1200)), { copies: 3, fill: 0.4 });
+  assert.equal(badgeFor(pasta, amount(1200)), '2,4');
+  assert.equal(stockStatus(pasta, amount(500)), 'low', 'the minimum is in grams too');
+
+  // 14 of 15 portions show as 0,933 of a jar: opening and closing the card compares what it shows, and saves nothing.
+  const cereal = { kind: 'ingredient', track: 'measure', unit: 'portion', container: 'big glass flask', content: 15, low: 0 };
+  const shown = toShown(cereal, 14);
+  assert.equal(shown, 0.933);
+  assert.equal(storedFromShown(shown, 15, { shown, stored: 14, content: 15 }), 14, 'left as it was: the exact amount');
+  assert.equal(storedFromShown(1, 15, { shown, stored: 14, content: 15 }), 15, 'changed: what it shows');
+  // A new container size keeps what is seen: 1,4 jars of 4 portions become 1,4 jars of 5, and the minimum follows.
+  assert.equal(storedFromShown(1.4, 5, { shown: 1.4, stored: 5.6, content: 4 }), 7);
+  assert.equal(storedFromShown(0.5, 5, { shown: 0.5, stored: 2, content: 4 }), 2.5);
+});
+
+test('what goes by state is drawn whole, a little when it runs low, and with no number', () => {
+  const salt = { kind: 'ingredient', track: 'state', unit: 'g', container: '', content: null, low: 0 };
+  assert.deepEqual(stackFor(salt, { quantity: 1300, state: 'ok' }), { copies: 1, fill: 1 });
+  assert.deepEqual(stackFor(salt, { quantity: 1300, state: 'low' }), { copies: 1, fill: 0.35 });
+  assert.deepEqual(stackFor(salt, { quantity: 1300, state: 'out' }), { copies: 0, fill: 0 });
+  assert.equal(badgeFor(salt, { quantity: 1300, state: 'ok' }), '');
+  assert.equal(formatStock(salt, { quantity: 1300, state: 'low' }), 'queda poco');
+  // Counted foods are drawn in pieces whatever their unit; foods saved before Sprint 4 keep the old list of units.
+  const rolls = { kind: 'supply', track: 'count', unit: 'roll', container: '', content: null, low: 0.25 };
+  assert.deepEqual(stackFor(rolls, amount(1.9)), { copies: 2, fill: 0.9 });
+  assert.equal(formatStock(rolls, amount(1.9)), '1,9 rollos');
+  const old = { kind: 'ingredient', track: '', unit: 'g', container: '', content: null, low: 0 };
+  assert.deepEqual(stackFor(old, amount(1300)), { copies: 1, fill: 1 });
+  assert.equal(badgeFor(old, amount(1300)), '1,3 kg');
 });
 
 test('every food in the real kitchen has its own illustration', () => {

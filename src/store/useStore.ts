@@ -16,6 +16,7 @@ import type {
   ItemPrice,
   Recipe,
   RecipeItem,
+  StockState,
   UpdateInventoryItemPayload,
   UpdateItemPayload,
   UpsertItemPricePayload,
@@ -75,6 +76,8 @@ export type Store = ResourceData & {
   // Shows an amount on the table right away; `setQuantity` must follow to save it.
   showQuantity: (itemId: string, quantity: number) => void;
   setQuantity: (itemId: string, quantity: number) => Promise<WriteResult<InventoryItem>>;
+  // For a food followed by state: shows it at once and saves it; a failure puts back what the sheet had.
+  setStockState: (itemId: string, state: StockState) => Promise<WriteResult<InventoryItem>>;
   saveInventory: (payload: UpdateInventoryItemPayload) => Promise<WriteResult<InventoryItem>>;
   addItem: (payload: AddItemPayload) => Promise<WriteResult<Item>>;
   updateItem: (payload: UpdateItemPayload) => Promise<WriteResult<Item>>;
@@ -104,6 +107,15 @@ function readCache(): CacheShape {
 }
 
 const cached = readCache();
+
+// Rows saved before Sprint 4, on this device or by an older backend, lack how a food is followed and its state.
+export function normalizeItem(item: Item): Item {
+  return { ...item, track: item.track ?? '', container: item.container ?? '', content: item.content ?? null };
+}
+
+export function normalizeInventoryRow(row: InventoryItem): InventoryItem {
+  return { ...row, state: row.state ?? '' };
+}
 
 const cachedStatus = (key: SheetKey): ResourceStatus => ({
   loading: false,
@@ -151,6 +163,12 @@ const confirmed = new Map<string, InventoryItem | null>();
 const queued = new Map<string, { quantity: number; resolvers: ((result: WriteResult<InventoryItem>) => void)[] }>();
 const writing = new Set<string>();
 
+// State taps show at once. `stateBase` keeps what the sheet last said while a tap is unsettled; `stateTicket` knows
+// which tap is the newest, so an older answer never undoes a newer tap.
+const stateBase = new Map<string, InventoryItem | null>();
+const stateTicket = new Map<string, number>();
+let tickets = 0;
+
 // Saves go one at a time from this device; the backend also serialises them with a lock.
 let writeTail: Promise<unknown> = Promise.resolve();
 let toastId = 0;
@@ -177,15 +195,20 @@ export const useStore = create<Store>((set, get) => {
     }
   };
 
-  // A fresh read must not undo amounts the user just typed.
+  // A fresh read must not undo amounts the user just typed, or states just tapped.
   const keepUnsettledQuantities = (serverRows: InventoryItem[]) => {
-    if (!confirmed.size) return serverRows;
     let rows = serverRows;
     for (const itemId of confirmed.keys()) {
       const serverRow = activeRow(serverRows, itemId);
       const shown = activeRow(get().inventory, itemId);
       confirmed.set(itemId, serverRow);
       if (shown) rows = upsertInventoryRow(rows, { ...(serverRow ?? shown), quantity: shown.quantity });
+    }
+    for (const itemId of stateTicket.keys()) {
+      const serverRow = activeRow(serverRows, itemId);
+      const shown = activeRow(get().inventory, itemId);
+      stateBase.set(itemId, serverRow);
+      if (shown) rows = upsertInventoryRow(rows, { ...(serverRow ?? shown), state: shown.state });
     }
     return rows;
   };
@@ -221,10 +244,10 @@ export const useStore = create<Store>((set, get) => {
         }
         const updatedAt = response.meta.timestamp ?? new Date().toISOString();
         const issuesByKey = splitIssuesByKey(response.errors);
-        const inventory = keepUnsettledQuantities(response.data.inventory);
+        const inventory = keepUnsettledQuantities(response.data.inventory.map(normalizeInventoryRow));
         set(state => ({
           access: 'open',
-          items: response.data.items,
+          items: response.data.items.map(normalizeItem),
           inventory,
           itemPrices: response.data.itemPrices,
           recipes: response.data.recipes,
@@ -247,8 +270,8 @@ export const useStore = create<Store>((set, get) => {
   };
 
   const initialData = {
-    items: (cached.data.items ?? []) as Item[],
-    inventory: (cached.data.inventory ?? []) as InventoryItem[],
+    items: ((cached.data.items ?? []) as Item[]).map(normalizeItem),
+    inventory: ((cached.data.inventory ?? []) as InventoryItem[]).map(normalizeInventoryRow),
     itemPrices: (cached.data.itemPrices ?? []) as ItemPrice[],
     recipes: (cached.data.recipes ?? []) as Recipe[],
     recipeItems: (cached.data.recipeItems ?? []) as RecipeItem[],
@@ -296,7 +319,7 @@ export const useStore = create<Store>((set, get) => {
         return;
       }
       const optimistic: InventoryItem = {
-        ...(shown ?? { itemId, dueDate: '', notes: '', active: true }),
+        ...(shown ?? { itemId, dueDate: '', notes: '', active: true, state: '' }),
         quantity,
         updatedAt: new Date().toISOString(),
       };
@@ -308,7 +331,7 @@ export const useStore = create<Store>((set, get) => {
       get().showQuantity(itemId, quantity);
       // Saving the amount the sheet already has: nothing to send.
       if (!confirmed.has(itemId)) {
-        const current = activeRow(get().inventory, itemId) ?? { itemId, quantity, dueDate: '', notes: '', updatedAt: '', active: true };
+        const current = activeRow(get().inventory, itemId) ?? { itemId, quantity, dueDate: '', notes: '', updatedAt: '', active: true, state: '' as const };
         return Promise.resolve({ ok: true, data: current });
       }
 
@@ -335,7 +358,7 @@ export const useStore = create<Store>((set, get) => {
               itemId, quantity: job.quantity, dueDate: base?.dueDate ?? '', notes: base?.notes ?? '', active: true,
             });
             const saved = response.data.inventoryItem;
-            return response.ok && saved ? { ok: true, data: saved } : failed(response, 'No se pudo guardar la cantidad.');
+            return response.ok && saved ? { ok: true, data: normalizeInventoryRow(saved) } : failed(response, 'No se pudo guardar la cantidad.');
           }, 'No se pudo guardar la cantidad.');
 
           writing.delete(itemId);
@@ -362,17 +385,50 @@ export const useStore = create<Store>((set, get) => {
       });
     },
 
+    setStockState: (itemId, stockState) => {
+      const shown = activeRow(get().inventory, itemId);
+      if (!stateTicket.has(itemId)) stateBase.set(itemId, shown);
+      const ticket = ++tickets;
+      stateTicket.set(itemId, ticket);
+      const optimistic: InventoryItem = {
+        ...(shown ?? { itemId, quantity: 0, dueDate: '', notes: '', active: true }),
+        state: stockState,
+        updatedAt: new Date().toISOString(),
+      };
+      set(state => ({ inventory: upsertInventoryRow(state.inventory, optimistic) }));
+      return write(async () => {
+        const result = await guarded<WriteResult<InventoryItem>>(async () => {
+          const response = await foodApi.updateInventoryItem({ itemId, state: stockState });
+          const saved = response.data.inventoryItem;
+          return response.ok && saved ? { ok: true, data: normalizeInventoryRow(saved) } : failed(response, 'No se pudo guardar el estado.');
+        }, 'No se pudo guardar el estado.');
+        const newest = stateTicket.get(itemId) === ticket;
+        if (result.ok && !newest) stateBase.set(itemId, result.data);
+        if (newest) {
+          const back = result.ok ? result.data : stateBase.get(itemId) ?? null;
+          stateTicket.delete(itemId);
+          stateBase.delete(itemId);
+          set(state => ({
+            inventory: back ? upsertInventoryRow(state.inventory, back) : state.inventory.filter(row => !(row.itemId === itemId && row.active)),
+          }));
+        }
+        return result;
+      });
+    },
+
     saveInventory: payload => write(() => guarded<WriteResult<InventoryItem>>(async () => {
-      const response = await foodApi.updateInventoryItem({ ...payload, quantity: roundQuantity(payload.quantity) });
+      const quantity = payload.quantity === undefined ? undefined : roundQuantity(payload.quantity);
+      const response = await foodApi.updateInventoryItem({ ...payload, quantity });
       const saved = response.data.inventoryItem;
       if (!response.ok || !saved) return failed(response, 'No se pudo guardar el stock.');
-      set(state => ({ inventory: upsertInventoryRow(state.inventory, saved) }));
-      return { ok: true, data: saved };
+      const row = normalizeInventoryRow(saved);
+      set(state => ({ inventory: upsertInventoryRow(state.inventory, row) }));
+      return { ok: true, data: row };
     }, 'No se pudo guardar el stock.')),
 
     addItem: payload => write(() => guarded<WriteResult<Item>>(async () => {
       const response = await foodApi.addItem(payload);
-      const created = response.data.item;
+      const created = response.data.item ? normalizeItem(response.data.item) : null;
       if (!response.ok || !created) return failed(response, 'No se pudo agregar el alimento.');
       set(state => ({ items: upsertBy(state.items, created, item => item.id === created.id) }));
       return { ok: true, data: created };
@@ -380,7 +436,7 @@ export const useStore = create<Store>((set, get) => {
 
     updateItem: payload => write(() => guarded<WriteResult<Item>>(async () => {
       const response = await foodApi.updateItem(payload);
-      const updated = response.data.item;
+      const updated = response.data.item ? normalizeItem(response.data.item) : null;
       if (!response.ok || !updated) return failed(response, 'No se pudo actualizar el alimento.');
       const previousId = response.data.previousItemId || payload.originalId;
       const rename = <TRow extends { itemId: string }>(rows: TRow[]) =>
@@ -431,7 +487,7 @@ export const useStore = create<Store>((set, get) => {
       if (consumptions.length === 0) return { ok: true, data: { recipeId: payload.recipeId, inventory: [], lowStockWarnings: [] } };
       const response = await foodApi.consumeInventory({ recipeId: payload.recipeId, consumptions });
       if (!response.ok) return failed(response, 'No se pudo descontar la receta.');
-      const changed = response.data.inventory;
+      const changed = response.data.inventory.map(normalizeInventoryRow);
       set(state => ({ inventory: changed.reduce(upsertInventoryRow, state.inventory) }));
       return { ok: true, data: { recipeId: payload.recipeId, inventory: changed, lowStockWarnings: runningOutAfterCooking(get().items, changed) } };
     }, 'No se pudo descontar la receta.')),

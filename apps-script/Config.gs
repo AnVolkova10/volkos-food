@@ -34,6 +34,9 @@ const ITEMS_HEADERS = [
   'low',
   'notes',
   'active',
+  'track',
+  'container',
+  'content',
 ];
 
 const INVENTORY_HEADERS = [
@@ -43,6 +46,7 @@ const INVENTORY_HEADERS = [
   'notes',
   'updatedAt',
   'active',
+  'state',
 ];
 
 const ITEM_PRICES_HEADERS = [
@@ -92,6 +96,13 @@ const SHEET_SCHEMAS = [
 ];
 
 const ITEM_KINDS = ['ingredient', 'tool', 'supply', 'prep'];
+
+// How a food is followed. count: how many there are. measure: how much, stored in its unit (g, ml, portions) and
+// shown in containers of `content` each. state: only whether there is some (Inventory.state). Empty is count.
+const ITEM_TRACKS = ['count', 'measure', 'state'];
+
+// What Inventory.state holds for a food followed by state: there is some, little is left, there is none.
+const STOCK_STATES = ['ok', 'low', 'out'];
 
 const REQUIREMENTS = ['required', 'optional', 'base'];
 

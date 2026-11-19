@@ -44,7 +44,9 @@ test('getBootstrap keeps the shape and types of every tab', () => {
   assert.deepEqual(egg, {
     id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', unit: 'unit', img: 'art:huevo', market: ['coto', 'mayorista'],
     storage: 'fridge', diet: ['vegetarian'], taste: ['salty'], base: false, low: 5, notes: 'Nº 2', active: true,
+    track: '', container: '', content: null,
   });
+  assert.equal(bootstrap.data.inventory.find(row => row.itemId === 'egg').state, '', 'counted foods carry no state');
 
   const soy = bootstrap.data.inventory.find(row => row.itemId === 'soy_sauce');
   assert.equal(soy.dueDate, new Date(2028, 3, 1).toISOString(), 'a date cell comes out as an ISO instant');

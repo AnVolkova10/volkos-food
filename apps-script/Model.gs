@@ -45,9 +45,13 @@ function readItems(spreadsheet) {
       low: parseNumber(rawRow.low, 0, ITEMS_SHEET_NAME, rowNumber, 'low', fieldIssues),
       notes: parseString(rawRow.notes),
       active: parseBoolean(rawRow.active, true, ITEMS_SHEET_NAME, rowNumber, 'active', fieldIssues),
+      track: parseString(rawRow.track),
+      container: parseString(rawRow.container),
+      content: parseNumber(rawRow.content, null, ITEMS_SHEET_NAME, rowNumber, 'content', fieldIssues),
     };
 
     requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, rowNumber, rowErrors);
+    readMeasureIssues(item, rowNumber).forEach(function (issue) { rowErrors.push(issue); });
 
     if (item.kind && ITEM_KINDS.indexOf(item.kind) === -1) {
       rowErrors.push(createIssue({
@@ -79,6 +83,52 @@ function readItems(spreadsheet) {
   });
 }
 
+// How a food is followed, read leniently: a wrong value never hides the food. An unknown track counts it, and a
+// measured food without a container size is counted too, with a warning, so nothing is divided by zero.
+function readMeasureIssues(item, rowNumber) {
+  const issues = [];
+
+  if (item.track && ITEM_TRACKS.indexOf(item.track) === -1) {
+    issues.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      row: rowNumber,
+      id: item.id,
+      field: 'track',
+      severity: 'warning',
+      code: 'invalid_enum',
+      message: 'track debe ser count, measure o state. Se cuenta como unidades.',
+    }));
+    item.track = '';
+  }
+
+  if (typeof item.content === 'number' && item.content < 0) {
+    issues.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      row: rowNumber,
+      id: item.id,
+      field: 'content',
+      severity: 'warning',
+      code: 'invalid_number',
+      message: 'content no puede ser negativo.',
+    }));
+    item.content = null;
+  }
+
+  if (item.track === 'measure' && !(item.content > 0)) {
+    issues.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      row: rowNumber,
+      id: item.id,
+      field: 'content',
+      severity: 'warning',
+      code: 'missing_content',
+      message: 'Falta cuánto trae el envase de ' + item.name + ': se cuenta como unidades.',
+    }));
+  }
+
+  return issues;
+}
+
 function readInventory(spreadsheet) {
   const context = getSheetContext(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS);
   if (context.errors.length > 0 || !context.sheet) return { rows: [], errors: context.errors };
@@ -93,9 +143,23 @@ function readInventory(spreadsheet) {
       notes: parseString(rawRow.notes),
       updatedAt: parseDateString(rawRow.updatedAt),
       active: parseBoolean(rawRow.active, true, INVENTORY_SHEET_NAME, rowNumber, 'active', fieldIssues),
+      state: parseString(rawRow.state),
     };
 
     requireFields(inventoryItem, ['itemId'], INVENTORY_SHEET_NAME, rowNumber, rowErrors);
+
+    if (inventoryItem.state && STOCK_STATES.indexOf(inventoryItem.state) === -1) {
+      fieldIssues.push(createIssue({
+        tab: INVENTORY_SHEET_NAME,
+        row: rowNumber,
+        id: inventoryItem.itemId,
+        field: 'state',
+        severity: 'error',
+        code: 'invalid_enum',
+        message: 'state debe ser ok, low u out.',
+      }));
+      inventoryItem.state = '';
+    }
 
     if (inventoryItem.active && inventoryItem.quantity === null) {
       rowErrors.push(createIssue({

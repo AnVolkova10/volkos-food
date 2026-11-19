@@ -4,12 +4,13 @@ import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { pickPlateItems, RecipePlate } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
-import { ITEM_UNIT_OPTIONS, RECIPE_DIFFICULTY_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS, RECIPE_REQUIREMENT_OPTIONS } from '@/consts';
+import { RECIPE_DIFFICULTY_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS, RECIPE_REQUIREMENT_OPTIONS } from '@/consts';
+import { unitLabel } from '@/utils/quantity';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeRequirement } from '@/types';
 import { navigate } from '@/app/router';
 import {
-  buildAddRecipeWithItemsPayload, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
+  buildAddRecipeWithItemsPayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
   createRecipeItemFormRow, createUniqueRecipeId, mergeOptions, normalizeText, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
@@ -63,7 +64,6 @@ export function RecipeForm({ onBusyChange, onSaved }: RecipeFormProps) {
   const mealOptions = mergeOptions(RECIPE_MEAL_OPTIONS, createOptionsFromValues(recipes.flatMap(recipe => recipe.meal)), createOptionsFromValues(form.meal));
   const difficultyOptions = mergeOptions(RECIPE_DIFFICULTY_OPTIONS, createOptionsFromValues(recipes.map(recipe => recipe.difficulty)));
   const occasionOptions = mergeOptions(RECIPE_OCCASION_OPTIONS, createOptionsFromValues(recipes.map(recipe => recipe.occasion)));
-  const unitOptions = mergeOptions(ITEM_UNIT_OPTIONS, createOptionsFromValues(items.map(item => item.unit)), createOptionsFromValues(form.recipeItems.map(row => row.unit)));
   const groupIds = [...new Set(form.recipeItems.map(row => row.groupId.trim()).filter(Boolean))];
   const groupOptions = groupIds.map((groupId, index) => ({
     value: groupId,
@@ -188,7 +188,6 @@ export function RecipeForm({ onBusyChange, onSaved }: RecipeFormProps) {
                   key={row.localId}
                   row={row}
                   item={itemById.get(row.itemId)}
-                  unitOptions={unitOptions}
                   groupOptions={groupOptions}
                   open={openRow === row.localId}
                   onToggle={() => setOpenRow(current => (current === row.localId ? null : row.localId))}
@@ -245,7 +244,6 @@ export function RecipeForm({ onBusyChange, onSaved }: RecipeFormProps) {
 type IngredientRowProps = {
   row: RecipeItemFormRow;
   item?: Item;
-  unitOptions: FieldOption[];
   groupOptions: FieldOption[];
   open: boolean;
   onToggle: () => void;
@@ -254,10 +252,11 @@ type IngredientRowProps = {
   onRemove: () => void;
 };
 
-function IngredientRow({ row, item, unitOptions, groupOptions, open, onToggle, onUpdate, onUpdateGroup, onRemove }: IngredientRowProps) {
+function IngredientRow({ row, item, groupOptions, open, onToggle, onUpdate, onUpdateGroup, onRemove }: IngredientRowProps) {
   const alternative = Boolean(row.groupId.trim());
   const name = item?.name ?? row.itemId;
-  const role = alternative ? 'Alternativa' : row.requirement === 'optional' ? 'Opcional' : row.requirement === 'base' ? 'Básico' : item?.kind === 'tool' ? 'Utensilio' : item?.kind === 'supply' ? 'Insumo' : 'Necesario';
+  const amount = !item || carriesAmount(item);
+  const role = alternative ? 'Alternativa' : row.requirement === 'optional' ? 'Opcional' : item?.kind === 'tool' ? 'Utensilio' : item?.kind === 'supply' ? 'Insumo' : 'Necesario';
   return (
     <article className={forms.row}>
       <div className={forms.rowMain}>
@@ -269,11 +268,10 @@ function IngredientRow({ row, item, unitOptions, groupOptions, open, onToggle, o
         </div>
       </div>
       <div className={forms.rowAmount}>
-        <input className={ui.input} inputMode="decimal" value={row.quantity} onChange={event => onUpdate(row.localId, 'quantity', event.target.value)} placeholder="1" aria-label={`Cantidad de ${name}`} />
-        <select className={ui.select} value={row.unit} onChange={event => onUpdate(row.localId, 'unit', event.target.value)} aria-label={`Unidad de ${name}`}>
-          <option value="">Sin unidad</option>
-          {unitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
+        {amount ? <>
+          <input className={ui.input} inputMode="decimal" value={row.quantity} onChange={event => onUpdate(row.localId, 'quantity', event.target.value)} placeholder="1" aria-label={`Cantidad de ${name}`} />
+          <span className={forms.rowUnit}>{unitLabel(item?.unit ?? row.unit, Number(row.quantity.replace(',', '.')) === 1 ? 1 : 2)}</span>
+        </> : <span className={forms.rowUnit}>{item?.kind === 'tool' ? 'Se usa' : 'Lleva, sin cantidad'}</span>}
         <button type="button" className={ui.chip} aria-pressed={!alternative && row.requirement === 'optional'} disabled={alternative} onClick={() => onUpdate(row.localId, 'requirement', row.requirement === 'optional' ? 'required' : 'optional')}>Opcional</button>
       </div>
       {open ? (
@@ -282,7 +280,7 @@ function IngredientRow({ row, item, unitOptions, groupOptions, open, onToggle, o
             <ChoiceField label="Uso en la receta" value={alternative ? 'required' : row.requirement} options={RECIPE_REQUIREMENT_OPTIONS} disabled={alternative} onChange={value => onUpdate(row.localId, 'requirement', value as RecipeRequirement)} />
             <ChoiceField label="Se puede reemplazar por" value={row.groupId} options={[...groupOptions, { value: '__new__', label: '+ Nuevo grupo de alternativas' }]} placeholder="Nada" onChange={value => onUpdateGroup(row.localId, value)} />
           </div>
-          <p className={ui.hint}>{alternative ? 'Con uno de los elementos del grupo alcanza. Para sumar otra opción, ponele el mismo grupo.' : 'Lo opcional no frena la receta. Lo básico hace falta pero no se descuenta.'}</p>
+          <p className={ui.hint}>{alternative ? 'Con uno de los elementos del grupo alcanza. Para sumar otra opción, ponele el mismo grupo.' : amount ? 'Lo opcional no frena la receta.' : 'Lo opcional no frena la receta. Va por estado: no se descuenta, y al cocinar decís si quedó poco.'}</p>
           <label className={ui.field}><span className={ui.label}>Nota</span><input className={ui.input} value={row.notes} onChange={event => onUpdate(row.localId, 'notes', event.target.value)} placeholder="Picado fino" /></label>
           {alternative ? <label className={ui.field}><span className={ui.label}>Identificador del grupo</span><input className={ui.input} value={row.groupId} onChange={event => onUpdateGroup(row.localId, event.target.value)} /></label> : null}
         </div>

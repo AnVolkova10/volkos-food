@@ -1,8 +1,9 @@
 // What cooking a recipe takes from the stock: the rows the cook panel shows, the checks before confirming, the
-// list it sends, and what is left running out.
+// list it sends, what is left running out, and what goes by state, to mark after cooking. Amounts are in each
+// food's own unit (grams for what is measured in grams), the same the sheet stores, so nothing is converted.
 import type { AvailabilityItem, CookRecipeConsumptionOverride, InventoryItem, Item, Recipe, RecipeItem } from '@/types';
 import { roundQuantity } from '../utils/quantity.ts';
-import { stockStatus } from '../utils/stockStatus.ts';
+import { isByState, isDeductible, stockStatus } from './measures.ts';
 
 export type CookReviewItem = {
   recipeItem: RecipeItem;
@@ -33,10 +34,9 @@ export type CookSelection = {
 
 type Kitchen = { items: Item[]; inventory: InventoryItem[]; recipeItems: RecipeItem[] };
 
-// Only ingredients and preparations leave the stock, and never a base food or a base row: recipes do not track
-// their amount.
-function isDeducted({ item, recipeItem }: CookReviewItem) {
-  return (item.kind === 'ingredient' || item.kind === 'prep') && !item.base && recipeItem.requirement !== 'base';
+// Only ingredients and preparations leave the stock, and never what is followed by state.
+function isDeducted({ item }: CookReviewItem) {
+  return isDeductible(item);
 }
 
 function canBeTaken(entry: CookReviewItem) {
@@ -78,9 +78,10 @@ export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, da
   }
   return {
     recipe,
-    requiredItems: ungrouped.filter(entry => entry.recipeItem.requirement === 'required'),
+    // 'base' is an old value: it reads as required.
+    requiredItems: ungrouped.filter(entry => entry.recipeItem.requirement !== 'optional'),
     optionalItems: ungrouped.filter(entry => entry.recipeItem.requirement === 'optional'),
-    // A group whose options are all base foods asks for nothing: none of them leaves the stock.
+    // A group whose options all go by state asks for nothing: none of them leaves the stock.
     alternativeGroups: [...groups]
       .map(([groupId, options]) => ({ groupId, options: options.filter(isDeducted) }))
       .filter(group => group.options.length > 0),
@@ -160,13 +161,13 @@ export function consumptionsToSend(overrides: CookRecipeConsumptionOverride[]) {
     .map(override => ({ itemId: override.itemId, quantity: roundQuantity(override.quantity), unit: override.unit }));
 }
 
-// Foods that ended at 0 or at their minimum after cooking. Base items are left out: their amount is not tracked
-// by recipes.
+// Foods that ended at 0 or at their minimum after cooking.
 export function runningOutAfterCooking(items: Item[], changedRows: InventoryItem[]): AvailabilityItem[] {
   const itemById = new Map(items.map(item => [item.id, item]));
   return changedRows.flatMap(row => {
     const item = itemById.get(row.itemId);
-    if (!item || item.base || stockStatus(item, row.quantity) === 'ok') return [];
+    const status = item ? stockStatus(item, row) : 'ok';
+    if (!item || status === 'ok') return [];
     return [{
       itemId: item.id,
       name: item.name,
@@ -175,7 +176,19 @@ export function runningOutAfterCooking(items: Item[], changedRows: InventoryItem
       availableQuantity: row.quantity,
       unit: item.unit,
       requirement: 'required' as const,
-      base: item.base,
+      status,
+      greengrocer: false,
     }];
+  });
+}
+
+// What the recipe uses that goes by state (the butter, the salt), once each and only while there is some: after
+// cooking, a tap says if it ran low or ran out. Nothing knows how much was used, so the person says it.
+export function stateItemsToMark(model: CookReviewModel): CookReviewItem[] {
+  const seen = new Set<string>();
+  return model.noDeductItems.filter(entry => {
+    if (!isByState(entry.item) || seen.has(entry.item.id)) return false;
+    seen.add(entry.item.id);
+    return stockStatus(entry.item, entry.inventoryItem) !== 'out';
   });
 }

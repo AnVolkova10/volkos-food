@@ -3,22 +3,23 @@ import { closePanel, goBack, openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
+import { RecipeStatePill } from '@/components/RecipeStatePill';
 import { Sheet } from '@/components/Sheet';
 import ui from '@/components/ui.module.css';
-import { AVAILABILITY_STATE_LABELS } from '@/consts';
+import { formatStock, isByState } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { AvailableRecipe } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
 import { formatQuantity } from '@/utils/quantity';
 import { CookPanel } from './CookPanel';
-import { buildNotices, buildRecipeDetailRows, getAlternativeGroupLabel, getRowState, groupRowsByAlternative, isFoodRow, isNoDeductRow } from './recipeDetailModel';
+import { buildNotices, buildRecipeDetailRows, getAlternativeGroupLabel, getRowState, groupRowsByAlternative, isFoodRow } from './recipeDetailModel';
 import type { RecipeDetailRow } from './recipeDetailModel';
 import { getMissingText, isAlmost, isReady } from './recipesModel';
 import page from './page.module.css';
 import styles from './RecipeDetailScreen.module.css';
 
 // The card already says what is missing; the notices keep only what it does not.
-const SHOWN_ELSEWHERE = /^(Falta requerido|Falta básico|Opcional faltante|Herramienta faltante|Se terminó|Queda poco|Falta una opción)/;
+const SHOWN_ELSEWHERE = /^(Falta requerido|Opcional faltante|Herramienta faltante|Se terminó|Queda poco|Falta una opción)/;
 
 export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; cooking: boolean }) {
   const items = useStore(state => state.items);
@@ -64,10 +65,10 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   const visibleRows = rows.filter(row => row.item?.active ?? true);
   const grouped = groupRowsByAlternative(visibleRows);
   const single = visibleRows.filter(row => !row.recipeItem.groupId);
-  const main = single.filter(row => isFoodRow(row) && row.recipeItem.requirement === 'required' && !isNoDeductRow(row));
+  // What goes by state sits with the rest of the ingredients: it is needed the same, only without an amount.
+  const main = single.filter(row => isFoodRow(row) && row.recipeItem.requirement !== 'optional');
   const others: { title: string; rows: RecipeDetailRow[] }[] = [
-    { title: 'Opcionales', rows: single.filter(row => isFoodRow(row) && row.recipeItem.requirement === 'optional' && !isNoDeductRow(row)) },
-    { title: 'Básicos', rows: single.filter(row => isFoodRow(row) && isNoDeductRow(row)) },
+    { title: 'Opcionales', rows: single.filter(row => isFoodRow(row) && row.recipeItem.requirement === 'optional') },
     { title: 'Utensilios', rows: single.filter(row => row.item?.kind === 'tool') },
     { title: 'Insumos', rows: single.filter(row => row.item?.kind === 'supply') },
   ].filter(section => section.rows.length > 0);
@@ -83,9 +84,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
         <header className={styles.hero}>
           <RecipePlate className={styles.plate} items={plateItems(recipeId)} img={recipe.img} muted={!ready && !almost} />
           <div className={styles.heroText}>
-            <span className={`${ui.pill} ${ready ? ui.pillOk : almost ? ui.pillWarn : ''}`}>
-              {ready ? <Icon name="check" size={13} /> : null}{AVAILABILITY_STATE_LABELS[entry.availabilityState]}
-            </span>
+            <RecipeStatePill entry={entry} />
             <h1 className={page.title}>{recipe.name}</h1>
             {recipe.description ? <p className={styles.description}>{recipe.description}</p> : null}
             <ul className={styles.meta}>
@@ -151,8 +150,10 @@ function RowsSection({ title, rows, entry }: { title: string; rows: RecipeDetail
 function Row({ row, entry }: { row: RecipeDetailRow; entry: AvailableRecipe }) {
   const state = getRowState(row, entry);
   const isTool = row.item?.kind === 'tool';
-  const amount = isTool ? '' : formatQuantity(row.recipeItem.quantity ?? 1, row.recipeItem.unit || row.item?.unit || '');
-  const stock = row.inventoryItem && row.item && !isTool ? formatQuantity(row.inventoryItem.quantity, row.item.unit) : '';
+  const byState = Boolean(row.item && isByState(row.item));
+  // Tools and what goes by state carry no amount: the recipe just takes them.
+  const amount = isTool || byState ? '' : formatQuantity(row.recipeItem.quantity ?? 1, row.recipeItem.unit || row.item?.unit || '');
+  const stock = row.inventoryItem && row.item && !isTool && !byState ? formatStock(row.item, row.inventoryItem) : '';
   return (
     <li className={styles.row} data-tone={state.tone}>
       <FoodVisual className={styles.art} name={row.item?.name} img={row.item?.img} category={row.item?.cat} kind={row.item?.kind} ghost={state.tone === 'missing'} />

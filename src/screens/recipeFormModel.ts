@@ -1,4 +1,5 @@
 // Rules of the recipe form: validation and the payloads the backend expects.
+import { isByState } from '@/domain/measures';
 import type {
   AddRecipeItemPayload,
   AddRecipePayload,
@@ -52,12 +53,17 @@ export function createInitialFormValues(): RecipeFormValues {
   };
 }
 
+// Tools and what goes by state are just taken: no amount, no unit. Everything else, in its own unit.
+export function carriesAmount(item: Pick<Item, 'kind' | 'track' | 'content'>) {
+  return item.kind !== 'tool' && !isByState(item);
+}
+
 export function createRecipeItemFormRow(item: Item): RecipeItemFormRow {
   return {
     localId: item.id,
     itemId: item.id,
     quantity: '',
-    unit: item.unit,
+    unit: carriesAmount(item) ? item.unit : '',
     requirement: 'required',
     groupId: '',
     notes: '',
@@ -75,9 +81,14 @@ export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], it
   if (parseOptionalDecimal(form.time) === null) errors.push('El tiempo debe ser un número mayor o igual a 0.');
   if (form.recipeItems.length === 0) errors.push('Sumá al menos un ingrediente, utensilio o insumo.');
   form.recipeItems.forEach((row) => {
-    const name = itemById.get(row.itemId)?.name ?? 'El elemento seleccionado';
-    if (!itemById.has(row.itemId)) errors.push(`${name} ya no está activo. Quitalo y elegí otro.`);
-    if (parseOptionalDecimal(row.quantity) === null) errors.push(`${name}: la cantidad debe ser un número mayor o igual a 0.`);
+    const item = itemById.get(row.itemId);
+    const name = item?.name ?? 'El elemento seleccionado';
+    if (!item) errors.push(`${name} ya no está activo. Quitalo y elegí otro.`);
+    // A food that is counted or measured says how much the recipe takes: an empty amount used to count as one (M11).
+    const needsAmount = item && carriesAmount(item) && (item.kind === 'ingredient' || item.kind === 'prep');
+    const amount = parseOptionalDecimal(row.quantity);
+    if (needsAmount && !amount) errors.push(`${name}: poné cuánto lleva.`);
+    else if (item && carriesAmount(item) && amount === null) errors.push(`${name}: la cantidad debe ser un número mayor o igual a 0.`);
     if (row.groupId.trim() && !isSnakeCase(row.groupId.trim())) errors.push(`${name}: el identificador del grupo debe usar letras sin tildes, números y guiones bajos.`);
   });
   return errors;
@@ -101,12 +112,14 @@ export function buildAddRecipeWithItemsPayload(form: RecipeFormValues, itemById:
   };
   const recipeItems: AddRecipeItemPayload[] = form.recipeItems.map((row) => {
     const groupId = row.groupId.trim();
+    const item = itemById.get(row.itemId);
+    const amount = !item || carriesAmount(item);
     return {
       recipeId,
       itemId: row.itemId.trim(),
-      quantity: parseOptionalDecimal(row.quantity),
-      unit: row.unit.trim() || itemById.get(row.itemId)?.unit || '',
-      requirement: groupId ? 'required' : row.requirement,
+      quantity: amount ? parseOptionalDecimal(row.quantity) : null,
+      unit: amount ? item?.unit ?? row.unit.trim() : '',
+      requirement: groupId || row.requirement !== 'optional' ? 'required' : 'optional',
       groupId,
       groupRule: groupId ? 'one_of' : '',
       notes: row.notes.trim(),
