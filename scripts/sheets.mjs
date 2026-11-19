@@ -9,6 +9,8 @@
 //   npm run sheets -- delete <Tab> <key=value ...>          remove the matching row (--all for several)
 //   npm run sheets -- patch <file.json>                     change cells of many rows at once: { "changes": [{ tab, key, set }] }
 //                                                           and rename ids: { "renames": [{ tab, from, to }] }
+//   npm run sheets -- layout                                columns in the backend's order (the retired ones removed)
+//                                                           and rows sorted: run it again whenever new rows pile up
 //
 // Writes only preview. The preview prints a check code; `--yes --expect <code>` applies it. Applying re-reads
 // the tab and stops if the rows or the change differ from the preview, backs the tab up, and then writes only
@@ -43,13 +45,26 @@ export const REFERENCES = {
   Items: [['Items', 'id'], ['Inventory', 'itemId'], ['ItemPrices', 'itemId'], ['RecipeItems', 'itemId']],
   Recipes: [['Recipes', 'id'], ['RecipeItems', 'recipeId']],
 };
+// Columns the backend stopped asking for in version 20 (docs/AUDITORIA_PLANILLA.md): layout removes them, data and all.
+// Only these: a column nobody listed is kept, at the end.
+export const RETIRED_COLUMNS = {
+  Items: ['img', 'taste', 'base'],
+  Inventory: ['notes'],
+  ItemPrices: ['currency'],
+  Recipes: ['img'],
+  RecipeItems: ['unit'],
+};
+// Rows by kind and category, in the order of the table's trays, then by name; what is archived goes last.
+const KIND_ORDER = ['ingredient', 'prep', 'tool', 'supply'];
+const CATEGORY_ORDER = ['vegetable', 'fruit', 'protein', 'dairy', 'carbohydrates', 'legume', 'bakery', 'nuts', 'other', 'seasoning', 'dressing', 'preserves', 'oil', 'sweet', 'drink'];
 const USAGE = `Usage:
   node scripts/sheets.mjs check | backup
   node scripts/sheets.mjs read <Tab> [column=value ...]
   node scripts/sheets.mjs set <Tab> <key=value ...> '<json>' [--yes --expect <code>]
   node scripts/sheets.mjs append <Tab> '<json | json[]>' [--yes --expect <code>]
   node scripts/sheets.mjs delete <Tab> <key=value ...> [--all] [--force] [--yes --expect <code>]
-  node scripts/sheets.mjs patch <file.json> [--yes --expect <code>]`;
+  node scripts/sheets.mjs patch <file.json> [--yes --expect <code>]
+  node scripts/sheets.mjs layout [--yes --expect <code>]`;
 
 class Stop extends Error {}
 const fail = message => {
@@ -155,6 +170,9 @@ function sheetsClient(config, token) {
         method: 'POST',
         body: { values: rows },
       });
+    },
+    batch(requests) {
+      return call(':batchUpdate', { method: 'POST', body: { requests } });
     },
     deleteRows(sheetId, rows) {
       // Bottom-up, so each removal leaves the rows still to remove where they were.
@@ -425,6 +443,127 @@ async function patchRows(client, config, path, flags) {
   console.log(`Saved ${count} cell(s).`);
 }
 
+const isArchived = values => values.active === false || String(values.active).toLowerCase() === 'false';
+// A row with nothing but retired cells is blank too: once those columns go, nothing is left of it.
+const isBlank = (values, title) => Object.entries(values).every(([header, value]) => value === '' || (RETIRED_COLUMNS[title] ?? []).includes(header));
+const rank = (list, value) => (list.includes(value) ? list.indexOf(value) : list.length);
+const byName = (a, b) => String(a).localeCompare(String(b), 'es');
+const keyOf = (title, values) => KEYS[title].map(key => values[key]).join('/');
+
+// The order each tab's rows should have, as their current sheet rows. The stock and the prices follow the foods, the
+// recipe rows follow the recipes (keeping their own order inside each recipe); blank rows go last.
+export function rowOrder(tables) {
+  const order = {};
+  const sortRows = (title, compare) => [...tables[title].rows]
+    .sort((a, b) => isBlank(a.values, title) - isBlank(b.values, title) || compare(a.values, b.values) || a.row - b.row);
+  if (tables.Items) {
+    order.Items = sortRows('Items', (a, b) => isArchived(a) - isArchived(b) || rank(KIND_ORDER, a.kind) - rank(KIND_ORDER, b.kind)
+      || rank(CATEGORY_ORDER, a.cat) - rank(CATEGORY_ORDER, b.cat) || byName(a.cat, b.cat) || byName(a.name, b.name));
+  }
+  const items = (order.Items ?? []).map(({ values }) => values.id);
+  const byItem = (a, b) => rank(items, a.itemId) - rank(items, b.itemId);
+  if (tables.Inventory) order.Inventory = sortRows('Inventory', (a, b) => byItem(a, b) || isArchived(a) - isArchived(b));
+  if (tables.ItemPrices) order.ItemPrices = sortRows('ItemPrices', (a, b) => byItem(a, b) || byName(a.market, b.market));
+  if (tables.Recipes) order.Recipes = sortRows('Recipes', (a, b) => isArchived(a) - isArchived(b) || byName(a.name, b.name));
+  const recipes = (order.Recipes ?? []).map(({ values }) => values.id);
+  if (tables.RecipeItems) order.RecipeItems = sortRows('RecipeItems', (a, b) => rank(recipes, a.recipeId) - rank(recipes, b.recipeId));
+  return Object.fromEntries(Object.entries(order).map(([tab, rows]) => [tab, rows.map(({ row }) => row)]));
+}
+
+// The moves that turn `current` into `target` (both lists of the same things), each one up or left to its place.
+// Indexes are 0-based positions inside the moved block.
+export function movesFor(current, target) {
+  const now = [...current];
+  const moves = [];
+  target.forEach((wanted, index) => {
+    const at = now.indexOf(wanted);
+    if (at === index) return;
+    moves.push({ from: at, to: index });
+    now.splice(at, 1);
+    now.splice(index, 0, wanted);
+  });
+  return moves;
+}
+
+async function layout(client, config, flags) {
+  const schema = backendSchema();
+  const { tabs } = await client.meta();
+  const tables = {};
+  for (const title of Object.keys(schema)) {
+    if (!tabs.some(tab => tab.title === title)) fail(`${title}: missing tab. Run migrateSchema first.`);
+    tables[title] = await client.tab(title);
+  }
+  const plans = [];
+  const rows = rowOrder(tables);
+  for (const [title, expected] of Object.entries(schema)) {
+    const { headers, rows: tableRows } = tables[title];
+    // Columns move by their header: one without a name, or two with the same, cannot be placed.
+    if (headers.some(header => !header.trim()) || new Set(headers).size !== headers.length) fail(`${title}: a column has no header, or two share one. Fix the header row by hand first.`);
+    const missing = expected.filter(header => !headers.includes(header));
+    if (missing.length) fail(`${title} has no ${missing.join(', ')}. Run migrateSchema first.`);
+    const retired = (RETIRED_COLUMNS[title] ?? []).filter(header => headers.includes(header));
+    const kept = headers.filter(header => !retired.includes(header));
+    const columns = [...expected, ...kept.filter(header => !expected.includes(header))];
+    const valuesAt = new Map(tableRows.map(({ row, values }) => [row, values]));
+    plans.push({
+      title,
+      sheetId: tabs.find(tab => tab.title === title).sheetId,
+      retired: retired.map(header => ({ header, index: headers.indexOf(header), filled: tableRows.filter(({ values }) => values[header] !== '').length })),
+      columnMoves: movesFor(kept, columns),
+      columns,
+      rowMoves: movesFor(tableRows.map(({ row }) => row), rows[title]),
+      // Blank rows end up last, and Google does not send trailing blank rows: only the others are checked.
+      rowKeys: rows[title].map(row => valuesAt.get(row)).filter(values => !isBlank(values, title)).map(values => keyOf(title, values)),
+    });
+  }
+  for (const plan of plans) {
+    const changes = [
+      plan.retired.length && `remove ${plan.retired.map(({ header, filled }) => `${header} (${filled} filled)`).join(', ')}`,
+      plan.columnMoves.length && `${plan.columnMoves.length} column move(s): ${plan.columns.join(', ')}`,
+      plan.rowMoves.length && `${plan.rowMoves.length} row move(s)`,
+    ].filter(Boolean);
+    console.log(`${plan.title}: ${changes.length ? changes.join('; ') : 'already in order'}`);
+  }
+  if (plans.every(plan => !plan.retired.length && !plan.columnMoves.length && !plan.rowMoves.length)) return console.log('Nothing to change.');
+  if (!confirm(flags, checkCode(plans.map(({ title, retired, columnMoves, rowMoves, rowKeys }) => ({ title, retired, columnMoves, rowMoves, rowKeys }))))) return;
+  console.log(`Backup: ${await backup(client, config, null, 'before-layout')}`);
+
+  // What each tab holds, row by row, without the retired columns: after the layout it must be exactly the same.
+  const content = (title, table) => table.rows.filter(({ values }) => !isBlank(values, title))
+    .map(({ values }) => JSON.stringify(Object.keys(values).filter(header => !(RETIRED_COLUMNS[title] ?? []).includes(header)).sort().map(header => [header, values[header]])))
+    .sort();
+  const done = [];
+  for (const plan of plans) {
+    const requests = [
+      // Right to left, so each removal leaves the others where they were.
+      ...[...plan.retired].sort((a, b) => b.index - a.index).map(({ index }) => ({ deleteDimension: { range: { sheetId: plan.sheetId, dimension: 'COLUMNS', startIndex: index, endIndex: index + 1 } } })),
+      // Every move goes up or left, so its destination reads the same before and after the source leaves.
+      ...plan.columnMoves.map(({ from, to }) => ({ moveDimension: { source: { sheetId: plan.sheetId, dimension: 'COLUMNS', startIndex: from, endIndex: from + 1 }, destinationIndex: to } })),
+      // Data rows start at sheet index 1: row 1 holds the headers.
+      ...plan.rowMoves.map(({ from, to }) => ({ moveDimension: { source: { sheetId: plan.sheetId, dimension: 'ROWS', startIndex: from + 1, endIndex: from + 2 }, destinationIndex: to + 1 } })),
+    ];
+    if (!requests.length) continue;
+    // These calls do not wait for the backend's lock: a save from the app since the preview stops here, before the
+    // moves, because it could land on a row or a column that is about to move.
+    const now = await client.tab(plan.title);
+    if (JSON.stringify(now.raw) !== JSON.stringify(tables[plan.title].raw)) {
+      fail(`${plan.title} changed since the preview (a save from the app?) and was left as it was${done.length ? `; already laid out: ${done.join(', ')}` : ''}. Run the preview again.`);
+    }
+    await client.batch(requests);
+    done.push(plan.title);
+  }
+  const wrong = [];
+  for (const plan of plans) {
+    const after = await client.tab(plan.title);
+    if (JSON.stringify(after.headers) !== JSON.stringify(plan.columns)) wrong.push(`${plan.title} columns`);
+    if (JSON.stringify(content(plan.title, after)) !== JSON.stringify(content(plan.title, tables[plan.title]))) wrong.push(`${plan.title} cells`);
+    const keys = after.rows.filter(({ values }) => !isBlank(values, plan.title)).map(({ values }) => keyOf(plan.title, values));
+    if (JSON.stringify(keys) !== JSON.stringify(plan.rowKeys)) wrong.push(`${plan.title} row order`);
+  }
+  if (wrong.length) fail(`Read back different: ${wrong.join(', ')}. The backup has everything as it was.`);
+  console.log('Laid out: every row reads back the same, in its new place.');
+}
+
 async function main(argv) {
   const flags = { yes: false, all: false, force: false, expect: '' };
   const args = [];
@@ -437,7 +576,7 @@ async function main(argv) {
     else args.push(arg);
   }
   const [command, tab, ...rest] = args;
-  if (!['check', 'backup', 'read', 'set', 'append', 'delete', 'patch'].includes(command)) fail(USAGE);
+  if (!['check', 'backup', 'read', 'set', 'append', 'delete', 'patch', 'layout'].includes(command)) fail(USAGE);
   if (['read', 'set', 'append', 'delete', 'patch'].includes(command) && !tab) fail(USAGE);
   if (['set', 'append', 'delete'].includes(command) && !KEYS[tab]) fail(`Only these tabs can be written: ${Object.keys(KEYS).join(', ')}.`);
   if (flags.yes && !flags.expect) fail('--yes needs --expect <code>: run the preview first and use its code.');
@@ -447,6 +586,7 @@ async function main(argv) {
   const client = sheetsClient(config, await getToken(config, flags.yes ? WRITE_SCOPE : READ_SCOPE));
   if (command === 'check') return check(client);
   if (command === 'backup') return console.log(`Backup: ${await backup(client, config, null, 'all')}`);
+  if (command === 'layout') return layout(client, config, flags);
   if (command === 'read') {
     const table = await client.tab(tab);
     const selector = parseSelector(rest, table.headers, tab, { all: true });

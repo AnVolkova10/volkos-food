@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { backendSchema, columnName, toCell } from '../scripts/sheets.mjs';
+import { backendSchema, columnName, movesFor, rowOrder, toCell } from '../scripts/sheets.mjs';
 
 // The script runs against a local stand-in for Google's token and Sheets endpoints. This proves the script
 // keeps its own rules (keys, previews, backups, typed cells); it cannot prove Google answers the same way.
@@ -23,6 +23,8 @@ let tabs;
 let requests;
 let server;
 let env;
+// Runs when a batchUpdate arrives, before it applies: a save from the app landing in the middle of a script run.
+let duringBatch;
 
 function reset() {
   const table = (title, rows) => [schema[title], ...rows.map(row => schema[title].map(header => row[header] ?? ''))];
@@ -45,6 +47,7 @@ function reset() {
     Notas: { sheetId: 16, values: [['libre']] },
   };
   requests = [];
+  duringBatch = null;
 }
 
 const cell = (title, row, header) => tabs[title].values[row - 1][schema[title].indexOf(header)];
@@ -82,7 +85,14 @@ async function handle(request, response) {
   }
   let match = path.match(/^\/values\/'(.+)'$/);
   if (request.method === 'GET' && match) {
-    return tabs[match[1]] ? send(200, { values: tabs[match[1]].values }) : send(400, { error: { message: 'Unable to parse range.' } });
+    // Like Google: trailing blank cells of a row, and trailing blank rows, are not sent.
+    const sent = (tabs[match[1]]?.values ?? []).map(cells => {
+      const copy = [...cells];
+      while (copy.length && copy.at(-1) === '') copy.pop();
+      return copy;
+    });
+    while (sent.length && !sent.at(-1).length) sent.pop();
+    return tabs[match[1]] ? send(200, { values: sent }) : send(400, { error: { message: 'Unable to parse range.' } });
   }
   if (path === '/values:batchUpdate') {
     if (body.valueInputOption !== 'RAW') return send(400, { error: { message: 'RAW expected in this test.' } });
@@ -99,9 +109,20 @@ async function handle(request, response) {
     return send(200, { updates: { updatedRows: body.values.length } });
   }
   if (path === ':batchUpdate') {
-    for (const { deleteDimension: { range } } of body.requests) {
+    duringBatch?.(body.requests);
+    for (const request of body.requests) {
+      const [type, spec] = Object.entries(request)[0];
+      if (!['deleteDimension', 'moveDimension'].includes(type)) return send(400, { error: { message: `${type} is not handled by this fake.` } });
+      const range = type === 'deleteDimension' ? spec.range : spec.source;
       const tab = Object.values(tabs).find(entry => entry.sheetId === range.sheetId);
-      tab.values.splice(range.startIndex, range.endIndex - range.startIndex);
+      const count = range.endIndex - range.startIndex;
+      const width = Math.max(...tab.values.map(cells => cells.length));
+      if (range.dimension === 'COLUMNS') tab.values.forEach(cells => { while (cells.length < width) cells.push(''); });
+      // Google reads the destination of a move as if the source were still in place.
+      const to = spec.destinationIndex > range.startIndex ? spec.destinationIndex - count : spec.destinationIndex;
+      const apply = list => (type === 'deleteDimension' ? list.splice(range.startIndex, count) : list.splice(to, 0, ...list.splice(range.startIndex, count)));
+      if (range.dimension === 'ROWS') apply(tab.values);
+      else tab.values.forEach(apply);
     }
     return send(200, { replies: [] });
   }
@@ -374,5 +395,173 @@ test('patch refuses a rename onto an id that exists, or of a tab without ids to 
     assert.equal(result.ok, false, JSON.stringify(renames));
     assert.match(result.out, message);
   }
+  assert.equal(posts().length, 0);
+});
+
+// The tabs as they were before version 20: the retired columns in the middle, another column order, rows as they came.
+function oldKitchen() {
+  const old = (headers, rows) => [headers, ...rows.map(row => headers.map(header => row[header] ?? ''))];
+  const items = ['id', 'name', 'img', 'kind', 'cat', 'taste', 'unit', 'track', 'container', 'content', 'low', 'market', 'storage', 'diet', 'base', 'notes', 'active', 'extra'];
+  tabs.Items.values = old(items, [
+    { id: 'butter', name: 'Manteca', kind: 'ingredient', cat: 'dairy', unit: 'g', active: true },
+    { id: 'knife', name: 'Cuchillo', kind: 'tool', cat: 'other', unit: 'unit', active: true, extra: 'suelto' },
+    {},
+    { id: 'egg', name: 'Huevo', img: 'huevo.png', kind: 'ingredient', cat: 'protein', taste: 'salty', unit: 'unit', low: 5, base: true, active: true },
+    { id: 'lemon', name: 'Limón', img: 'limon.png', kind: 'ingredient', cat: 'fruit', unit: 'unit', diet: 'vegan', active: true },
+  ]);
+  tabs.Inventory.values = old(['itemId', 'quantity', 'notes', 'state', 'dueDate', 'updatedAt', 'active'], [
+    { itemId: 'butter', quantity: 200, active: true },
+    { itemId: 'egg', quantity: 27, notes: 'abrir primero', dueDate: '20/11/2026', active: true },
+  ]);
+  tabs.ItemPrices.values = old(['itemId', 'market', 'price', 'currency', 'quantity', 'unit', 'updatedAt', 'notes', 'active'], [
+    { itemId: 'egg', market: 'coto', price: 3000, currency: 'ARS', quantity: 12, unit: 'unit', active: true },
+  ]);
+  tabs.Recipes.values = old([...schema.Recipes.slice(0, 2), 'img', ...schema.Recipes.slice(2)], [
+    { id: 'toast', name: 'Tostadas', img: 'tostadas.png', active: true },
+    { id: 'pasta', name: 'Fideos', active: true },
+  ]);
+  tabs.RecipeItems.values = old(['recipeId', 'itemId', 'quantity', 'unit', 'requirement', 'groupId', 'groupRule', 'notes'], [
+    { recipeId: 'toast', itemId: 'egg', quantity: 1, unit: 'unit', requirement: 'required' },
+    { recipeId: 'toast', itemId: 'butter', quantity: 4, unit: 'g', requirement: 'required' },
+    { recipeId: 'pasta', itemId: 'butter', quantity: 10, unit: 'g', requirement: 'required' },
+  ]);
+}
+
+// Each row of a tab as { header: value }, the way the backend reads it.
+const objects = title => {
+  const [headers, ...rows] = tabs[title].values;
+  return rows.map(cells => Object.fromEntries(headers.map((header, index) => [header, cells[index] ?? ''])));
+};
+
+test('movesFor turns one order into the other, every move going up or left', () => {
+  const apply = (list, moves) => moves.reduce((now, { from, to }) => {
+    const next = [...now];
+    next.splice(to, 0, ...next.splice(from, 1));
+    return next;
+  }, list);
+  assert.deepEqual(movesFor(['a', 'b', 'c'], ['a', 'b', 'c']), []);
+  const rows = Array.from({ length: 60 }, (_, index) => index + 2);
+  const shuffled = [...rows].sort((a, b) => ((a * 37) % 61) - ((b * 37) % 61));
+  for (const [current, target] of [[['c', 'a', 'b'], ['a', 'b', 'c']], [[5, 4, 3, 2, 1], [1, 2, 3, 4, 5]], [shuffled, rows]]) {
+    const moves = movesFor(current, target);
+    assert.deepEqual(apply(current, moves), target);
+    assert.ok(moves.every(({ from, to }) => from > to), 'up or left: the destination is the same before and after the source leaves');
+  }
+});
+
+test('rowOrder sorts the foods like the table, and the other tabs after them', () => {
+  const tab = list => ({ rows: list.map((values, index) => ({ row: index + 2, values })) });
+  const order = rowOrder({
+    Items: tab([
+      { id: 'knife', name: 'Cuchillo', kind: 'tool', cat: 'other', active: true },
+      { id: 'jam', name: 'Mermelada', kind: 'ingredient', cat: 'sweet', active: false },
+      { id: 'rice', name: 'Arroz', kind: 'ingredient', cat: 'carbohydrates', active: true },
+      { id: '', name: '', kind: '', cat: '', active: '', img: 'limon.png' },
+      { id: 'lemon', name: 'Limón', kind: 'ingredient', cat: 'fruit', active: true },
+      { id: 'foil', name: 'Aluminio', kind: 'supply', cat: 'other', active: true },
+      { id: 'eggplant', name: 'Berenjena', kind: 'ingredient', cat: 'vegetable', active: true },
+      { id: 'sauce', name: 'Salsa', kind: 'prep', cat: 'dressing', active: true },
+      { id: 'apple', name: 'Manzana', kind: 'ingredient', cat: 'fruit', active: true },
+    ]),
+    Inventory: tab([
+      { itemId: 'apple', active: true },
+      { itemId: 'eggplant', active: false },
+      { itemId: 'ghost', active: true },
+      { itemId: 'eggplant', active: true },
+    ]),
+    ItemPrices: tab([{ itemId: 'rice', market: 'coto' }, { itemId: 'eggplant', market: 'verduleria' }, { itemId: 'rice', market: 'carrefour' }]),
+    Recipes: tab([
+      { id: 'toast', name: 'Tostadas', active: true },
+      { id: 'old', name: 'Antigua', active: false },
+      { id: 'rice_with_eggplant', name: 'Arroz con berenjena', active: true },
+    ]),
+    RecipeItems: tab([
+      { recipeId: 'toast', itemId: 'egg' },
+      { recipeId: 'rice_with_eggplant', itemId: 'rice' },
+      { recipeId: 'toast', itemId: 'butter' },
+      { recipeId: 'old', itemId: 'jam' },
+      { recipeId: 'rice_with_eggplant', itemId: 'eggplant' },
+    ]),
+  });
+  // Vegetables, fruit (by name), carbohydrates; then preps, tools and supplies; the archived; a row with only a retired cell.
+  assert.deepEqual(order.Items, [8, 6, 10, 4, 9, 2, 7, 3, 5]);
+  assert.deepEqual(order.Inventory, [5, 3, 2, 4], 'by food, the archived row after the active one, unknown foods last');
+  assert.deepEqual(order.ItemPrices, [3, 4, 2]);
+  assert.deepEqual(order.Recipes, [4, 2, 3]);
+  assert.deepEqual(order.RecipeItems, [3, 6, 2, 4, 5], 'by recipe, each keeping its own order');
+});
+
+test('layout removes the retired columns, puts the rest in the backend order and sorts the rows, and nothing else changes', async () => {
+  oldKitchen();
+  const kept = title => objects(title).filter(row => Object.values(row).some(value => value !== '')).map(row => {
+    const copy = { ...row };
+    for (const header of ['img', 'taste', 'base', 'currency']) delete copy[header];
+    if (title === 'Inventory') delete copy.notes;
+    if (title === 'RecipeItems') delete copy.unit;
+    return copy;
+  });
+  const before = Object.fromEntries(Object.keys(schema).map(title => [title, kept(title)]));
+
+  const preview = await sheets('layout');
+  assert.ok(preview.ok, preview.out);
+  assert.match(preview.out, /Items: remove img \(2 filled\), taste \(1 filled\), base \(1 filled\); \d+ column move\(s\): id, name, kind, .*, active, extra; \d+ row move\(s\)/);
+  assert.match(preview.out, /Inventory: remove notes \(1 filled\)/);
+  assert.match(preview.out, /RecipeItems: remove unit \(3 filled\); 1 row move\(s\)/, 'without unit the columns are already in order');
+  assert.equal(posts().length, 0);
+
+  const wrong = await sheets('layout', '--yes', '--expect', '0000000000');
+  assert.match(wrong.out, /differ from the preview/);
+  assert.equal(posts().length, 0);
+
+  const applied = await sheets('layout', '--yes', '--expect', codeOf(preview.out));
+  assert.ok(applied.ok, applied.out);
+  assert.match(applied.out, /Laid out/);
+  assert.equal(posts().length, 5, 'one batch per tab');
+  assert.ok(readdirSync(backups).some(name => name.endsWith('-before-layout.json')));
+
+  for (const title of Object.keys(schema)) assert.deepEqual(tabs[title].values[0].filter(Boolean), title === 'Items' ? [...schema.Items, 'extra'] : schema[title], title);
+  assert.deepEqual(objects('Items').map(row => row.id), ['lemon', 'egg', 'butter', 'knife', ''], 'fruit, protein, dairy, the tool; the blank row last');
+  assert.deepEqual(objects('Inventory').map(row => row.itemId), ['egg', 'butter']);
+  assert.deepEqual(objects('Recipes').map(row => row.id), ['pasta', 'toast']);
+  assert.deepEqual(objects('RecipeItems').map(row => `${row.recipeId}/${row.itemId}`), ['pasta/butter', 'toast/egg', 'toast/butter']);
+  const byKey = rows => [...rows].map(row => JSON.stringify(Object.keys(row).sort().map(key => [key, row[key]]))).sort();
+  for (const title of Object.keys(schema)) assert.deepEqual(byKey(kept(title)), byKey(before[title]), `${title}: every cell, in its new place`);
+  assert.equal(objects('Items').find(row => row.id === 'knife').extra, 'suelto', 'a column nobody listed stays, at the end');
+
+  const again = await sheets('layout');
+  assert.match(again.out, /Nothing to change/);
+});
+
+test('layout leaves alone a tab that changed after the preview: a save from the app lands on rows that move', async () => {
+  oldKitchen();
+  const preview = await sheets('layout');
+  duringBatch = () => {
+    // The first batch is the foods: meanwhile the app saves an amount.
+    tabs.Inventory.values[2][1] = 26;
+    duringBatch = null;
+  };
+  const applied = await sheets('layout', '--yes', '--expect', codeOf(preview.out));
+  assert.equal(applied.ok, false);
+  assert.match(applied.out, /Inventory changed since the preview .* already laid out: Items\. Run the preview again/);
+  assert.equal(posts().length, 1, 'only the foods moved');
+  assert.ok(tabs.Inventory.values[0].includes('notes'), 'the stock kept its columns');
+  assert.equal(objects('Inventory').find(row => row.itemId === 'egg').quantity, 26);
+
+  const next = await sheets('layout');
+  assert.match(next.out, /Items: already in order/);
+  assert.match(next.out, /Inventory: remove notes/);
+});
+
+test('layout refuses tabs it cannot place by their headers, and writes nothing', async () => {
+  tabs.Recipes.values[0] = tabs.Recipes.values[0].filter(header => header !== 'flavor');
+  const missing = await sheets('layout');
+  assert.equal(missing.ok, false);
+  assert.match(missing.out, /Recipes has no flavor\. Run migrateSchema first/);
+
+  reset();
+  tabs.Items.values[0][3] = '';
+  const blank = await sheets('layout');
+  assert.equal(blank.ok, false);
+  assert.match(blank.out, /Items: a column has no header/);
   assert.equal(posts().length, 0);
 });
