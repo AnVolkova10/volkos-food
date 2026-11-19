@@ -23,7 +23,7 @@ La planilla revisada con Ángela, pestaña por pestaña y columna por columna, a
 - [x] Backend en la versión 21: «dos de estos», «tres de estos» y grupos opcionales («uno de estos, o ninguno»), en el formulario, la ficha, el panel de cocinar y lo que se puede cocinar.
 - [x] `npm run sheets -- layout`, el comando que borra las columnas retiradas y ordena columnas y filas, hecho y probado. Antes de mover cada pestaña la vuelve a leer, y si alguien guardó la deja como está.
 - [x] 154 tests, lint y build. Antes de cada versión, la app publicada contra el backend nuevo, sin errores; y la app nueva de punta a punta contra la cocina real en un backend local.
-- Quedan en el TODO: aplicar `layout` (con un minuto de Ángela sin guardar) y empezar el stock de cero cuando ella lo diga.
+- Quedan en el TODO: aplicar `layout` (con un minuto de Ángela sin guardar) y empezar el stock de cero cuando Ángela lo diga.
 
 ## Sprint 5 · Recetas (19/11/2026)
 
