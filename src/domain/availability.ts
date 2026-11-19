@@ -16,6 +16,7 @@ import type {
 import { familyOf } from '../utils/foodArtwork.ts';
 import { roundQuantity } from '../utils/quantity.ts';
 import { stockStatus, trackOf } from './measures.ts';
+import { combineRepeatedRows } from './recipeRows.ts';
 
 export type Kitchen = {
   items: Item[];
@@ -44,7 +45,7 @@ export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }
 
   return recipes.map(recipe => {
     if (!recipe.active) return unavailable(recipe, 'recipe_inactive', 'La receta está inactiva.');
-    const rows = rowsByRecipeId.get(recipe.id) ?? [];
+    const rows = combineRepeatedRows(rowsByRecipeId.get(recipe.id) ?? []);
     if (rows.length === 0) return unavailable(recipe, 'recipe_without_items', 'La receta no tiene ingredientes.');
 
     const result = emptyResult(recipe, 'available');

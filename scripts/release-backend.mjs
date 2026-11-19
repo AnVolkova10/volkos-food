@@ -36,7 +36,9 @@ const BACKUP_DIR = join(ROOT, '.sheets-backups');
 const CLASP = '@google/clasp@3.4.1';
 const TEST_DESCRIPTION = 'temporal: prueba antes de pasar la app';
 const ZZ_ITEM = 'zz_prueba';
+const ZZ_ITEM_2 = 'zz_prueba_2';
 const ZZ_RECIPE = 'zz_prueba_receta';
+const ZZ_RECIPE_2 = 'zz_prueba_receta_2';
 const USAGE = `Usage: npm run backend:release -- <command>
   push [--force] | version "<description>" | test-deploy <n> | test-redeploy <n> | migrate [test|live] | reads [test|live]
   write-check [test|live] | date-check [test|live] | backup | diff [before after] | cleanup
@@ -197,7 +199,7 @@ async function reads(target = 'test') {
 
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
 const firstError = response => response.errors?.[0]?.code;
-// One call per write action, in an order where each builds on the last; two of them are refusals on purpose.
+// The write actions on zz_ rows, in an order where each call builds on the last; five calls are refusals on purpose.
 export const WRITES = [
   ['addItem', { id: ZZ_ITEM, name: 'ZZ prueba', kind: 'ingredient', cat: 'other', unit: 'unit', low: '2', storage: 'counter', market: ['zz'] }, r => r.ok && r.data.item.low === 2],
   ['addRecipe', { id: ZZ_RECIPE, name: 'ZZ prueba', servings: '1', time: '5' }, r => r.ok && r.data.recipe.servings === 1],
@@ -215,6 +217,14 @@ export const WRITES = [
   ['updateItem', { originalId: ZZ_ITEM, track: 'state', container: 'spice jar' }, r => r.ok && r.data.item.track === 'state' && r.data.item.container === 'spice jar'],
   ['updateInventoryItem', { itemId: ZZ_ITEM, state: 'low' }, r => r.ok && r.data.inventoryItem.state === 'low' && r.data.inventoryItem.quantity === 0],
   ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 1, unit: 'unit' }] }, r => !r.ok && firstError(r) === 'not_deductible'],
+  // A recipe and its ingredients in one request (version 18): a refusal that writes nothing, create, grow (a row
+  // rewritten, one added), shrink (one rewritten, one removed: deleting rows only Google can prove) and archive.
+  ['addItem', { id: ZZ_ITEM_2, name: 'ZZ prueba 2', kind: 'ingredient', cat: 'other', unit: 'g', low: 0 }, r => r.ok],
+  ['saveRecipe', { recipe: { id: ZZ_RECIPE_2, name: 'ZZ receta' }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10 }, { itemId: ZZ_ITEM_2, quantity: 5 }] }, r => !r.ok && firstError(r) === 'duplicate_relation'],
+  ['saveRecipe', { recipe: { id: ZZ_RECIPE_2, name: 'ZZ receta', servings: 1 }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10 }] }, r => r.ok && r.data.recipe.servings === 1 && r.data.recipeItems.length === 1 && r.data.recipeItems[0].unit === 'g'],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { name: 'ZZ receta 2' }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 20 }, { itemId: ZZ_ITEM, requirement: 'optional' }] }, r => r.ok && r.data.recipe.name === 'ZZ receta 2' && r.data.recipe.servings === 1 && r.data.recipeItems.length === 2],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM }] }, r => r.ok && r.data.recipeItems.length === 1 && r.data.recipeItems[0].quantity === null],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { active: false } }, r => r.ok && r.data.recipe.active === false && r.data.recipe.name === 'ZZ receta 2'],
 ];
 
 async function writeCheck(target = 'test') {
@@ -264,11 +274,14 @@ function diff(files) {
 
 function cleanup() {
   const rows = [
-    ['RecipeItems', `recipeId=${ZZ_RECIPE}`, `itemId=${ZZ_ITEM}`],
+    ['RecipeItems', `recipeId=${ZZ_RECIPE}`, '--all'],
+    ['RecipeItems', `recipeId=${ZZ_RECIPE_2}`, '--all'],
     ['Recipes', `id=${ZZ_RECIPE}`, '--force'],
+    ['Recipes', `id=${ZZ_RECIPE_2}`, '--force'],
     ['ItemPrices', `itemId=${ZZ_ITEM}`, '--all', '--force'],
     ['Inventory', `itemId=${ZZ_ITEM}`, '--force'],
     ['Items', `id=${ZZ_ITEM}`, '--force'],
+    ['Items', `id=${ZZ_ITEM_2}`, '--force'],
   ];
   for (const [tab, ...selector] of rows) {
     const preview = runSheets(['delete', tab, ...selector]);

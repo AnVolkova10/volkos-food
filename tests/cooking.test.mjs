@@ -67,6 +67,15 @@ test('the panel sends what the recipe takes; tools, supplies and what goes by st
   assert.deepEqual(list(panel(appData(kitchen()), 'butter_pasta').sent), [['pasta', 0.3], ['butter', 10]]);
 });
 
+test('a food the recipe repeats is one row with the total: egg 1 + 2 takes 3, not 4 (E8)', () => {
+  const eggs = panel(appData(kitchen()), 'egg_twice');
+  assert.deepEqual(eggs.model.requiredItems.map(entry => [entry.item.id, entry.quantity]), [['egg', 3]]);
+  assert.deepEqual(eggs.errors, []);
+  assert.deepEqual(list(eggs.sent), [['egg', 3]]);
+  // Changing the amount in the panel changes the one row.
+  assert.deepEqual(list(panel(appData(kitchen()), 'egg_twice', { quantities: { egg: '2' } }).sent), [['egg', 2]]);
+});
+
 test('what the person changes is what is sent, and the checks stop what cannot be taken', () => {
   const tabs = kitchen();
   set(tabs, 'Inventory', 'onion', { quantity: 3 }); // both onions in stock: the group needs a choice

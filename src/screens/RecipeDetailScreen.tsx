@@ -28,10 +28,13 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   const entry = useStore(state => state.availableRecipes.find(candidate => candidate.recipe.id === recipeId));
   const availability = useStore(state => state.status.availableRecipes);
   const recipeItemsStatus = useStore(state => state.status.recipeItems);
+  const saveRecipe = useStore(state => state.saveRecipe);
+  const notify = useStore(state => state.notify);
   const plateItems = usePlateItems();
   const [busy, setBusy] = useState(false);
   const [session, setSession] = useState(0);
   const [wasCooking, setWasCooking] = useState(false);
+  const [restoring, setRestoring] = useState(false);
 
   // Each time the panel opens it starts clean.
   if (cooking !== wasCooking) {
@@ -59,8 +62,15 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   }
 
   const { recipe } = entry;
+  const archived = !recipe.active;
   const ready = isReady(entry);
   const almost = isAlmost(entry);
+  const restore = async () => {
+    setRestoring(true);
+    const result = await saveRecipe({ originalId: recipe.id, recipe: { active: true } });
+    setRestoring(false);
+    notify(result.ok ? 'ok' : 'error', result.ok ? `${recipe.name} volvió al recetario` : result.error.message);
+  };
   const rows = buildRecipeDetailRows(recipeId, recipeItems, items, inventory);
   const visibleRows = rows.filter(row => row.item?.active ?? true);
   const grouped = groupRowsByAlternative(visibleRows);
@@ -72,19 +82,28 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
     { title: 'Utensilios', rows: single.filter(row => row.item?.kind === 'tool') },
     { title: 'Insumos', rows: single.filter(row => row.item?.kind === 'supply') },
   ].filter(section => section.rows.length > 0);
-  const notices = buildNotices(entry, [...availability.issues, ...recipeItemsStatus.issues], rows.filter(row => !row.item))
+  // An archived recipe says so once, with a way back, instead of listing it as a data problem.
+  const notices = archived ? [] : buildNotices(entry, [...availability.issues, ...recipeItemsStatus.issues], rows.filter(row => !row.item))
     .filter(notice => !SHOWN_ELSEWHERE.test(notice));
   const steps = recipe.instructions.split('\n').map(line => line.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean);
-  const missing = getMissingText(entry);
+  const missing = archived ? '' : getMissingText(entry);
 
   return (
     <div className={`${page.page} ${page.narrow}`}>
       {back}
       <article className={page.cloth}>
+        {archived ? (
+          <div className={`${ui.notice} ${styles.archived}`} role="status">
+            <span><strong>Archivada.</strong> No aparece en Recetas ni se puede cocinar.</span>
+            <button type="button" className={`${ui.quiet} ${ui.small}`} disabled={restoring} onClick={() => void restore()}>
+              {restoring ? <span className={ui.spinner} /> : null} Recuperar
+            </button>
+          </div>
+        ) : null}
         <header className={styles.hero}>
-          <RecipePlate className={styles.plate} items={plateItems(recipeId)} img={recipe.img} muted={!ready && !almost} />
+          <RecipePlate className={styles.plate} items={plateItems(recipeId)} img={recipe.img} muted={archived || (!ready && !almost)} />
           <div className={styles.heroText}>
-            <RecipeStatePill entry={entry} />
+            {archived ? <span className={ui.pill}>Archivada</span> : <RecipeStatePill entry={entry} />}
             <h1 className={page.title}>{recipe.name}</h1>
             {recipe.description ? <p className={styles.description}>{recipe.description}</p> : null}
             <ul className={styles.meta}>
@@ -95,6 +114,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
             </ul>
             <div className={styles.cta}>
               <button type="button" className={ui.button} disabled={!ready} onClick={() => openPanel('cocinar')}><Icon name="pot" size={19} /> Cocinar</button>
+              <button type="button" className={`${ui.quiet} ${styles.edit}`} onClick={() => openPanel('receta', recipe.id)}><Icon name="pencil" size={17} /> Editar</button>
               {!ready && missing ? <span className={styles.missing}>{missing}</span> : null}
             </div>
           </div>

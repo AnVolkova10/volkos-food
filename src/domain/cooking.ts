@@ -4,6 +4,7 @@
 import type { AvailabilityItem, CookRecipeConsumptionOverride, InventoryItem, Item, Recipe, RecipeItem } from '@/types';
 import { roundQuantity } from '../utils/quantity.ts';
 import { isByState, isDeductible, stockStatus } from './measures.ts';
+import { combineRepeatedRows } from './recipeRows.ts';
 
 export type CookReviewItem = {
   recipeItem: RecipeItem;
@@ -63,8 +64,8 @@ const chosenOption = (group: CookReviewGroup, selection: Record<string, string>)
 export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, data: Kitchen): CookReviewModel {
   const itemById = new Map(data.items.map(item => [item.id, item]));
   const stockByItemId = new Map(data.inventory.filter(row => row.active).map(row => [row.itemId, row]));
-  const rows = data.recipeItems
-    .filter(recipeItem => recipeItem.recipeId === recipeId)
+  // A food the recipe repeats is one row with the total: the panel keys amounts by food.
+  const rows = combineRepeatedRows(data.recipeItems.filter(recipeItem => recipeItem.recipeId === recipeId))
     .flatMap((recipeItem): CookReviewItem[] => {
       const item = itemById.get(recipeItem.itemId);
       if (!item || !item.active) return [];

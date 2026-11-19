@@ -72,6 +72,18 @@ class FakeSheet {
     return this;
   }
 
+  // Like Google's: the rows below move up.
+  deleteRows(rowPosition, howMany) {
+    if (rowPosition < 1 || howMany < 1) throw new Error(`Bad delete ${rowPosition},${howMany}`);
+    this.rows.splice(rowPosition - 1, howMany);
+    this.log('deleteRows', rowPosition, 1, howMany, 0);
+    return this;
+  }
+
+  deleteRow(rowPosition) {
+    return this.deleteRows(rowPosition, 1);
+  }
+
   put(row, column, value) {
     while (this.rows.length < row) this.rows.push([]);
     this.rows[row - 1][column - 1] = value;

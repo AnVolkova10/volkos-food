@@ -344,6 +344,39 @@ function rowToObject(row, headerMap) {
   return object;
 }
 
+// The rows whose `field` cell holds `value`, read straight from the sheet: a row the reads skip still counts.
+function findRowNumbers(context, field, value) {
+  const sheet = context.sheet;
+  const lastRow = sheet.getLastRow();
+  const rows = [];
+
+  if (!value || lastRow < 2 || !context.headerMap[field]) return rows;
+
+  sheet.getRange(2, context.headerMap[field], lastRow - 1, 1).getValues().forEach(function (cells, index) {
+    if (parseString(cells[0]) === value) rows.push(index + 2);
+  });
+
+  return rows;
+}
+
+// Ascending row numbers grouped in runs of consecutive rows, so each run is written or removed in one call.
+function consecutiveRuns(rowNumbers) {
+  const runs = [];
+
+  rowNumbers.forEach(function (rowNumber) {
+    const last = runs[runs.length - 1];
+
+    if (last && rowNumber === last.start + last.count) {
+      last.count += 1;
+      last.rows.push(rowNumber);
+    } else {
+      runs.push({ start: rowNumber, count: 1, rows: [rowNumber] });
+    }
+  });
+
+  return runs;
+}
+
 function appendObjectRow(sheet, headerMap, objectValue) {
   const lastColumn = sheet.getLastColumn();
   const row = new Array(lastColumn).fill('');

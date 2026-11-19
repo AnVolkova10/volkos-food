@@ -52,6 +52,9 @@ function Kitchen() {
   const [busy, setBusy] = useState(false);
   const [visited, setVisited] = useState({ item: false, recipe: false });
   const [editId, setEditId] = useState<string>();
+  // Each time a recipe's editor opens it starts from the recipe as it is, not from what was left in it last time.
+  const [recipeEdit, setRecipeEdit] = useState<{ id: string; session: number }>();
+  const [editingRecipe, setEditingRecipe] = useState(false);
 
   const recipeId = route.path.startsWith('/receta/') ? decodeURIComponent(route.path.slice('/receta/'.length)) : null;
   const section = recipeId || route.path === '/recetas' ? '/recetas' : route.path === '/compras' ? '/compras' : '/';
@@ -59,12 +62,17 @@ function Kitchen() {
   const panel = route.params.panel;
   const openEditId = panel === 'alimento' ? route.params.id : undefined;
   const addingItem = panel === 'alimento' && !openEditId;
-  const addingRecipe = panel === 'receta';
+  const openRecipeEditId = panel === 'receta' ? route.params.id : undefined;
+  const addingRecipe = panel === 'receta' && !openRecipeEditId;
 
   // Remember what was opened so a closing panel keeps its content while it slides away.
   if (openEditId && openEditId !== editId) setEditId(openEditId);
   if (addingItem && !visited.item) setVisited(current => ({ ...current, item: true }));
   if (addingRecipe && !visited.recipe) setVisited(current => ({ ...current, recipe: true }));
+  if (Boolean(openRecipeEditId) !== editingRecipe) {
+    setEditingRecipe(Boolean(openRecipeEditId));
+    if (openRecipeEditId) setRecipeEdit(current => ({ id: openRecipeEditId, session: (current?.session ?? 0) + 1 }));
+  }
 
   useEffect(() => {
     const refreshIfStale = () => {
@@ -126,6 +134,9 @@ function Kitchen() {
           <RecipeForm onBusyChange={addingRecipe ? setBusy : undefined} onSaved={id => navigate(`/receta/${encodeURIComponent(id)}`, {}, { replace: true })} />
         </Sheet>
       ) : null}
+      <Sheet open={Boolean(openRecipeEditId)} title="Editar receta" busy={busy} wide onClose={close}>
+        {recipeEdit ? <RecipeForm key={`${recipeEdit.id}:${recipeEdit.session}`} recipeId={recipeEdit.id} onBusyChange={openRecipeEditId ? setBusy : undefined} onSaved={() => closePanel()} /> : null}
+      </Sheet>
       <Sheet open={panel === 'ajustes'} title="Ajustes" onClose={closePanel}>
         <SettingsPanel />
       </Sheet>

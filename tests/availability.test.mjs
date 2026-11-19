@@ -106,12 +106,22 @@ test('E16: one missing thing of any kind is «falta poco», two are «no disponi
   assert.equal(butter.availabilityState, 'missing_few');
   assert.deepEqual(ids(butter.missingRequiredItems), ['cream']);
 
-  // At its minimum is not missing: it only shows as running low.
+  // At its minimum is not missing: it only shows as running low (once: the two egg rows are one food).
   const low = kitchen();
   set(low, 'Inventory', 'egg', { quantity: 5 });
   const eggs = recipesOf(low).egg_twice;
   assert.equal(eggs.availabilityState, 'available');
-  assert.deepEqual(eggs.lowStockWarnings.map(entry => [entry.itemId, entry.status]), [['egg', 'low'], ['egg', 'low']]);
+  assert.deepEqual(eggs.lowStockWarnings.map(entry => [entry.itemId, entry.status]), [['egg', 'low']]);
+});
+
+test('a food a recipe repeats counts once, with the total: 2 eggs are not enough for 1 + 2 (E8)', () => {
+  const tabs = kitchen();
+  set(tabs, 'Inventory', 'egg', { quantity: 2 });
+  const short = recipesOf(tabs).egg_twice;
+  assert.equal(short.availabilityState, 'missing_few');
+  assert.deepEqual(short.missingRequiredItems.map(entry => [entry.itemId, entry.requiredQuantity]), [['egg', 3]]);
+  set(tabs, 'Inventory', 'egg', { quantity: 3 });
+  assert.equal(stateOf(tabs, 'egg_twice'), 'available');
 });
 
 test('a supply short of stock warns without blocking', () => {

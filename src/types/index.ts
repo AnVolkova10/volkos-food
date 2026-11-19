@@ -175,8 +175,7 @@ export type AppsScriptAction =
   | 'upsertItemPrice'
   | 'consumeInventory'
   | 'addItem'
-  | 'addRecipe'
-  | 'addRecipeItem';
+  | 'saveRecipe';
 
 export type AppsScriptRequestMethod = 'GET' | 'POST';
 
@@ -215,12 +214,10 @@ export type AddItemResponseData = {
   item: Item | null;
 };
 
-export type AddRecipeResponseData = {
+// The recipe as the reads give it, and its rows when the save sent them (null when it did not touch them).
+export type SaveRecipeResponseData = {
   recipe: Recipe | null;
-};
-
-export type AddRecipeItemResponseData = {
-  recipeItem: RecipeItem | null;
+  recipeItems: RecipeItem[] | null;
 };
 
 export type UpdateItemResponseData = {
@@ -263,7 +260,8 @@ export type UpdateItemPayload = AddItemPayload & {
   originalId: string;
 };
 
-export type AddRecipePayload = {
+// A recipe's columns as a save sends them.
+export type RecipeFields = {
   id: string;
   name: string;
   description?: string;
@@ -278,21 +276,23 @@ export type AddRecipePayload = {
   active?: boolean;
 };
 
-export type AddRecipeItemPayload = {
-  recipeId: string;
+// One ingredient as a save sends it; the recipe it belongs to is the one being saved.
+export type RecipeRowPayload = {
   itemId: string;
   quantity?: number | null;
   unit?: string;
-  requirement?: RecipeRequirement;
+  requirement?: 'required' | 'optional';
   groupId?: string;
   groupRule?: RecipeItemGroupRule | '';
   notes?: string;
 };
 
-export type AddRecipeWithItemsPayload = {
-  recipe: AddRecipePayload;
-  recipeItems: AddRecipeItemPayload[];
-};
+// saveRecipe: without originalId it creates the recipe with all its ingredients; with it, it edits that one. Of
+// `recipe` only what is sent changes, and `recipeItems`, when sent, replaces the recipe's rows. Archiving sends only
+// `{ active: false }`.
+export type SaveRecipePayload =
+  | { originalId?: undefined; recipe: RecipeFields; recipeItems: RecipeRowPayload[] }
+  | { originalId: string; recipe?: Partial<Omit<RecipeFields, 'id'>>; recipeItems?: RecipeRowPayload[] };
 
 export type UpsertItemPricePayload = {
   itemId: string;

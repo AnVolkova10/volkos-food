@@ -507,6 +507,9 @@ function validateModel(model) {
     const recipe = recipeIds[recipeItem.recipeId];
     const item = itemIds[recipeItem.itemId];
     const key = recipeItem.recipeId + '::' + recipeItem.itemId;
+    // The rows of an archived recipe stay, so restoring it brings it back whole: that is how archiving looks, and
+    // neither it nor an archived food in it is a problem to report.
+    const archived = Boolean(recipe && !recipe.active);
 
     if (!recipe) {
       errors.push(createIssue({
@@ -516,15 +519,6 @@ function validateModel(model) {
         severity: 'error',
         code: 'broken_reference',
         message: 'RecipeItems.recipeId no existe en Recipes: ' + recipeItem.recipeId + '.',
-      }));
-    } else if (!recipe.active) {
-      errors.push(createIssue({
-        tab: RECIPE_ITEMS_SHEET_NAME,
-        id: key,
-        field: 'recipeId',
-        severity: 'warning',
-        code: 'inactive_reference',
-        message: 'RecipeItems referencia una receta inactiva: ' + recipeItem.recipeId + '.',
       }));
     }
 
@@ -537,7 +531,7 @@ function validateModel(model) {
         code: 'broken_reference',
         message: 'RecipeItems.itemId no existe en Items: ' + recipeItem.itemId + '.',
       }));
-    } else if (!item.active) {
+    } else if (!item.active && !archived) {
       errors.push(createIssue({
         tab: RECIPE_ITEMS_SHEET_NAME,
         id: key,

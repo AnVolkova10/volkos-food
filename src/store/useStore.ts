@@ -5,7 +5,6 @@ import { foodApi } from '@/services/foodApi';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import type {
   AddItemPayload,
-  AddRecipeWithItemsPayload,
   ApiResponse,
   AvailableRecipe,
   CookRecipePayload,
@@ -16,6 +15,7 @@ import type {
   ItemPrice,
   Recipe,
   RecipeItem,
+  SaveRecipePayload,
   StockState,
   UpdateInventoryItemPayload,
   UpdateItemPayload,
@@ -54,7 +54,8 @@ export type ResourceStatus = {
 };
 
 export type WriteResult<TData> = { ok: true; data: TData } | { ok: false; error: DataIssue };
-export type RecipeWriteResult = WriteResult<Recipe> & { partialRecipeId?: string };
+// A saved recipe, and its rows when the save sent them.
+export type SavedRecipe = { recipe: Recipe; recipeItems: RecipeItem[] | null };
 
 export type Toast = { id: number; tone: 'ok' | 'error'; message: string };
 
@@ -82,7 +83,8 @@ export type Store = ResourceData & {
   addItem: (payload: AddItemPayload) => Promise<WriteResult<Item>>;
   updateItem: (payload: UpdateItemPayload) => Promise<WriteResult<Item>>;
   upsertItemPrice: (payload: UpsertItemPricePayload) => Promise<WriteResult<ItemPrice>>;
-  addRecipeWithItems: (payload: AddRecipeWithItemsPayload) => Promise<RecipeWriteResult>;
+  // Creates, edits or archives a recipe with all its ingredients, in one request.
+  saveRecipe: (payload: SaveRecipePayload) => Promise<WriteResult<SavedRecipe>>;
   cookRecipe: (payload: CookRecipePayload) => Promise<WriteResult<CookRecipeResponseData>>;
   notify: (tone: Toast['tone'], message: string) => void;
   dismissToast: (id: number) => void;
@@ -464,26 +466,18 @@ export const useStore = create<Store>((set, get) => {
       return { ok: true, data: saved };
     }, 'No se pudo guardar el precio.')),
 
-    addRecipeWithItems: payload => write(() => guarded<RecipeWriteResult>(async () => {
-      const recipeResponse = await foodApi.addRecipe(payload.recipe);
-      const created = recipeResponse.data.recipe;
-      if (!recipeResponse.ok || !created) return failed(recipeResponse, 'No se pudo agregar la receta.');
-      set(state => ({ recipes: upsertBy(state.recipes, created, recipe => recipe.id === created.id) }));
-
-      const saved: RecipeItem[] = [];
-      let failure: RecipeWriteResult | null = null;
-      for (const recipeItem of payload.recipeItems) {
-        const response = await foodApi.addRecipeItem({ ...recipeItem, recipeId: created.id });
-        const row = response.data.recipeItem;
-        if (!response.ok || !row) {
-          failure = { ...failed(response, 'La receta se creó, pero no se pudieron guardar todos sus ingredientes.'), partialRecipeId: created.id };
-          break;
-        }
-        saved.push(row);
-      }
-      set(state => ({ recipeItems: [...state.recipeItems, ...saved] }));
-      return failure ?? { ok: true, data: created };
-    }, 'No se pudo agregar la receta.')),
+    // The backend checks everything before writing: either the whole recipe is saved or nothing is.
+    saveRecipe: payload => write(() => guarded<WriteResult<SavedRecipe>>(async () => {
+      const response = await foodApi.saveRecipe(payload);
+      const recipe = response.data.recipe;
+      if (!response.ok || !recipe) return failed(response, 'No se pudo guardar la receta.');
+      const rows = response.data.recipeItems;
+      set(state => ({
+        recipes: upsertBy(state.recipes, recipe, candidate => candidate.id === recipe.id),
+        ...(rows ? { recipeItems: [...state.recipeItems.filter(row => row.recipeId !== recipe.id), ...rows] } : {}),
+      }));
+      return { ok: true, data: { recipe, recipeItems: rows } };
+    }, 'No se pudo guardar la receta.')),
 
     // The cook panel decided what is deducted; the backend checks the stock and applies exactly that.
     cookRecipe: payload => write(() => guarded<WriteResult<CookRecipeResponseData>>(async () => {

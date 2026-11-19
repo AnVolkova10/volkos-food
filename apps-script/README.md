@@ -34,15 +34,15 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 2. `npm run backend:release -- push`: reemplaza los archivos del proyecto remoto; la app todavía no cambia. Falla si clasp saltea la subida, que es lo que hace sin avisar cuando `appsscript.json` difiere del remoto (también por el fin de línea) y no puede preguntar. Si el del repo es el correcto: `push --force`.
 3. `npm run backend:release -- version "descripción"`: crea una versión inmutable y dice su número.
 4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla. Primero corre `migrateSchema`, que agrega al final las columnas o pestañas que la versión lee y todavía no están (una versión no encuentra filas si le falta una columna; la que usa la app lee las suyas por nombre, así que las nuevas no la molestan). Después, la lectura de la app (`getBootstrap`): con la clave tiene que leer, y sin ella, rechazarse. Para mover una temporal que ya existe: `test-redeploy <n>`; `migrate [test|live]` corre solo `migrateSchema`.
-5. `npm run backend:release -- write-check` y `date-check`: una llamada a cada acción de escritura sobre filas `zz_` (dos son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. La clave (la propiedad `WRITE_KEY`) sale de `BACKEND_WRITE_KEY`, en la terminal o en `.env.release`, ignorado por git: el script la manda y nunca la muestra.
+5. `npm run backend:release -- write-check` y `date-check`: las acciones de escritura sobre filas `zz_`, cada una con lo que tiene que responder (cinco llamadas son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. La clave (la propiedad `WRITE_KEY`) sale de `BACKEND_WRITE_KEY`, en la terminal o en `.env.release`, ignorado por git: el script la manda y nunca la muestra.
 6. `npm run backend:release -- backup` y `diff`: solo pueden aparecer las filas `zz_`, el `updatedAt` de la fila con vencimiento y, si la versión suma columnas, una línea `headers:` por pestaña.
 7. `npm run backend:release -- cleanup`, otro `backup` y `diff <backup del paso 1> <el último>`: solo queda ese `updatedAt`.
 8. `npm run backend:release -- promote <n> "descripción"`: la app pasa a esa versión, juzgado por la respuesta del comando y no por el listado, que tarda en actualizarse; después lee en vivo. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
 9. `npm run backend:release -- undeploy-test`.
 
-Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. Volver de la 16 a la 15 no rompe nada: la lectura vuelve a quedar abierta. Volver de la 17 a la 16, antes de migrar las medidas, tampoco: las columnas nuevas quedan y la 16 no las lee. Después de migrarlas, la 16 y la app de antes leerían 1200 g de fideos como 1200 paquetes: primero se aplica el rollback de la migración (`npm run sheets -- patch .sheets-backups/<fecha>-measures-rollback.json`, que devuelve cada celda que cambió, unidades y cantidades incluidas), después `promote 16` y el frontend anterior. Ese rollback tiene las cantidades del 19/11: es exacto hasta el primer cambio de stock; después pisaría lo nuevo, así que hay que revisar las cantidades a mano. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
+Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. Volver de la 16 a la 15 no rompe nada: la lectura vuelve a quedar abierta. Volver de la 17 a la 16, antes de migrar las medidas, tampoco: las columnas nuevas quedan y la 16 no las lee. Después de migrarlas, la 16 y la app de antes leerían 1200 g de fideos como 1200 paquetes: primero se aplica el rollback de la migración (`npm run sheets -- patch .sheets-backups/<fecha>-measures-rollback.json`, que devuelve cada celda que cambió, unidades y cantidades incluidas), después `promote 16` y el frontend anterior. Ese rollback tiene las cantidades del 19/11: es exacto hasta el primer cambio de stock; después pisaría lo nuevo, así que hay que revisar las cantidades a mano. Volver de la 18 a la 17 no toca la planilla: no suma columnas, y las recetas que guardó se leen igual. Pero la app que usa `saveRecipe` no podría guardar recetas («acción no soportada»): también hay que volver atrás el frontend. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
 
-La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, la 15 quita lo que la app ya no usa (las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`), la 16 pide la clave también para leer y la 17 suma cómo se lleva cada alimento (`track`, `container`, `content`) y el estado del stock (`state`), sin cambiar nada de lo anterior.
+La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, la 15 quita lo que la app ya no usa (las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`), la 16 pide la clave también para leer y la 17 suma cómo se lleva cada alimento (`track`, `container`, `content`) y el estado del stock (`state`), sin cambiar nada de lo anterior. La 18 suma `saveRecipe`: crear, editar y archivar una receta con todos sus ingredientes en un pedido. Las filas de una receta archivada dejan de generar avisos.
 
 ## Configuración del web app
 
@@ -200,6 +200,53 @@ Esperado:
 - Un alimento que aparece dos veces se suma antes de validar. Redondea y toca solo la cantidad y `updatedAt`, una escritura por fila, con candado.
 - Devuelve `data.inventory` con las filas que cambiaron. Lo que quedó en 0 o en su mínimo lo calcula la app.
 
+### Recetas: `saveRecipe`
+
+Una receta con todos sus ingredientes en un pedido (versión 18). Sin `originalId`, la crea; con `originalId`, edita esa receta. `recipeItems` es la lista entera: reemplaza las filas que la receta tiene en `RecipeItems`.
+
+```json
+{
+  "action": "saveRecipe",
+  "payload": {
+    "recipe": { "id": "arroz_con_huevo", "name": "Arroz con huevo", "servings": 1, "time": 20, "meal": ["lunch"] },
+    "recipeItems": [
+      { "itemId": "rice", "quantity": 1 },
+      { "itemId": "egg", "quantity": 2, "notes": "fritos" },
+      { "itemId": "salt" },
+      { "itemId": "onion", "quantity": 1, "groupId": "cebollas" },
+      { "itemId": "red_onion", "quantity": 1, "groupId": "cebollas" },
+      { "itemId": "frying_pan", "requirement": "optional" }
+    ]
+  },
+  "key": "la clave, solo si WRITE_KEY tiene valor"
+}
+```
+
+Para editar: `{ "originalId": "arroz_con_huevo", "recipe": { "name": "…" }, "recipeItems": [...] }`. De `recipe` cambian solo las columnas que llegan. Sin `recipeItems`, las filas no se tocan. Archivar es `{ "originalId": "…", "recipe": { "active": false } }`; recuperar, lo mismo con `true`.
+
+Esperado:
+
+- Valida todo antes de la primera escritura y, con un error, no escribe nada:
+  - un id que ya existe al crear (`duplicate_id`);
+  - una receta que no existe al editar (`missing_recipe`);
+  - cambiar el id al editar (`id_change_unsupported`);
+  - sin nombre, o sin ingredientes (`missing_required_field`);
+  - un alimento repetido (`duplicate_relation`);
+  - un alimento inexistente (`broken_reference`);
+  - una unidad distinta a la del alimento (`unit_mismatch`);
+  - un ingrediente o preparación sin cantidad (`missing_required_field`);
+  - una cantidad que no es número, es negativa o es 0 (`invalid_number`);
+  - `requirement` que no es `required` ni `optional` (`invalid_enum`: `base` ya no se escribe);
+  - un grupo «uno de» opcional (`invalid_group_requirement`).
+- Cada fila queda como la devuelven las lecturas:
+  - la unidad vacía toma la del alimento;
+  - lo que va por estado y los utensilios quedan sin cantidad ni unidad;
+  - un `groupId` sin `groupRule` es `one_of`.
+- Las filas de la receta se buscan por la celda `recipeId`, así que también se reemplaza una fila que las lecturas saltean, por ejemplo una con un número roto. Las que ya tiene se reescriben donde están, en una escritura por tramo seguido. Las nuevas van al final en una sola escritura, y las que sobran se borran de abajo hacia arriba. Las filas de otras recetas no se escriben.
+- Primero van las filas y al final la fila de `Recipes`: si un alta se corta en el medio, mandarla de nuevo reemplaza las filas que dejó en vez de duplicarlas.
+- Devuelve `data.recipe` y `data.recipeItems`: las filas guardadas, o `null` si no se mandaron.
+- Las filas de una receta archivada no generan avisos: quedan para que recuperarla la traiga entera.
+
 ## Actions disponibles
 
 GET (con `key` en la dirección cuando `WRITE_KEY` tiene valor):
@@ -214,8 +261,8 @@ POST (con `key` en el cuerpo cuando `WRITE_KEY` tiene valor):
 - `consumeInventory`
 - `addItem`
 - `upsertItemPrice`
-- `addRecipe`
-- `addRecipeItem`
+- `saveRecipe`: crear, editar o archivar una receta con todos sus ingredientes.
+- `addRecipe` y `addRecipeItem`: las usaba la app antes de la 18. Se quitan cuando ninguna pestaña abierta las use.
 
 ## Shape de respuesta
 

@@ -1,13 +1,11 @@
 import type {
   AddItemPayload,
   AddItemResponseData,
-  AddRecipeItemPayload,
-  AddRecipeItemResponseData,
-  AddRecipePayload,
-  AddRecipeResponseData,
   BootstrapResponseData,
   ConsumeInventoryPayload,
   ConsumeInventoryResponseData,
+  SaveRecipePayload,
+  SaveRecipeResponseData,
   UpdateItemPayload,
   UpdateItemResponseData,
   UpsertItemPricePayload,
@@ -43,21 +41,13 @@ export function addItem(payload: AddItemPayload) {
   });
 }
 
-export function addRecipe(payload: AddRecipePayload) {
-  return requestAppsScript<AddRecipeResponseData, AddRecipePayload>({
-    action: 'addRecipe',
+// A recipe with all its ingredients in one request: create, edit or archive (version 18).
+export function saveRecipe(payload: SaveRecipePayload) {
+  return requestAppsScript<SaveRecipeResponseData, SaveRecipePayload>({
+    action: 'saveRecipe',
     method: 'POST',
     payload,
-    fallbackData: { recipe: null },
-  });
-}
-
-export function addRecipeItem(payload: AddRecipeItemPayload) {
-  return requestAppsScript<AddRecipeItemResponseData, AddRecipeItemPayload>({
-    action: 'addRecipeItem',
-    method: 'POST',
-    payload,
-    fallbackData: { recipeItem: null },
+    fallbackData: { recipe: null, recipeItems: null },
   });
 }
 
@@ -92,8 +82,7 @@ export function consumeInventory(payload: ConsumeInventoryPayload) {
 export const foodApi = {
   getBootstrap,
   addItem,
-  addRecipe,
-  addRecipeItem,
+  saveRecipe,
   updateItem,
   upsertItemPrice,
   updateInventoryItem,

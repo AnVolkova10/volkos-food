@@ -8,15 +8,20 @@ import { RECIPE_DIFFICULTY_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS
 import { unitLabel } from '@/utils/quantity';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeRequirement } from '@/types';
-import { navigate } from '@/app/router';
 import {
-  buildAddRecipeWithItemsPayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
+  buildEditFormValues, buildSaveRecipePayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
   createRecipeItemFormRow, createUniqueRecipeId, mergeOptions, normalizeText, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
 import forms from './forms.module.css';
 
-type RecipeFormProps = { onBusyChange?: (busy: boolean) => void; onSaved: (recipeId: string) => void };
+type RecipeFormProps = {
+  // The recipe to edit; without it, the form creates a new one.
+  recipeId?: string;
+  onBusyChange?: (busy: boolean) => void;
+  // After creating, editing, archiving or restoring.
+  onSaved: (recipeId: string) => void;
+};
 
 const KINDS = [
   { value: 'food', label: 'Alimentos' },
@@ -24,42 +29,58 @@ const KINDS = [
   { value: 'supply', label: 'Insumos' },
 ] as const;
 
-export function RecipeForm({ onBusyChange, onSaved }: RecipeFormProps) {
+export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps) {
   const items = useStore(state => state.items);
   const recipes = useStore(state => state.recipes);
+  const recipeItems = useStore(state => state.recipeItems);
   const itemsStatus = useStore(state => state.status.items);
   const recipesStatus = useStore(state => state.status.recipes);
+  const recipeItemsStatus = useStore(state => state.status.recipeItems);
   const load = useStore(state => state.load);
-  const addRecipeWithItems = useStore(state => state.addRecipeWithItems);
+  const saveRecipe = useStore(state => state.saveRecipe);
   const notify = useStore(state => state.notify);
 
+  const editing = recipeId !== undefined;
+  const original = editing ? recipes.find(recipe => recipe.id === recipeId) : undefined;
   const [form, setForm] = useState<RecipeFormValues>(createInitialFormValues);
+  const [loadedId, setLoadedId] = useState<string | null>(null);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [useManualId, setUseManualId] = useState(false);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('food');
-  const [partialSavedRecipeId, setPartialSavedRecipeId] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [openRow, setOpenRow] = useState<string | null>(null);
+  const [confirmingArchive, setConfirmingArchive] = useState(false);
   const summary = useRef<HTMLDivElement>(null);
+  const keepArchiving = useRef<HTMLButtonElement>(null);
 
   useEffect(() => { onBusyChange?.(isSaving); return () => onBusyChange?.(false); }, [isSaving, onBusyChange]);
+  useEffect(() => { if (confirmingArchive) keepArchiving.current?.focus(); }, [confirmingArchive]);
+
+  // A new recipe needs the real list of ids; an edit, the recipe as the sheet has it now, because saving replaces
+  // all its ingredients and a stale copy would undo changes made elsewhere. Both wait for this visit's read.
+  const ready = itemsStatus.loaded && recipesStatus.fresh && (!editing || recipeItemsStatus.fresh);
+  if (editing && ready && original && loadedId !== recipeId) {
+    setLoadedId(recipeId);
+    setForm(buildEditFormValues(original, recipeItems));
+  }
+  const loaded = !editing || loadedId === recipeId;
+  const lost = editing && ready && !original;
 
   const activeItems = useMemo(() => items.filter(item => item.active).sort((a, b) => a.name.localeCompare(b.name, 'es')), [items]);
-  const itemById = useMemo(() => new Map(activeItems.map(item => [item.id, item])), [activeItems]);
+  // Every food, archived ones too, so a recipe being edited still names what it had.
+  const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
   const selectedIds = new Set(form.recipeItems.map(row => row.itemId));
   const needle = normalizeText(search);
   const matching = activeItems.filter(item =>
     (kind === 'food' ? item.kind === 'ingredient' || item.kind === 'prep' : item.kind === kind)
     && normalizeText(`${item.name} ${item.cat}`).includes(needle));
-  const effectiveForm = { ...form, id: partialSavedRecipeId ?? (useManualId ? form.id : createUniqueRecipeId(form.name, recipes)) };
-  const validationErrors = validateRecipeForm(effectiveForm, recipes, itemById);
+  const effectiveForm = { ...form, id: recipeId ?? (useManualId ? form.id : createUniqueRecipeId(form.name, recipes)) };
+  const validationErrors = validateRecipeForm(effectiveForm, recipes, itemById, recipeId);
   const visibleErrors = !isSaving && hasTriedSubmit ? validationErrors : [];
-  // A new recipe needs the real list of ids, so it waits for the sheet.
-  const ready = itemsStatus.loaded && recipesStatus.fresh;
-  const locked = isSaving || Boolean(partialSavedRecipeId);
+  const locked = isSaving || !loaded || lost;
 
   const mealOptions = mergeOptions(RECIPE_MEAL_OPTIONS, createOptionsFromValues(recipes.flatMap(recipe => recipe.meal)), createOptionsFromValues(form.meal));
   const difficultyOptions = mergeOptions(RECIPE_DIFFICULTY_OPTIONS, createOptionsFromValues(recipes.map(recipe => recipe.difficulty)));
@@ -96,10 +117,14 @@ export function RecipeForm({ onBusyChange, onSaved }: RecipeFormProps) {
     setUseManualId(false);
     setSearch('');
     setKind('food');
-    setPartialSavedRecipeId(null);
     setProblem(null);
     setDetailsOpen(false);
     setOpenRow(null);
+  };
+
+  const showProblem = (message: string) => {
+    setProblem(message);
+    requestAnimationFrame(() => summary.current?.focus());
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -110,39 +135,49 @@ export function RecipeForm({ onBusyChange, onSaved }: RecipeFormProps) {
     if (validationErrors.length > 0) { requestAnimationFrame(() => summary.current?.focus()); return; }
     setHasTriedSubmit(false);
     setIsSaving(true);
-    const result = await addRecipeWithItems(buildAddRecipeWithItemsPayload(effectiveForm, itemById));
+    // One request: the backend saves the whole recipe or nothing.
+    const result = await saveRecipe(buildSaveRecipePayload(effectiveForm, itemById, recipeId));
     setIsSaving(false);
-    if (!result.ok) {
-      // The recipe is created before its ingredients: never create it twice
-      // when only some of the ingredients were saved.
-      if (result.partialRecipeId) setPartialSavedRecipeId(result.partialRecipeId);
-      setProblem(result.error.message);
-      requestAnimationFrame(() => summary.current?.focus());
-      return;
+    if (!result.ok) { showProblem(result.error.message); return; }
+    const { recipe } = result.data;
+    if (editing) {
+      notify('ok', `${recipe.name}: cambios guardados`);
+    } else {
+      reset();
+      notify('ok', `${recipe.name} ya está en tu recetario`);
     }
-    reset();
-    notify('ok', `${result.data.name} ya está en tu recetario`);
-    onSaved(result.data.id);
+    onSaved(recipe.id);
+  };
+
+  // Archiving keeps the recipe and its ingredients: it only leaves the recipe book, and comes back the same.
+  const setActive = async (active: boolean) => {
+    if (!recipeId || isSaving) return;
+    setProblem(null);
+    setIsSaving(true);
+    const result = await saveRecipe({ originalId: recipeId, recipe: { active } });
+    setIsSaving(false);
+    setConfirmingArchive(false);
+    if (!result.ok) { showProblem(result.error.message); return; }
+    notify('ok', active ? `${result.data.recipe.name} volvió al recetario` : `${result.data.recipe.name} quedó archivada`);
+    onSaved(recipeId);
   };
 
   return (
     <form className={forms.form} onSubmit={submit} noValidate>
       <fieldset className={forms.fields} disabled={locked}>
-        {!ready ? (
+        {lost ? (
+          <div className={ui.error} role="alert">
+            <strong>No encontramos esta receta.</strong>
+            <span>Puede que se haya borrado de la planilla.</span>
+          </div>
+        ) : !ready ? (
           <div className={ui.notice} role="status">
             {recipesStatus.error && !recipesStatus.loading
               ? <>No pudimos leer tu recetario. <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => { void load('recipes', true); void load('items'); }}>Reintentar</button></>
-              : <><span className={ui.spinner} /> Trayendo tu recetario al día…</>}
+              : <><span className={ui.spinner} /> {editing ? 'Trayendo la receta al día…' : 'Trayendo tu recetario al día…'}</>}
           </div>
         ) : null}
-        {partialSavedRecipeId ? (
-          <div className={ui.error} role="alert" ref={summary} tabIndex={-1}>
-            <strong>La receta se creó, pero no se guardaron todos los ingredientes.</strong>
-            {problem ? <span>{problem}</span> : null}
-            <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => navigate(`/receta/${encodeURIComponent(partialSavedRecipeId)}`, {}, { replace: true })}>Ver la receta creada</button>
-            <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={reset}>Empezar otra</button>
-          </div>
-        ) : problem || visibleErrors.length > 0 ? (
+        {problem || visibleErrors.length > 0 ? (
           <div className={ui.error} role="alert" ref={summary} tabIndex={-1}>
             {problem ? <><strong>No se pudo guardar.</strong><span>{problem} Lo que escribiste sigue acá.</span></>
               : <><strong>Falta un detalle</strong><ul>{visibleErrors.map(message => <li key={message}>{message}</li>)}</ul></>}
@@ -222,20 +257,34 @@ export function RecipeForm({ onBusyChange, onSaved }: RecipeFormProps) {
             </fieldset>
             <label className={ui.field}><span className={ui.label}>Enlace a una foto</span><input className={ui.input} value={form.img} onChange={event => update('img', event.target.value)} placeholder="https://…" inputMode="url" /></label>
             <label className={ui.field}><span className={ui.label}>Notas</span><textarea className={ui.textarea} rows={2} value={form.notes} onChange={event => update('notes', event.target.value)} /></label>
-            <label className={ui.check}><input type="checkbox" checked={form.active} onChange={event => update('active', event.target.checked)} />Mostrar en mi recetario</label>
-            <label className={ui.field}>
-              <span className={ui.label}>Identificador</span>
-              <input className={ui.input} value={effectiveForm.id} onChange={event => { setUseManualId(true); update('id', event.target.value); }} placeholder="Sale del nombre" />
-              {useManualId ? <button type="button" className={`${ui.ghost} ${ui.small}`} style={{ justifySelf: 'start' }} onClick={() => setUseManualId(false)}>Volver al automático</button> : <span className={ui.hint}>Se arma solo con el nombre.</span>}
-            </label>
+            {/* The id is in the address of the recipe: it is chosen once, when it is created. */}
+            {editing ? null : (
+              <label className={ui.field}>
+                <span className={ui.label}>Identificador</span>
+                <input className={ui.input} value={effectiveForm.id} onChange={event => { setUseManualId(true); update('id', event.target.value); }} placeholder="Sale del nombre" />
+                {useManualId ? <button type="button" className={`${ui.ghost} ${ui.small}`} style={{ justifySelf: 'start' }} onClick={() => setUseManualId(false)}>Volver al automático</button> : <span className={ui.hint}>Se arma solo con el nombre.</span>}
+              </label>
+            )}
           </div>
         </section>
       </fieldset>
 
       <div className={forms.footer}>
-        <button className={ui.button} type="submit" disabled={locked || !ready}>
-          {isSaving ? <><span className={ui.spinner} /> Guardando…</> : 'Guardar receta'}
-        </button>
+        {confirmingArchive && original ? (
+          <div className={forms.confirm} role="group" aria-labelledby="archive-question">
+            <p id="archive-question"><strong>¿Archivar «{original.name}»?</strong> Deja de aparecer en Recetas. La recuperás desde Ajustes.</p>
+            <button type="button" className={`${ui.button} ${forms.danger}`} disabled={isSaving} onClick={() => void setActive(false)}>
+              {isSaving ? <><span className={ui.spinner} /> Archivando…</> : 'Archivar'}
+            </button>
+            <button type="button" ref={keepArchiving} className={ui.quiet} disabled={isSaving} onClick={() => setConfirmingArchive(false)}>Cancelar</button>
+          </div>
+        ) : <>
+          <button className={ui.button} type="submit" disabled={locked || !ready}>
+            {isSaving ? <><span className={ui.spinner} /> Guardando…</> : editing ? 'Guardar cambios' : 'Guardar receta'}
+          </button>
+          {original?.active ? <button type="button" className={`${ui.ghost} ${forms.archive}`} disabled={locked} onClick={() => setConfirmingArchive(true)}>Archivar</button> : null}
+          {original && !original.active ? <button type="button" className={ui.quiet} disabled={locked} onClick={() => void setActive(true)}>Recuperar</button> : null}
+        </>}
       </div>
     </form>
   );

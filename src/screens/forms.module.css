@@ -58,6 +58,13 @@
   background: linear-gradient(to bottom, rgb(249 239 223 / 0), var(--cloth) 34%);
 }
 .footer > :first-child { flex: 0 1 auto; min-width: 150px; }
+/* Archiving a recipe: a quiet button that asks first, in the footer itself. */
+.footer .archive { margin-right: auto; color: var(--danger); }
+.footer .danger { background: var(--danger); }
+.footer:has(> .confirm) { background: var(--cloth); box-shadow: 0 -10px 24px rgb(74 43 24 / .1); }
+.footer > .confirm { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 10px; min-width: 0; padding: 0; animation: rise-in .2s var(--ease); }
+.confirm p { flex: 1 1 260px; font-size: 14px; line-height: 1.4; color: var(--ink-soft); }
+.confirm p strong { color: var(--ink); }
 
 .waiting { display: grid; justify-items: center; gap: 14px; padding: 56px 16px; text-align: center; color: var(--ink-soft); }
 

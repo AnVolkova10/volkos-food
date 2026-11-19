@@ -1,13 +1,16 @@
-// Rules of the recipe form: validation and the payloads the backend expects.
-import { isByState } from '@/domain/measures';
+// Rules of the recipe form: validation and the payload of saveRecipe, to create a recipe or edit one.
 import type {
-  AddRecipeItemPayload,
-  AddRecipePayload,
   FieldOption,
   Item,
   Recipe,
+  RecipeFields,
+  RecipeItem,
   RecipeRequirement,
+  RecipeRowPayload,
+  SaveRecipePayload,
 } from '@/types';
+import { isByState } from '../domain/measures.ts';
+import { combineRepeatedRows } from '../domain/recipeRows.ts';
 
 export type RecipeItemFormRow = {
   localId: string;
@@ -70,20 +73,53 @@ export function createRecipeItemFormRow(item: Item): RecipeItemFormRow {
   };
 }
 
-export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], itemById: Map<string, Item>) {
+// Numbers as the form shows them: a decimal comma, nothing for no value.
+const toText = (value: number | null) => (value === null ? '' : String(value).replace('.', ','));
+
+// A recipe to edit, as the form holds it. A food the sheet repeats becomes one row with the total (E8): the form
+// keys its rows by food, and saving writes it once.
+export function buildEditFormValues(recipe: Recipe, recipeItems: RecipeItem[]): RecipeFormValues {
+  return {
+    id: recipe.id,
+    name: recipe.name,
+    description: recipe.description,
+    servings: toText(recipe.servings),
+    time: toText(recipe.time),
+    difficulty: recipe.difficulty,
+    meal: recipe.meal,
+    occasion: recipe.occasion,
+    instructions: recipe.instructions,
+    img: recipe.img,
+    notes: recipe.notes,
+    active: recipe.active,
+    recipeItems: combineRepeatedRows(recipeItems.filter(row => row.recipeId === recipe.id)).map(row => ({
+      localId: row.itemId,
+      itemId: row.itemId,
+      quantity: toText(row.quantity),
+      unit: row.unit,
+      requirement: row.requirement === 'optional' ? 'optional' : 'required',
+      groupId: row.groupId,
+      notes: row.notes,
+    })),
+  };
+}
+
+// `editingId`: the recipe being edited keeps its id, so it does not clash with itself.
+export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], itemById: Map<string, Item>, editingId?: string) {
   const errors: string[] = [];
   const id = form.id.trim();
   if (!form.name.trim()) errors.push('Dale un nombre a la receta.');
   if (!id) errors.push('El identificador no puede quedar vacío.');
   else if (!isSnakeCase(id)) errors.push('El identificador debe usar letras sin tildes, números y guiones bajos.');
-  if (recipes.some((recipe) => recipe.id === id)) errors.push('Ese identificador ya existe. Usá el automático o elegí otro en «Más detalles».');
+  if (!editingId && recipes.some((recipe) => recipe.id === id)) errors.push('Ese identificador ya existe. Usá el automático o elegí otro en «Más detalles».');
   if (parseOptionalDecimal(form.servings) === null) errors.push('Las porciones deben ser un número mayor o igual a 0.');
   if (parseOptionalDecimal(form.time) === null) errors.push('El tiempo debe ser un número mayor o igual a 0.');
   if (form.recipeItems.length === 0) errors.push('Sumá al menos un ingrediente, utensilio o insumo.');
   form.recipeItems.forEach((row) => {
     const item = itemById.get(row.itemId);
-    const name = item?.name ?? 'El elemento seleccionado';
-    if (!item) errors.push(`${name} ya no está activo. Quitalo y elegí otro.`);
+    const name = item?.name ?? row.itemId;
+    if (!item) errors.push(`${name} ya no está en tu cocina. Quitalo y elegí otro.`);
+    else if (!item.active) errors.push(`${name} está archivado: quitalo, o recuperalo desde Ajustes.`);
     // A food that is counted or measured says how much the recipe takes: an empty amount used to count as one (M11).
     const needsAmount = item && carriesAmount(item) && (item.kind === 'ingredient' || item.kind === 'prep');
     const amount = parseOptionalDecimal(row.quantity);
@@ -94,30 +130,29 @@ export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], it
   return errors;
 }
 
-export function buildAddRecipeWithItemsPayload(form: RecipeFormValues, itemById: Map<string, Item>) {
-  const recipeId = form.id.trim();
-  const recipe: AddRecipePayload = {
-    id: recipeId,
+// The whole recipe in one request. Creating sends the id and starts it in the recipe book; editing sends every
+// column but the id (an emptied field is sent empty, so it is cleared) and the whole list of ingredients, which
+// replaces the one in the sheet.
+export function buildSaveRecipePayload(form: RecipeFormValues, itemById: Map<string, Item>, editingId?: string): SaveRecipePayload {
+  const fields: Omit<RecipeFields, 'id'> = {
     name: form.name.trim(),
     description: form.description.trim(),
-    servings: parseOptionalDecimal(form.servings),
-    time: parseOptionalDecimal(form.time),
+    servings: parseOptionalDecimal(form.servings) ?? null,
+    time: parseOptionalDecimal(form.time) ?? null,
     difficulty: form.difficulty.trim(),
     meal: form.meal,
     occasion: form.occasion.trim(),
     instructions: form.instructions.trim(),
     img: form.img.trim(),
     notes: form.notes.trim(),
-    active: form.active,
   };
-  const recipeItems: AddRecipeItemPayload[] = form.recipeItems.map((row) => {
+  const recipeItems: RecipeRowPayload[] = form.recipeItems.map((row) => {
     const groupId = row.groupId.trim();
     const item = itemById.get(row.itemId);
     const amount = !item || carriesAmount(item);
     return {
-      recipeId,
       itemId: row.itemId.trim(),
-      quantity: amount ? parseOptionalDecimal(row.quantity) : null,
+      quantity: amount ? parseOptionalDecimal(row.quantity) ?? null : null,
       unit: amount ? item?.unit ?? row.unit.trim() : '',
       requirement: groupId || row.requirement !== 'optional' ? 'required' : 'optional',
       groupId,
@@ -125,7 +160,9 @@ export function buildAddRecipeWithItemsPayload(form: RecipeFormValues, itemById:
       notes: row.notes.trim(),
     };
   });
-  return { recipe, recipeItems };
+  return editingId
+    ? { originalId: editingId, recipe: fields, recipeItems }
+    : { recipe: { id: form.id.trim(), ...fields, active: true }, recipeItems };
 }
 
 export function parseOptionalDecimal(value: string) {

@@ -6,6 +6,8 @@
 .meta li { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgb(74 43 24 / .08); font-size: 14px; font-weight: 500; color: var(--ink-soft); }
 .cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 8px; }
 .cta button { min-width: 150px; min-height: 48px; font-size: 16px; }
+.cta .edit { min-width: 0; padding: 0 18px; }
+.archived { align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .missing { font-size: 14px; color: var(--warn); font-weight: 500; }
 .notices { margin-top: 18px; }
 

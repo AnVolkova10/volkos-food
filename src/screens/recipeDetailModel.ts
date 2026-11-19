@@ -8,6 +8,7 @@ import type {
   RecipeItem,
 } from '@/types';
 import { isByState, splitRunningOut, stockStatus } from '@/domain/measures';
+import { combineRepeatedRows } from '@/domain/recipeRows';
 import { displayLabel } from '@/utils/foodPresentation';
 
 export type RowState = { label: string; tone: 'ok' | 'missing' | 'warning' | 'error' };
@@ -31,8 +32,7 @@ export function buildRecipeDetailRows(
       .map((inventoryItem) => [inventoryItem.itemId, inventoryItem]),
   );
 
-  return recipeItems
-    .filter((recipeItem) => recipeItem.recipeId === recipeId)
+  return combineRepeatedRows(recipeItems.filter((recipeItem) => recipeItem.recipeId === recipeId))
     .map((recipeItem) => ({
       recipeItem,
       item: itemById.get(recipeItem.itemId) ?? null,

@@ -32,7 +32,8 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Recetas: «Para hoy», «A la verdulería» (solo faltan frutas o verduras), «Falta poco» (falta una cosa) y «No disponible» (faltan dos o más) (19/11).
 - [x] Primero la base, después las funciones nuevas. Lo de la v1 va al backlog (18/11).
 - [x] Una sola implementación del backend, la de la app; las viejas se borran. Las versiones no se pueden borrar: quedan en el historial del script (18/11).
-- [x] «Picante rojo» de la receta de Notion = ají molido (18/11).
+- [x] «Picante rojo» de la receta de Notion = ají molido (18/11). «Dise mayo» = mayonesa y «coso ahumado» = pimentón ahumado; las verduras van obligatorias (19/11).
+- [x] Las notas V3 y V4 de Notion (18/11 a la noche) van después de la base: V3 es el Sprint 8, arreglos incluidos, y V4 va al backlog (19/11).
 - [x] La planilla de hoy es de prueba: se puede modificar o romper. Los datos reales se cargan al terminar la base (18/11).
 
 ## Sprint 0 - Base (hecho)
@@ -105,7 +106,7 @@ Objetivo: que cada alimento se lleve de la forma más simple que sirva, y que co
 - [x] El formulario de alimentos: cómo se lleva, en qué viene y cuánto trae, en qué frasco va; sin «No descontarlo al cocinar».
 - [x] Publicar el backend con su prueba previa: versión 17 (19/11). Las 14 escrituras de prueba pasaron, y el diff mostró solo las columnas nuevas.
 - [x] La copia guardada en cada dispositivo pasa a v2: la de antes tenía las cantidades en la unidad vieja.
-- [ ] **Ángela:** recargar la app en cada dispositivo y revisar la mesa, Compras y una receta (lista en el cierre del 19/11).
+- [x] **Ángela:** recargar la app en cada dispositivo y revisar la mesa, Compras y una receta (lista en el cierre del 19/11).
 
 ## Sprint 5 - Recetas
 
@@ -135,6 +136,22 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [ ] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco.
 - [ ] Armar el prompt para Codex con esa lista.
 - [ ] Recortar la plancha, sumarla al atlas y asignar cada dibujo.
+
+## Sprint 8 - V3
+
+Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los ids en castellano ya están en el backlog y las fotos de los frascos, en el Sprint 7.
+
+- [ ] El panel de agregar o editar entra desde la izquierda aunque está a la derecha, y el rebote es tosco: que entre de su lado y suave.
+- [ ] Al tocar afuera del panel de un alimento, a veces no se cierra.
+- [ ] La animación de la mesa da un salto al final, entre el movimiento y cómo queda.
+- [ ] La bandeja que se inclina con el mouse tapa cosas: el título «Frutas y verduras» y la esquina de arriba.
+- [ ] Un loader animado, lindo y profesional.
+- [ ] Que la cantidad sea exacta y no termine en 3. Desde el Sprint 4, lo que se mide se guarda exacto: revisar si sigue pasando.
+- [ ] Emojis como imágenes: a conversar dónde.
+- [ ] Recetas y Compras con diseño propio, como la mesa: Recetas como la hoja de un libro; Compras como una bolsa que se levanta, quizás con manija, con animación fluida.
+- [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba.
+- [ ] Compras: cada lugar de compra como una lista vertical, como la lista del súper de Notion. Esa lista también sirve para completar alimentos.
+- [ ] Menú «Agregar»: una naranja en vez de la palta y un libro de recetas en vez de la sartén (los dibuja Astra).
 
 ## Cosas por cerrar
 
@@ -171,4 +188,8 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [ ] Unificar los ids viejos en inglés con los nuevos en castellano.
 - [ ] Borradores de alta que sobrevivan a recargar la pestaña.
 - [ ] Español e inglés (estaba en la v1).
+- [ ] Más personas: Ángela, Aldi y su hermana (V4). Pregunta de Ángela: ¿cuánto cuesta? Compartir esta cocina no cuesta nada: alcanza con darles la clave. Cocinas separadas, o saber quién hizo qué, es trabajo nuevo, siempre dentro de lo gratis de Google.
+- [ ] Cosas de la casa (jabón, jabón líquido para la ropa, dentífrico) en otra parte de la app o más abajo (V4).
+- [ ] La app instalable como APK (V4).
+- [ ] Que la puerta sea una heladera (V4).
 - [ ] Ideas de más adelante: `docs/POST_MVP.md`.
