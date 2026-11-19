@@ -244,8 +244,9 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
           <button type="button" className={forms.moreToggle} aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)}>Más detalles <Icon name="chevron-down" size={18} /></button>
           <div className={forms.moreBody} hidden={!detailsOpen}>
             <label className={ui.field}><span className={ui.label}>Descripción corta</span><textarea className={ui.textarea} rows={2} value={form.description} onChange={event => update('description', event.target.value)} /></label>
-            <ChoiceField label="Dificultad" value={form.difficulty} options={difficultyOptions} onChange={value => update('difficulty', value)} />
-            <ChoiceField label="Ideal para" value={form.occasion} options={occasionOptions} onChange={value => update('occasion', value)} />
+            {/* Both can stay unchosen: a recipe saved without them shows it, instead of the first option. */}
+            <ChoiceField label="Dificultad" value={form.difficulty} options={difficultyOptions} placeholder="Sin elegir" onChange={value => update('difficulty', value)} />
+            <ChoiceField label="Ideal para" value={form.occasion} options={occasionOptions} placeholder="Sin elegir" onChange={value => update('occasion', value)} />
             <fieldset className={forms.group}>
               <legend className={ui.label}>Momento del día</legend>
               <div className={ui.chips}>
