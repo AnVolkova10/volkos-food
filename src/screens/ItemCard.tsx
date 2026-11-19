@@ -91,7 +91,10 @@ export function ItemCard({ entry, anchor, onClose }: ItemCardProps) {
 function StateAmount({ itemId, name, state }: { itemId: string; name: string; state: StockState }) {
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => {
+    alive.current = true;
+    return () => { alive.current = false; };
+  }, []);
   const choose = (next: StockState) => {
     setSaveState('saving');
     void useStore.getState().setStockState(itemId, next).then(result => {
