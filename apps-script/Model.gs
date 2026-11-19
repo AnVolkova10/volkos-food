@@ -490,7 +490,8 @@ function validateModel(model) {
       activeInventoryIds[inventoryItem.itemId] = inventoryItem;
     }
 
-    if (!item.active) {
+    // An archived row of an archived food is how archiving looks: nothing to report.
+    if (!item.active && inventoryItem.active) {
       errors.push(createIssue({
         tab: INVENTORY_SHEET_NAME,
         id: inventoryItem.itemId,

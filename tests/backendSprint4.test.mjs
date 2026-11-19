@@ -163,3 +163,14 @@ test('addRecipeItem: a food followed by state goes without amount or unit; a mea
   assert.equal(wrong.ok, false);
   assert.equal(wrong.errors[0].code, 'unit_mismatch');
 });
+
+test('an archived row of an archived food reads clean; an active row of one still warns', () => {
+  const tabs = kitchen();
+  tabs.Items.find(row => row[0] === 'cream')[13] = false;
+  tabs.Inventory.find(row => row[0] === 'cream')[5] = false;
+  const clean = loadBackend({ tabs }).get('getBootstrap');
+  assert.equal(clean.errors.filter(issue => issue.tab === 'Inventory').length, 0);
+  tabs.Inventory.find(row => row[0] === 'cream')[5] = true;
+  const warned = loadBackend({ tabs }).get('getBootstrap');
+  assert.deepEqual(warned.errors.filter(issue => issue.tab === 'Inventory').map(issue => issue.code), ['inactive_reference']);
+});

@@ -89,7 +89,11 @@ export type Store = ResourceData & {
   clearCache: () => void;
 };
 
-const CACHE_KEY = 'volkos-food:cache:v1';
+// v2 since Sprint 4: measured amounts moved to their measure (2,4 packages became 1200 g), so a copy saved before
+// would show, and let someone save, amounts in the old unit. The old copy is dropped.
+const CACHE_KEY = 'volkos-food:cache:v2';
+const OLD_CACHE_KEYS = ['volkos-food:cache:v1'];
+try { OLD_CACHE_KEYS.forEach(key => localStorage.removeItem(key)); } catch { /* storage unavailable */ }
 
 type CacheShape = { data: Partial<Record<SheetKey, unknown[]>>; updatedAt: Partial<Record<ResourceKey, string>> };
 

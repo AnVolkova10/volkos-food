@@ -33,17 +33,16 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 1. `npm run backend:release -- backup`.
 2. `npm run backend:release -- push`: reemplaza los archivos del proyecto remoto; la app todavía no cambia. Falla si clasp saltea la subida, que es lo que hace sin avisar cuando `appsscript.json` difiere del remoto (también por el fin de línea) y no puede preguntar. Si el del repo es el correcto: `push --force`.
 3. `npm run backend:release -- version "descripción"`: crea una versión inmutable y dice su número.
-4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla, y la lectura de la app (`getBootstrap`): con la clave tiene que leer, y sin ella, rechazarse. Para mover una temporal que ya existe: `test-redeploy <n>`.
+4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla. Primero corre `migrateSchema`, que agrega al final las columnas o pestañas que la versión lee y todavía no están (una versión no encuentra filas si le falta una columna; la que usa la app lee las suyas por nombre, así que las nuevas no la molestan). Después, la lectura de la app (`getBootstrap`): con la clave tiene que leer, y sin ella, rechazarse. Para mover una temporal que ya existe: `test-redeploy <n>`; `migrate [test|live]` corre solo `migrateSchema`.
 5. `npm run backend:release -- write-check` y `date-check`: una llamada a cada acción de escritura sobre filas `zz_` (dos son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. La clave (la propiedad `WRITE_KEY`) sale de `BACKEND_WRITE_KEY`, en la terminal o en `.env.release`, ignorado por git: el script la manda y nunca la muestra.
-6. `npm run backend:release -- backup` y `diff`: solo pueden aparecer las filas `zz_` y el `updatedAt` de la fila con vencimiento.
+6. `npm run backend:release -- backup` y `diff`: solo pueden aparecer las filas `zz_`, el `updatedAt` de la fila con vencimiento y, si la versión suma columnas, una línea `headers:` por pestaña.
 7. `npm run backend:release -- cleanup`, otro `backup` y `diff <backup del paso 1> <el último>`: solo queda ese `updatedAt`.
 8. `npm run backend:release -- promote <n> "descripción"`: la app pasa a esa versión, juzgado por la respuesta del comando y no por el listado, que tarda en actualizarse; después lee en vivo. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
 9. `npm run backend:release -- undeploy-test`.
-10. Si la versión suma columnas o pestañas, abrir una vez `?action=migrateSchema` (con `&key=<clave>` si `WRITE_KEY` tiene valor): las lecturas y los guardados ya no las crean solos.
 
-Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. Volver de la 16 a la 15 no rompe nada: la lectura vuelve a quedar abierta. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
+Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. Volver de la 16 a la 15 no rompe nada: la lectura vuelve a quedar abierta. Volver de la 17 a la 16, antes de migrar las medidas, tampoco: las columnas nuevas quedan y la 16 no las lee. Después de migrarlas, la 16 y la app de antes leerían 1200 g de fideos como 1200 paquetes: primero se aplica el rollback de la migración (`npm run sheets -- patch .sheets-backups/<fecha>-measures-rollback.json`, que devuelve cada celda que cambió, unidades y cantidades incluidas), después `promote 16` y el frontend anterior. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
 
-La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, la 15 quita lo que la app ya no usa (las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`) y la 16 pide la clave también para leer.
+La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, la 15 quita lo que la app ya no usa (las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`), la 16 pide la clave también para leer y la 17 suma cómo se lleva cada alimento (`track`, `container`, `content`) y el estado del stock (`state`), sin cambiar nada de lo anterior.
 
 ## Configuración del web app
 
@@ -107,6 +106,7 @@ Body esperado:
 Esperado:
 
 - Si `egg` existe en `Items`, crea o actualiza una fila activa en `Inventory`.
+- Lo que va por estado manda `"state": "ok" | "low" | "out"` en lugar de `quantity` (o junto con ella). Un estado solo no toca la cantidad; una fila nueva sin cantidad arranca en 0.
 - Devuelve `ok: true`.
 - Devuelve `data.inventoryItem`.
 - Completa `updatedAt`.
@@ -196,7 +196,7 @@ La app manda la lista de lo que se descuenta, armada en el panel de cocinar con 
 
 Esperado:
 
-- Valida todo antes de escribir y, con un error, no descuenta nada: lista vacía (`missing_required_field`), alimento inexistente o archivado (`broken_reference`), herramienta o insumo (`not_deductible`), cantidad que no es mayor a 0 (`invalid_number`), unidad distinta a la del alimento (`unit_mismatch`), sin fila de stock (`missing_stock`), stock que no alcanza (`not_enough_stock`).
+- Valida todo antes de escribir y, con un error, no descuenta nada: lista vacía (`missing_required_field`), alimento inexistente o archivado (`broken_reference`), herramienta, insumo o algo que va por estado (`not_deductible`), cantidad que no es mayor a 0 (`invalid_number`), unidad distinta a la del alimento (`unit_mismatch`), sin fila de stock (`missing_stock`), stock que no alcanza (`not_enough_stock`).
 - Un alimento que aparece dos veces se suma antes de validar. Redondea y toca solo la cantidad y `updatedAt`, una escritura por fila, con candado.
 - Devuelve `data.inventory` con las filas que cambiaron. Lo que quedó en 0 o en su mínimo lo calcula la app.
 
@@ -244,14 +244,18 @@ Reglas:
 ### Items
 
 ```txt
-id, name, kind, cat, unit, img, market, storage, diet, taste, base, low, notes, active
+id, name, kind, cat, unit, img, market, storage, diet, taste, base, low, notes, active, track, container, content
 ```
+
+`track` dice cómo se lleva (`docs/MEDIDAS.md`): `count` (cuántos hay, en `unit`), `measure` (cuánto hay, guardado en su medida: `unit` es `g`, `ml`, `portion` o `clove`, y la app lo muestra en envases de `content` cada uno) o `state` (solo si hay: lo dice `Inventory.state`). Vacío es `count`. `container` es el envase de lo que se mide, o el frasco de lo que va por estado. `addItem` y `updateItem` rechazan `measure` sin `content` mayor a 0; leyendo, un valor raro no esconde el alimento: se cuenta, con un aviso. `base` ya no se usa.
 
 ### Inventory
 
 ```txt
-itemId, quantity, dueDate, notes, updatedAt, active
+itemId, quantity, dueDate, notes, updatedAt, active, state
 ```
+
+`state` es `ok`, `low` u `out` (hay, queda poco, no hay) para lo que va por estado, y vacío para lo demás. Lo que se mide guarda `quantity` en su medida: 1200 g de fideos, no 2,4 paquetes.
 
 `Inventory` ya no guarda `unit` ni `storage`: esos defaults se leen desde `Items.unit` y `Items.storage`. Si la planilla todavía tiene columnas viejas `unit`/`storage`, Apps Script las preserva como columnas extra, pero no las usa.
 

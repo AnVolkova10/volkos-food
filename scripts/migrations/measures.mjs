@@ -3,9 +3,10 @@
 // changes out, for `npm run sheets -- patch`. It runs after backend version 17 added the new columns; curry is not
 // here because it is a new food and goes in through the app's API.
 //
-//   node scripts/migrations/measures.mjs <backup.json> <patch.json> [<migrated-backup.json>]
+//   node scripts/migrations/measures.mjs <backup.json> <patch.json> [<migrated-backup.json>] [--rollback <rollback.json>]
 //
-// The third file is the backup as it would look after the patch, for `npm run backend:local -- --file`.
+// The third file is the backup as it would look after the patch, for `npm run backend:local -- --file`. The rollback
+// is the same cells with the values the backup had: `npm run sheets -- patch <rollback.json>` puts them back.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -171,6 +172,16 @@ export function planMeasures(tabs) {
   return changes;
 }
 
+// The same cells, with the values the backup had: applying it after the patch leaves the rows as they were.
+export function invertChanges(tabs, changes) {
+  const KEYS = { Items: ['id'], Inventory: ['itemId'], Recipes: ['id'], RecipeItems: ['recipeId', 'itemId'] };
+  return changes.map(({ tab, key, set }) => {
+    const row = rowsOf(tabs[tab]).map(({ values }) => values).find(values => KEYS[tab].every(column => String(values[column]) === key[column]));
+    if (!row) throw new Error(`${tab} ${JSON.stringify(key)} is not in the backup`);
+    return { tab, key, set: Object.fromEntries(Object.keys(set).map(column => [column, row[column] ?? ''])) };
+  });
+}
+
 // The backup with the changes in it, adding any column the changes name: what the sheet holds after the patch.
 export function applyChanges(tabs, changes) {
   const KEYS = { Items: ['id'], Inventory: ['itemId'], Recipes: ['id'], RecipeItems: ['recipeId', 'itemId'] };
@@ -188,7 +199,10 @@ export function applyChanges(tabs, changes) {
 
 const samePath = (a, b) => (process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b);
 if (process.argv[1] && samePath(resolve(process.argv[1]), fileURLToPath(import.meta.url))) {
-  const [input, output, migrated] = process.argv.slice(2);
+  const args = process.argv.slice(2);
+  const rollbackAt = args.indexOf('--rollback');
+  const rollback = rollbackAt === -1 ? '' : args.splice(rollbackAt, 2)[1];
+  const [input, output, migrated] = args;
   if (!input || !output) {
     console.error('Usage: node scripts/migrations/measures.mjs <backup.json> <patch.json> [<migrated-backup.json>]');
     process.exit(1);
@@ -201,5 +215,9 @@ if (process.argv[1] && samePath(resolve(process.argv[1]), fileURLToPath(import.m
   if (migrated) {
     writeFileSync(migrated, `${JSON.stringify({ ...backup, takenAt: `${backup.takenAt} + measures`, tabs: applyChanges(backup.tabs, changes) }, null, 2)}\n`);
     console.log(`migrated copy -> ${migrated}`);
+  }
+  if (rollback) {
+    writeFileSync(rollback, `${JSON.stringify({ changes: invertChanges(backup.tabs, changes) }, null, 2)}\n`);
+    console.log(`rollback -> ${rollback}`);
   }
 }

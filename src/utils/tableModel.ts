@@ -46,7 +46,7 @@ export function buildEntries(items: Item[], inventory: InventoryItem[], now = ne
       item, row, quantity,
       out: status === 'out',
       low: status === 'low',
-      dueInDays: row && quantity > 0 ? daysUntil(row.dueDate, now) : null,
+      dueInDays: row && status !== 'out' ? daysUntil(row.dueDate, now) : null,
     };
   });
 }

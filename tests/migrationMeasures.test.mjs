@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { applyChanges, FOODS, planMeasures, rowsOf } from '../scripts/migrations/measures.mjs';
+import { applyChanges, FOODS, invertChanges, planMeasures, rowsOf } from '../scripts/migrations/measures.mjs';
 
 // The migration of Sprint 4 against the kitchen as it was on 19/11 (tests/fixtures/kitchen-before-measures.json).
 const BEFORE = JSON.parse(readFileSync(new URL('./fixtures/kitchen-before-measures.json', import.meta.url), 'utf8')).tabs;
@@ -105,4 +105,15 @@ test('names are fixed and nothing else is touched', () => {
 
 test('running the plan on its own result changes nothing', () => {
   assert.deepEqual(planMeasures(applyChanges(BEFORE, CHANGES)), []);
+});
+
+test('the rollback puts back every cell the patch changed', () => {
+  const rollback = invertChanges(BEFORE, CHANGES);
+  assert.equal(rollback.length, CHANGES.length);
+  const back = applyChanges(applyChanges(BEFORE, CHANGES), rollback);
+  for (const tab of ['Items', 'Inventory', 'Recipes', 'RecipeItems']) {
+    const columns = BEFORE[tab][0];
+    const project = values => rowsOf(values).map(({ values: row }) => columns.map(column => row[column] ?? ''));
+    assert.deepEqual(project(back[tab]), project(BEFORE[tab]), tab);
+  }
 });
