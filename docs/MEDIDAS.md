@@ -1,6 +1,6 @@
 # Medidas
 
-Acordado con Ángela el 18/11. Reemplaza la lista anterior (opciones B + C). Lo que dice «falta» se completa antes de tocar la planilla.
+Acordado con Ángela el 18/11 y completado con sus respuestas el 19/11. Reemplaza la lista anterior (opciones B + C).
 
 ## La regla
 
@@ -9,26 +9,35 @@ Un alimento lleva número solo si la app lo puede mantener sola (se descuenta al
 | Cómo se lleva | Qué se carga | En la receta | Al cocinar | Va a Compras |
 | --- | --- | --- | --- | --- |
 | **Se cuenta** | cuántos hay: 22 huevos, 3 latas | cuántos lleva | se descuenta | al llegar a su mínimo |
-| **Se mide** | cuánto queda, en envases: «2,4 paquetes», «¾ de frasco» | g, ml o porciones | se descuenta, convertido al envase | al llegar a su mínimo |
+| **Se mide** | cuánto queda, en envases: «2,4 paquetes», «¾ de frasco» | g, ml o porciones | se descuenta | al llegar a su mínimo |
 | **Estado** | hay · queda poco · no hay | «lleva», sin cantidad | no se descuenta: al terminar, la app pregunta si quedó poco o se terminó | con «queda poco» o «no hay» |
 | **Utensilio** | se tiene o no | «lleva» | — | — |
 
 - Lo que va en frasco y no tiene gramos (arroz, cereales, maíz) se mide en **porciones**: cuántas veces alcanza un frasco lleno.
-- El envase es la etiqueta y el dibujo. La cuenta se hace con la medida.
+- Lo que se mide se ve y se carga en envases, de a ¼. La planilla lo guarda en su medida: 1200 g de fideos, 5,6 porciones de arroz. Así cocinar descuenta exacto, sin redondeos que se acumulen, y corregir cuánto trae un envase no cambia cuánto hay.
 - `base` deja de usarse: lo que no se descuenta lo dice el estado. La columna queda en la planilla.
 - Van al backlog: convertir precios a la medida del alimento (M5) y migrar recetas y stock al cambiar la medida de un alimento (M7).
 
+## Columnas
+
+| Pestaña | Columna | Qué guarda |
+| --- | --- | --- |
+| `Items` | `track` | cómo se lleva: `count`, `measure` o `state`. Vacía: se cuenta, como hasta ahora |
+| `Items` | `unit` (ya estaba) | en qué se cuenta, o la medida de lo que se mide (`g`, `ml`, `portion`, `clove`) |
+| `Items` | `container` | el envase: en qué viene lo que se mide, o en qué frasco va lo que va por estado |
+| `Items` | `content` | cuánto trae un envase lleno, en la medida |
+| `Inventory` | `state` | `ok`, `low` u `out` (hay, queda poco, no hay), para lo que va por estado |
+
 ## Envases
 
-Por la foto del 18/11. Falta: confirmar los nombres y cuál es el mediano.
+Por la foto del 18/11, confirmado el 19/11.
 
 | Envase | Cómo es | Qué va ahí |
 | --- | --- | --- |
 | Frasco grande | vidrio alto, tapa negra (el de café) | arroz, cereales, cereales de chocolate, maíz para pochoclo, yerba, laurel, ají molido |
-| Frasco mediano | ¿el cuadrado de tapa dorada o el ancho de tapa blanca? | orégano, provenzal |
-| ¿? | el otro de los dos | — |
+| Frasco mediano | los dos medianos: el cuadrado de tapa dorada y el ancho de tapa blanca | orégano, provenzal |
 | Especiero | el chico del condimentero | curry |
-| Frasco de plástico | pote redondo de plástico | pimienta, pimentón ahumado, nueces |
+| Pote de plástico | pote redondo de plástico | pimienta, pimentón ahumado, nueces |
 
 ## Los 61 alimentos
 
@@ -56,27 +65,29 @@ El stock sigue como hoy; el mínimo también.
 | Pan en rodajas | 12 | rodajas | Paquete de 20 |
 | Tapas de empanada | 0 | tapas | Paquete de 12 |
 | Tapa de tarta | 0 | tapas | Paquete de 2 |
-| Lentejas | 3 | latas | Antes en gramos. Se junta con «Lata de lentejas», que se archiva |
+| Lentejas | 3 | latas | Se junta con «Lata de lentejas» (1, cargada el 18/11), que se archiva |
 | Lentejas cocidas | sin fila | porciones | Preparación |
 | Pañuelitos | 6 | paquetes | |
-| Papel de cocina | 380 paños | rollos | Pasa a 1,9 rollos (de 200 paños) |
+| Papel de cocina | 380 paños | rollos | Pasa a 1,9 rollos (de 200 paños); el mínimo, de 50 paños a ¼ de rollo |
 
 ### Se miden (10)
 
-El stock sigue en envases y el mínimo también; las recetas piden la medida.
+Se ven y se cargan en envases; la planilla guarda la medida. El mínimo, igual.
 
-| Alimento | Hoy | Medida | Envase y contenido | Nota |
-| --- | --- | --- | --- | --- |
-| Fideos | 2,4 paquetes | g | paquete de 500 g | |
-| Crema de leche | 1 cajita | ml | cajita de 200 ml | |
-| Leche | 3 cartones | ml | cartón de 1000 ml | Hoy no se descuenta (`base`); pasa a descontarse |
-| Queso rallado | 1 bolsa | g | bolsa de 175 g | Hoy «Queso Rayado» y no se descuenta; pasa a descontarse |
-| Salsa de tomate | 1,5 cajas | g | caja de 520 g | |
-| Ajo | 0,7 cabezas | dientes | cabeza de 10 dientes | |
-| Arroz | 1,4 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes «250 g, estimado» |
-| Cereales | 1,8 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes iba por estado |
-| Cereales de chocolate | 0,5 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes iba por estado; la receta de hoy usa 0,3 frasco, unas 3 porciones por frasco |
-| Maíz para pochoclo | 0,5 frascos | porciones | frasco grande de **¿?** porciones | Falta. Antes iba por estado; la receta de hoy usa 0,05 frasco, unas 20 porciones por frasco |
+| Alimento | Hoy | Envase y contenido | En la planilla |
+| --- | --- | --- | --- |
+| Fideos | 2,4 paquetes | paquete de 500 g | 1200 g, mínimo 500 g |
+| Crema de leche | 1 cajita | cajita de 200 ml | 200 ml |
+| Leche | 3 cartones | cartón de 1000 ml | 3000 ml, mínimo 1000 ml. Pasa a descontarse |
+| Queso rallado | 1 bolsa | bolsa de 175 g | 175 g. Hoy «Queso Rayado». Pasa a descontarse |
+| Salsa de tomate | 1,5 cajas | caja de 520 g | 780 g |
+| Ajo | 0,7 cabezas | cabeza de 10 dientes | 7 dientes, mínimo 1 diente |
+| Arroz | 1,4 frascos | frasco grande de 4 porciones | 5,6 porciones, mínimo 2 |
+| Cereales | 1,8 frascos | frasco grande de 15 porciones | 27 porciones |
+| Cereales de chocolate | 0,5 frascos | frasco grande de 3 porciones | 1,5 porciones |
+| Maíz para pochoclo | 0,5 frascos | frasco grande de 20 porciones | 10 porciones |
+
+Arroz y cereales, por Ángela (19/11). Cereales de chocolate y maíz salen de las recetas de hoy, que ella dio por buenas: el postrecito usaba 0,3 frasco y los pochoclos 0,05.
 
 ### Estado (24 + curry)
 
@@ -89,16 +100,16 @@ Todos arrancan en «hay»: los números de hoy están por encima de su mínimo. 
 | Aceite | — | |
 | Aceite de oliva | — | |
 | Manteca | — | Hoy «210 g» |
-| Queso crema | — | Hoy «300 g». Antes se iba a medir |
-| Café | — | Hoy «70 g». Antes se iba a medir |
+| Queso crema | — | Hoy «300 g» y «Queso Crema» |
+| Café | — | Hoy «70 g» |
 | Yerba | frasco grande | |
 | Laurel | frasco grande | |
-| Ají molido | frasco grande | Hoy «4 frascos de plástico» |
+| Ají molido | frasco grande | Hoy en «frasco de plástico» |
 | Orégano | frasco mediano | |
 | Provenzal | frasco mediano | |
-| Pimienta | frasco de plástico | |
-| Pimentón ahumado | frasco de plástico | |
-| Nueces | frasco de plástico | Hoy 0,2 de frasco: quizá «queda poco» |
+| Pimienta | pote de plástico | |
+| Pimentón ahumado | pote de plástico | |
+| Nueces | pote de plástico | |
 | Curry | especiero | Nuevo |
 | Mayonesa | — | |
 | Mostaza | — | |
@@ -116,7 +127,7 @@ Olla, Sartén, Sartén grill, Wok.
 
 ## Las recetas, reescritas
 
-Las 34 filas de hoy, con la misma cantidad convertida a la medida nueva. Lo que va por estado y los utensilios quedan sin cantidad.
+Las 34 filas de hoy, con la misma cantidad en la medida nueva. Lo que va por estado y los utensilios quedan sin cantidad.
 
 | Receta | Lleva | Opcional | Uno de |
 | --- | --- | --- | --- |
@@ -128,13 +139,23 @@ Las 34 filas de hoy, con la misma cantidad convertida a la medida nueva. Lo que 
 | Postrecito con cereales | postre de vainilla 1 · cereales de chocolate 1 porción | | |
 | Pochoclos | maíz 1 porción · azúcar · wok | | |
 
-- La sal de la avocado toast hoy es «básica» (no bloquea): pasa a obligatoria como las demás. Con la regla de abajo, si no hay sal la receta queda en «falta poco».
-- Hoy, cocinar fideos con manteca no descuenta el queso rallado; después, sí descuenta 35 g.
+- La sal de la avocado toast era «básica» (no bloqueaba): pasa a obligatoria como las demás.
+- Cocinar fideos con manteca antes no descontaba el queso rallado; ahora descuenta 35 g.
+- El nombre « Tostadas con huevo» tenía un espacio adelante: se corrige.
 
 ## Al terminar de cocinar
 
-En «¡Buen provecho!» aparece lo que se usó y va por estado (la manteca, la sal), con un toque para marcar «queda poco» o «se terminó». Lo que se cuenta o se mide ya se descontó solo.
+En «¡Buen provecho!» aparece lo que va por estado y usa la receta (la manteca, la sal), con un toque para marcar «queda poco» o «no hay». Lo que se cuenta o se mide ya se descontó solo.
 
 ## Qué se puede cocinar (E16)
 
-Propuesta, falta el OK: **para hoy** si tiene todo lo obligatorio; **falta poco** si falta una sola cosa obligatoria, sea alimento, estado o utensilio; **para después** si faltan dos o más. Lo opcional nunca cuenta, y «queda poco» no es faltar.
+Acordado el 19/11. Se cuenta lo obligatorio que falta: un alimento, algo por estado, un utensilio o un grupo «uno de» sin ninguna opción.
+
+| Estado | Cuándo |
+| --- | --- |
+| **Para hoy** | no falta nada obligatorio |
+| **A la verdulería** | lo único que falta son frutas o verduras: lo que está en la bandeja «Frutas y verduras» de la mesa. Un grupo «uno de» cuenta si alguna de sus opciones es fruta o verdura |
+| **Falta poco** | falta una sola cosa que no es fruta ni verdura (y quizá alguna fruta o verdura) |
+| **No disponible** | faltan dos o más cosas que no son frutas ni verduras |
+
+Lo opcional nunca cuenta, y «queda poco» no es faltar. «Cocinar» se habilita solo con «Para hoy».

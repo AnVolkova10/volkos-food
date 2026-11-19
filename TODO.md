@@ -28,7 +28,8 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Diseño: la mesa en bandejas (aprobado el 17/11).
 - [x] Ilustraciones nuevas: mismo estilo, generadas con Codex con el prompt de `docs/DESIGN_DIRECTION.md`.
 - [x] App personal: sin cuentas ni usuarios.
-- [x] Medidas: un alimento lleva número solo si la app lo mantiene sola o se cuenta de un vistazo; si no, lleva estado (hay, queda poco, no hay). Lo que va en frasco sin gramos se mide en porciones. El detalle, en `docs/MEDIDAS.md` (18/11).
+- [x] Medidas: un alimento lleva número solo si la app lo mantiene sola o se cuenta de un vistazo; si no, lleva estado (hay, queda poco, no hay). Lo que va en frasco sin gramos se mide en porciones. Lo que se mide se ve en envases y se guarda en su medida. El detalle, en `docs/MEDIDAS.md` (18/11 y 19/11).
+- [x] Recetas: «Para hoy», «A la verdulería» (solo faltan frutas o verduras), «Falta poco» (falta una cosa) y «No disponible» (faltan dos o más) (19/11).
 - [x] Primero la base, después las funciones nuevas. Lo de la v1 va al backlog (18/11).
 - [x] Una sola implementación del backend, la de la app; las viejas se borran. Las versiones no se pueden borrar: quedan en el historial del script (18/11).
 - [x] «Picante rojo» de la receta de Notion = ají molido (18/11).
@@ -92,15 +93,15 @@ Objetivo: abrir la app con un pedido y que cada regla viva en un solo lugar. La 
 Objetivo: que cada alimento se lleve de la forma más simple que sirva, y que cocinar descuente bien. Acordado el 18/11; el detalle está en `docs/MEDIDAS.md`.
 
 - [x] Acordar la regla: se cuenta, se mide o va por estado. Precios y migraciones al backlog (18/11).
-- [ ] **Ángela:** revisar `docs/MEDIDAS.md` y completar lo que falta: nombres de los envases, porciones por frasco (arroz, cereales, cereales de chocolate, maíz) y el OK a la regla de «falta poco» (E16).
-- [ ] Sumar columnas sin tocar las de hoy: en `Items`, cómo se lleva, medida, envase y contenido; en `Inventory`, el estado.
+- [x] **Ángela:** revisar `docs/MEDIDAS.md` (19/11). Los dos frascos medianos son «frasco mediano»; el de plástico es «pote de plástico». Arroz, 4 porciones por frasco; cereales, 15. Sumó el estado «A la verdulería» y cambió «Para después» por «No disponible».
+- [ ] Sumar columnas sin tocar las de hoy: en `Items`, cómo se lleva (`track`), envase (`container`) y contenido (`content`); la medida va en `unit`. En `Inventory`, el estado (`state`).
 - [ ] Cargarlas con la lista revisada, con backup y vista previa. Corregir los nombres de la lista.
 - [ ] Juntar «Lata de lentejas» con «Lentejas» y sumar el curry.
 - [ ] Lo que va por estado: en la mesa, hay · queda poco · no hay en lugar del − / +; no se descuenta; «queda poco» y «no hay» van a Compras.
-- [ ] Lo que se mide: el stock sigue en envases y la app lo convierte con el contenido; − / + de a ¼ (M8).
+- [ ] Lo que se mide: se ve y se carga en envases, de a ¼ (M8); la planilla lo guarda en su medida, así cocinar descuenta exacto.
 - [ ] Reescribir las 34 filas de recetas en la medida nueva; sin cantidad para lo que va por estado y para utensilios (M6, M11).
 - [ ] Al terminar de cocinar, marcar con un toque si quedó poco o se terminó lo que va por estado y se usó.
-- [ ] Qué se puede cocinar con las medidas nuevas, con la regla de «falta poco» acordada (E16). `base` deja de usarse (M14).
+- [ ] Qué se puede cocinar con las medidas nuevas y los cuatro estados acordados (E16). `base` deja de usarse (M14).
 - [ ] Publicar el backend con su prueba previa. Después de reescribir las recetas, volver a la 16 necesita el backup.
 
 ## Sprint 5 - Recetas
@@ -128,7 +129,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 - [ ] Pasar al repo los scripts de recorte y armado del atlas (hoy están en una carpeta temporal).
 - [ ] Listar los alimentos sin ilustración propia.
-- [ ] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, frasco de plástico) para lo que va en frasco.
+- [ ] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco.
 - [ ] Armar el prompt para Codex con esa lista.
 - [ ] Recortar la plancha, sumarla al atlas y asignar cada dibujo.
 
@@ -136,7 +137,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 - [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
 - [x] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel): es regla desde el 18/11.
-- [ ] **Cuándo una receta «falta poco» y cuándo está bloqueada (E16).** Propuesta en `docs/MEDIDAS.md`: falta una sola cosa obligatoria → falta poco; dos o más → para después; lo opcional y «queda poco» no cuentan. Decide: Ángela. Default: así.
+- [x] **Cuándo una receta «falta poco» y cuándo no está disponible (E16):** acordado el 19/11, con «A la verdulería» para cuando solo faltan frutas o verduras. Detalle en `docs/MEDIDAS.md`.
 - [x] **Lecturas con clave:** sí (18/11), hecho en la versión 16. Cierra que cualquiera vea la cocina; un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva datos.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
