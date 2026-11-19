@@ -1,6 +1,6 @@
 # Medidas
 
-Acordado con Ángela el 18/11 y completado con sus respuestas el 19/11. Reemplaza la lista anterior (opciones B + C).
+Acordado con Ángela el 18/11 y completado con sus respuestas el 19/11. Reemplaza la lista anterior (opciones B + C). Aplicado en la planilla el 19/11 (versión 17 del backend).
 
 ## La regla
 

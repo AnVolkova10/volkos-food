@@ -2,6 +2,18 @@
 
 Registro de lo ya hecho. El plan vivo está en [TODO.md](../TODO.md), en la raíz.
 
+## Sprint 4 · Medidas (19/11/2026)
+
+Cada alimento se cuenta, se mide o va por estado. Acordado con Ángela el 18 y el 19/11; detalle en [MEDIDAS.md](MEDIDAS.md).
+
+- [x] Backend en la versión 17: `track`, `container` y `content` en `Items`, `state` en `Inventory`; guardar un estado; no descontar lo que va por estado. `migrateSchema` corre antes de leer en cada prueba previa.
+- [x] Lo que se mide se guarda en su medida (1200 g, 5,6 porciones) y se ve en envases de a ¼: cocinar descuenta exacto.
+- [x] Lo que va por estado se marca hay, queda poco o no hay en la mesa, en Compras y al terminar de cocinar.
+- [x] Recetas en cuatro grupos: «Para hoy», «A la verdulería» (solo faltan frutas o verduras), «Falta poco» y «No disponible».
+- [x] Formularios de alimentos y recetas según cómo se lleva cada alimento.
+- [x] La planilla migrada con `npm run sheets -- patch` (195 celdas, con rollback), el curry por la API y «Lata de lentejas» archivada.
+- [x] 110 tests, lint, build y un recorrido de punta a punta contra la cocina migrada en un backend local.
+
 ## Tanda activa · La mesa (17/11/2026)
 
 Rediseño completo de la interfaz y arreglos de estructura. Detalle en [REDESIGN_REVIEW.md](REDESIGN_REVIEW.md); dirección en [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md).

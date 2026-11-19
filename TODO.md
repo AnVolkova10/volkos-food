@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 16 (18/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 17 (19/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -94,15 +94,18 @@ Objetivo: que cada alimento se lleve de la forma más simple que sirva, y que co
 
 - [x] Acordar la regla: se cuenta, se mide o va por estado. Precios y migraciones al backlog (18/11).
 - [x] **Ángela:** revisar `docs/MEDIDAS.md` (19/11). Los dos frascos medianos son «frasco mediano»; el de plástico es «pote de plástico». Arroz, 4 porciones por frasco; cereales, 15. Sumó el estado «A la verdulería» y cambió «Para después» por «No disponible».
-- [ ] Sumar columnas sin tocar las de hoy: en `Items`, cómo se lleva (`track`), envase (`container`) y contenido (`content`); la medida va en `unit`. En `Inventory`, el estado (`state`).
-- [ ] Cargarlas con la lista revisada, con backup y vista previa. Corregir los nombres de la lista.
-- [ ] Juntar «Lata de lentejas» con «Lentejas» y sumar el curry.
-- [ ] Lo que va por estado: en la mesa, hay · queda poco · no hay en lugar del − / +; no se descuenta; «queda poco» y «no hay» van a Compras.
-- [ ] Lo que se mide: se ve y se carga en envases, de a ¼ (M8); la planilla lo guarda en su medida, así cocinar descuenta exacto.
-- [ ] Reescribir las 34 filas de recetas en la medida nueva; sin cantidad para lo que va por estado y para utensilios (M6, M11).
-- [ ] Al terminar de cocinar, marcar con un toque si quedó poco o se terminó lo que va por estado y se usó.
-- [ ] Qué se puede cocinar con las medidas nuevas y los cuatro estados acordados (E16). `base` deja de usarse (M14).
-- [ ] Publicar el backend con su prueba previa. Después de reescribir las recetas, volver a la 16 necesita el backup.
+- [x] Sumar columnas sin tocar las de hoy: en `Items`, cómo se lleva (`track`), envase (`container`) y contenido (`content`); la medida va en `unit`. En `Inventory`, el estado (`state`). Las agrega `migrateSchema`, que ahora corre en cada `test-deploy` antes de leer.
+- [x] Cargarlas con la lista revisada, con backup y vista previa, y corregir los nombres: la migración es una función probada (`scripts/migrations/measures.mjs`) y se aplicó con `npm run sheets -- patch`, el comando nuevo para muchos cambios de una vez: 195 celdas en 119 filas, releídas iguales (19/11). Comparada con el backup de antes: 22 se cuentan, 10 se miden, 25 por estado y 4 utensilios; lo que se cuenta o se mide se lee igual que antes; nada fuera del plan cambió. Su rollback quedó en `.sheets-backups/`.
+- [x] Juntar «Lata de lentejas» con «Lentejas» (archivada, en latas) y sumar el curry, por la API.
+- [x] Lo que va por estado: en la mesa, hay · queda poco · no hay en lugar del − / +; no se descuenta; «queda poco» y «no hay» van a Compras, donde «Ya compré» lo vuelve a «hay» con un toque.
+- [x] Lo que se mide: se ve y se carga en envases, de a ¼ (M8); la planilla lo guarda en su medida, así cocinar descuenta exacto (un frasco de N porciones se cocina N veces y queda en 0). Cambiar cuánto trae un envase mantiene cuántos envases hay.
+- [x] Reescribir las 34 filas de recetas en la medida nueva; sin cantidad para lo que va por estado y para utensilios (M6). El formulario de recetas pide la cantidad de lo que se cuenta o se mide (M11).
+- [x] Al terminar de cocinar, marcar con un toque si quedó poco o no hay de lo que va por estado y usa la receta.
+- [x] Qué se puede cocinar con las medidas nuevas y los cuatro estados acordados (E16). `base` deja de usarse (M14).
+- [x] El formulario de alimentos: cómo se lleva, en qué viene y cuánto trae, en qué frasco va; sin «No descontarlo al cocinar».
+- [x] Publicar el backend con su prueba previa: versión 17 (19/11). Las 14 escrituras de prueba pasaron, y el diff mostró solo las columnas nuevas.
+- [x] La copia guardada en cada dispositivo pasa a v2: la de antes tenía las cantidades en la unidad vieja.
+- [ ] **Ángela:** recargar la app en cada dispositivo y revisar la mesa, Compras y una receta (lista en el cierre del 19/11).
 
 ## Sprint 5 - Recetas
 
@@ -140,7 +143,8 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [x] **Cuándo una receta «falta poco» y cuándo no está disponible (E16):** acordado el 19/11, con «A la verdulería» para cuando solo faltan frutas o verduras. Detalle en `docs/MEDIDAS.md`.
 - [x] **Lecturas con clave:** sí (18/11), hecho en la versión 16. Cierra que cualquiera vea la cocina; un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva datos.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
-- [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). El frasco de arroz es estimado.
+- [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). Porciones por frasco confirmadas el 19/11: arroz 4, cereales 15; cereales de chocolate 3 y maíz 20 salen de las recetas.
+- [ ] **Lentejas:** quedaron en 3 latas. «Lata de lentejas» tenía 1, cargada el 18/11: si es otra lata, son 4. Decide: Ángela. Default: 3.
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).
 - [x] **Papelera de OneDrive:** no hace falta. OneDrive no corre ni tiene cuenta en esta PC, así que la llave nunca salió de acá (18/11).
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
