@@ -6,19 +6,24 @@ import type {
   Recipe,
   RecipeFields,
   RecipeItem,
+  RecipeItemGroupRule,
   RecipeRequirement,
   RecipeRowPayload,
   SaveRecipePayload,
 } from '@/types';
+import { GROUP_RULE_COUNT, countWord, groupSettings, rowsByGroup } from '../domain/groups.ts';
 import { isByState } from '../domain/measures.ts';
 import { combineRepeatedRows } from '../domain/recipeRows.ts';
 
+// Each row of a group carries the group's rule and requirement, as in the sheet: the form changes them for the whole
+// group at once (updateGroupSettings), so they always agree.
 export type RecipeItemFormRow = {
   localId: string;
   itemId: string;
   quantity: string;
   requirement: RecipeRequirement;
   groupId: string;
+  groupRule: RecipeItemGroupRule | '';
   notes: string;
 };
 
@@ -69,16 +74,38 @@ export function createRecipeItemFormRow(item: Item): RecipeItemFormRow {
     quantity: '',
     requirement: 'required',
     groupId: '',
+    groupRule: '',
     notes: '',
   };
+}
+
+// A row joins a group, leaves it or starts one. Joining takes the group's rule and requirement; a new group starts as
+// «uno de estos»; a group renamed by hand keeps the row's.
+export function moveRowToGroup(rows: RecipeItemFormRow[], localId: string, groupId: string, startsNew = false): RecipeItemFormRow[] {
+  const id = groupId.trim();
+  const member = rows.find(row => row.localId !== localId && id && row.groupId.trim() === id);
+  return rows.map(row => {
+    if (row.localId !== localId) return row;
+    if (!id) return { ...row, groupId: '', groupRule: '' };
+    if (member) return { ...row, groupId, groupRule: member.groupRule || 'one_of', requirement: member.requirement };
+    return { ...row, groupId, groupRule: startsNew || !row.groupRule ? 'one_of' : row.groupRule };
+  });
+}
+
+// The rule or the requirement of a whole group.
+export function updateGroupSettings(rows: RecipeItemFormRow[], groupId: string, settings: Partial<Pick<RecipeItemFormRow, 'groupRule' | 'requirement'>>): RecipeItemFormRow[] {
+  return rows.map(row => (groupId && row.groupId.trim() === groupId.trim() ? { ...row, ...settings } : row));
 }
 
 // Numbers as the form shows them: a decimal comma, nothing for no value.
 const toText = (value: number | null) => (value === null ? '' : String(value).replace('.', ','));
 
 // A recipe to edit, as the form holds it. A food the sheet repeats becomes one row with the total (E8): the form
-// keys its rows by food, and saving writes it once.
+// keys its rows by food, and saving writes it once. A group whose rows disagree takes its first row's rule and
+// requirement, as everything that reads it does, and saving writes them so.
 export function buildEditFormValues(recipe: Recipe, recipeItems: RecipeItem[]): RecipeFormValues {
+  const rows = combineRepeatedRows(recipeItems.filter(row => row.recipeId === recipe.id));
+  const settingsOf = new Map([...rowsByGroup(rows)].map(([groupId, members]) => [groupId, groupSettings(members)]));
   return {
     id: recipe.id,
     name: recipe.name,
@@ -92,14 +119,19 @@ export function buildEditFormValues(recipe: Recipe, recipeItems: RecipeItem[]): 
     instructions: recipe.instructions,
     notes: recipe.notes,
     active: recipe.active,
-    recipeItems: combineRepeatedRows(recipeItems.filter(row => row.recipeId === recipe.id)).map(row => ({
-      localId: row.itemId,
-      itemId: row.itemId,
-      quantity: toText(row.quantity),
-      requirement: row.requirement === 'optional' ? 'optional' : 'required',
-      groupId: row.groupId,
-      notes: row.notes,
-    })),
+    recipeItems: rows.map(row => {
+      const group = settingsOf.get(row.groupId);
+      const optional = group ? group.optional : row.requirement === 'optional';
+      return {
+        localId: row.itemId,
+        itemId: row.itemId,
+        quantity: toText(row.quantity),
+        requirement: optional ? 'optional' : 'required',
+        groupId: row.groupId,
+        groupRule: group ? group.rule : '',
+        notes: row.notes,
+      };
+    }),
   };
 }
 
@@ -127,6 +159,13 @@ export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], it
     else if (item && carriesAmount(item) && amount === null) errors.push(`${name}: la cantidad debe ser un número mayor o igual a 0.`);
     if (row.groupId.trim() && !isSnakeCase(row.groupId.trim())) errors.push(`${name}: el identificador del grupo debe usar letras sin tildes, números y guiones bajos.`);
   });
+  // A group cannot take more options than it has.
+  rowsByGroup(form.recipeItems.map(row => ({ ...row, groupId: row.groupId.trim() }))).forEach(members => {
+    const count = GROUP_RULE_COUNT[members[0].groupRule || 'one_of'];
+    if (members.length >= count) return;
+    const names = members.map(row => itemById.get(row.itemId)?.name ?? row.itemId).join(', ');
+    errors.push(`El grupo de ${names} pide ${countWord(count)} y tiene ${members.length === 1 ? 'una opción' : `${countWord(members.length)} opciones`}: sumale opciones o pedí menos.`);
+  });
   return errors;
 }
 
@@ -153,9 +192,9 @@ export function buildSaveRecipePayload(form: RecipeFormValues, itemById: Map<str
     return {
       itemId: row.itemId.trim(),
       quantity: amount ? parseOptionalDecimal(row.quantity) ?? null : null,
-      requirement: groupId || row.requirement !== 'optional' ? 'required' : 'optional',
+      requirement: row.requirement === 'optional' ? 'optional' : 'required',
       groupId,
-      groupRule: groupId ? 'one_of' : '',
+      groupRule: groupId ? row.groupRule || 'one_of' : '',
       notes: row.notes.trim(),
     };
   });

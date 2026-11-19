@@ -344,7 +344,7 @@ function readRecipeItems(spreadsheet) {
         field: 'groupRule',
         severity: 'error',
         code: 'invalid_enum',
-        message: 'groupRule debe ser one_of.',
+        message: 'groupRule debe ser one_of, two_of o three_of.',
       }));
     }
 
@@ -357,18 +357,6 @@ function readRecipeItems(spreadsheet) {
         severity: 'error',
         code: 'missing_required_field',
         message: 'groupId es requerido cuando groupRule tiene valor.',
-      }));
-    }
-
-    if (recipeItem.groupId && recipeItem.requirement !== 'required') {
-      rowErrors.push(createIssue({
-        tab: RECIPE_ITEMS_SHEET_NAME,
-        row: rowNumber,
-        id: recipeItem.recipeId + ':' + recipeItem.itemId,
-        field: 'requirement',
-        severity: 'error',
-        code: 'invalid_group_requirement',
-        message: 'Para el MVP, los grupos alternativos solo aceptan requirement=required.',
       }));
     }
 
@@ -449,7 +437,7 @@ function validateModel(model) {
   const recipeIds = {};
   const activeInventoryIds = {};
   const recipeItemKeys = {};
-  const recipeItemGroupCounts = {};
+  const recipeItemGroups = {};
 
   model.items.forEach(function (item) {
     if (itemIds[item.id]) {
@@ -571,22 +559,30 @@ function validateModel(model) {
 
     recipeItemKeys[key] = true;
 
-    if (recipeItem.groupId) {
+    if (recipeItem.groupId && !archived) {
       const groupKey = recipeItem.recipeId + '::' + recipeItem.groupId;
-      recipeItemGroupCounts[groupKey] = (recipeItemGroupCounts[groupKey] || 0) + 1;
+      const group = recipeItemGroups[groupKey] || (recipeItemGroups[groupKey] = { options: 0, rules: {}, requirements: {} });
+      group.options += 1;
+      group.rules[recipeItem.groupRule] = true;
+      // «base» is an old value: it reads as required.
+      group.requirements[recipeItem.requirement === 'optional' ? 'optional' : 'required'] = true;
     }
   });
 
-  Object.keys(recipeItemGroupCounts).forEach(function (groupKey) {
-    if (recipeItemGroupCounts[groupKey] < 2) {
-      errors.push(createIssue({
-        tab: RECIPE_ITEMS_SHEET_NAME,
-        id: groupKey,
-        field: 'groupId',
-        severity: 'warning',
-        code: 'alternative_group_single_option',
-        message: 'El grupo alternativo ' + groupKey + ' tiene una sola opcion.',
-      }));
+  // Every row of a group says the same rule and requirement (the app goes by the first), and a group has more
+  // options than it takes: with as many there is nothing to choose, with fewer the recipe can never be cooked.
+  Object.keys(recipeItemGroups).forEach(function (groupKey) {
+    const group = recipeItemGroups[groupKey];
+    const rules = Object.keys(group.rules);
+    const count = GROUP_RULE_COUNTS[rules[0]] || 1;
+    const warn = function (code, message) {
+      errors.push(createIssue({ tab: RECIPE_ITEMS_SHEET_NAME, id: groupKey, field: 'groupId', severity: 'warning', code: code, message: message }));
+    };
+    if (rules.length > 1) warn('group_mismatch', 'Las opciones del grupo ' + groupKey + ' no tienen la misma regla: vale la de la primera.');
+    if (Object.keys(group.requirements).length > 1) warn('group_mismatch', 'Las opciones del grupo ' + groupKey + ' no son todas obligatorias u opcionales: vale la primera.');
+    if (group.options < count) warn('group_too_few_options', 'El grupo ' + groupKey + ' pide ' + count + ' opciones y tiene ' + group.options + ': así no se puede cocinar.');
+    else if (group.options === count) {
+      warn('group_without_choice', count === 1 ? 'El grupo ' + groupKey + ' tiene una sola opción.' : 'El grupo ' + groupKey + ' pide ' + count + ' opciones y tiene justo ' + count + ': no hay nada para elegir.');
     }
   });
 

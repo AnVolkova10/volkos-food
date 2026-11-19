@@ -4,6 +4,7 @@ import type {
   FieldOption,
   ItemKind,
   ItemTrack,
+  RecipeItemGroupRule,
   RecipeRequirement,
   StockState,
 } from '@/types'
@@ -255,6 +256,13 @@ export const RECIPE_FLAVOR_OPTIONS: FieldOption[] = [
   { value: 'spicy', label: 'Picante' },
   { value: 'umami', label: 'Umami' },
 ]
+
+// How many options of a group the recipe takes (version 21).
+export const RECIPE_GROUP_RULE_OPTIONS: FieldOption<RecipeItemGroupRule>[] = [
+  { value: 'one_of', label: 'Uno de estos' },
+  { value: 'two_of', label: 'Dos de estos' },
+  { value: 'three_of', label: 'Tres de estos' },
+];
 
 export const RECIPE_REQUIREMENT_OPTIONS: FieldOption<RecipeRequirement>[] = [
   { value: 'required', label: 'Necesario' },

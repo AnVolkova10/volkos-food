@@ -63,7 +63,8 @@ export type ItemPrice = {
 // Tipos de recetas y relación técnica receta-item.
 // 'base' is an old value: it reads as 'required' (docs/MEDIDAS.md).
 export type RecipeRequirement = 'required' | 'optional' | 'base';
-export type RecipeItemGroupRule = 'one_of';
+// How many options a group of rows takes: «uno de estos», «dos de estos», «tres de estos» (version 21).
+export type RecipeItemGroupRule = 'one_of' | 'two_of' | 'three_of';
 
 // From 1 (very easy) to 5 (a challenge).
 export type DifficultyLevel = 1 | 2 | 3 | 4 | 5;
@@ -132,10 +133,15 @@ export type AvailabilityItem = {
 export type AvailabilityAlternativeGroup = {
   groupId: string;
   groupRule: RecipeItemGroupRule;
-  requirement: 'required';
+  // How many options the recipe takes from it. A required group takes exactly that many; an optional one, up to that
+  // many or none.
+  count: number;
+  requirement: 'required' | 'optional';
   availableOptions: AvailabilityItem[];
   missingOptions: AvailabilityItem[];
-  // Missing, and one of its options can be bought at the greengrocer's.
+  // How many options are missing to reach the count.
+  shortfall: number;
+  // Missing, and the fruit and vegetables among its options cover what it lacks: a trip to the greengrocer's.
   greengrocer: boolean;
 };
 
@@ -149,6 +155,8 @@ export type AvailableRecipe = {
   lowStockWarnings: AvailabilityItem[];
   alternativeGroups: AvailabilityAlternativeGroup[];
   missingAlternativeGroups: AvailabilityAlternativeGroup[];
+  // Optional groups with none of their options: like a missing optional food, they never hold the recipe back.
+  missingOptionalGroups: AvailabilityAlternativeGroup[];
   dataErrors: DataIssue[];
 };
 

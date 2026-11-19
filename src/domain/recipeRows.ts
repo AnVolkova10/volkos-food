@@ -1,8 +1,8 @@
 // A recipe takes each food once. Rows that repeat a food (typed by hand in the sheet: the app never saves them, E8)
 // read as one, so nothing is counted or deducted twice: the amounts add up (a row without an amount counts as one,
-// as everywhere), the food is optional only if every row was, and it stays in a «one of» group only if all its rows
-// are in that same group. What reads the recipe (what can be cooked, the cook panel, the detail, the editor) goes
-// through here.
+// as everywhere), the food is optional only if every row was, and it stays in a group only if all its rows are in that
+// same group, with the first row's rule. What reads the recipe (what can be cooked, the cook panel, the detail, the
+// editor) goes through here.
 import type { RecipeItem } from '@/types';
 import { roundQuantity } from '../utils/quantity.ts';
 
@@ -24,7 +24,7 @@ function combine(rows: RecipeItem[]): RecipeItem {
     quantity: amounts.every(amount => amount === null) ? null : roundQuantity(amounts.reduce<number>((sum, amount) => sum + (amount ?? 1), 0)),
     requirement: rows.every(row => row.requirement === 'optional') ? 'optional' : 'required',
     groupId,
-    groupRule: groupId ? 'one_of' : '',
+    groupRule: groupId ? first.groupRule || 'one_of' : '',
     notes: [...new Set(rows.map(row => row.notes.trim()).filter(Boolean))].join(' · '),
   };
 }

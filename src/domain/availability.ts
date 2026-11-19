@@ -1,7 +1,8 @@
 // What can be cooked with the current stock (docs/MEDIDAS.md, E16). The app computes it, so it updates the moment
-// the stock changes. A recipe counts what it needs and is missing: a food, something followed by state, a tool, or a
-// «one of» group with no option. Fruit and vegetables are bought across the street, so on their own they only send
-// you to the greengrocer's; one other missing thing is «falta poco», two or more and it is not available.
+// the stock changes. A recipe counts what it needs and is missing: a food, something followed by state, a tool, or
+// the options a group lacks («dos de estos» with one on hand lacks one). Fruit and vegetables are bought across the
+// street, so on their own they only send you to the greengrocer's; one other missing thing is «falta poco», two or
+// more and it is not available. Optional foods and optional groups never hold a recipe back.
 import type {
   AvailabilityAlternativeGroup,
   AvailabilityItem,
@@ -15,6 +16,7 @@ import type {
 } from '@/types';
 import { familyOf } from '../utils/foodArtwork.ts';
 import { roundQuantity } from '../utils/quantity.ts';
+import { groupSettings } from './groups.ts';
 import { stockStatus, trackOf } from './measures.ts';
 import { combineRepeatedRows } from './recipeRows.ts';
 
@@ -114,7 +116,10 @@ function applyRow(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: M
 }
 
 function applyGroup(groupId: string, rows: RecipeItem[], itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, result: AvailableRecipe, factor: number) {
-  const group: AvailabilityAlternativeGroup = { groupId, groupRule: 'one_of', requirement: 'required', availableOptions: [], missingOptions: [], greengrocer: false };
+  const { rule, count, optional } = groupSettings(rows);
+  const group: AvailabilityAlternativeGroup = {
+    groupId, groupRule: rule, count, requirement: optional ? 'optional' : 'required', availableOptions: [], missingOptions: [], shortfall: 0, greengrocer: false,
+  };
   rows.forEach(row => {
     const evaluation = evaluate(row, itemById, stockByItemId, factor);
     if (evaluation.dataError) {
@@ -124,19 +129,32 @@ function applyGroup(groupId: string, rows: RecipeItem[], itemById: Map<string, I
     if (evaluation.lowStockWarning) result.lowStockWarnings.push(evaluation.lowStockWarning);
     (evaluation.isAvailable ? group.availableOptions : group.missingOptions).push(evaluation.availabilityItem);
   });
-  if (group.availableOptions.length > 0) {
+  group.shortfall = Math.max(0, count - group.availableOptions.length);
+  // An optional group takes up to its count: with one option on hand it can be used, with none it is left out.
+  if (optional) {
+    (group.availableOptions.length > 0 ? result.alternativeGroups : result.missingOptionalGroups).push(group);
+    return;
+  }
+  if (group.shortfall === 0) {
     result.alternativeGroups.push(group);
     return;
   }
-  group.greengrocer = group.missingOptions.some(option => option.greengrocer);
+  group.greengrocer = elsewhereShortfall(group) === 0;
   result.missingAlternativeGroups.push(group);
 }
 
+// What a group still lacks beyond the fruit and vegetables among its missing options.
+const elsewhereShortfall = (group: AvailabilityAlternativeGroup) => Math.max(0, group.shortfall - group.missingOptions.filter(option => option.greengrocer).length);
+
 function resolveState(result: AvailableRecipe): AvailabilityState {
   if (result.dataErrors.length > 0) return 'unavailable';
-  const missing = [...result.missingRequiredItems, ...result.missingTools, ...result.missingAlternativeGroups];
-  if (missing.length === 0) return result.missingOptionalItems.length > 0 ? 'missing_optional_only' : 'available';
-  const elsewhere = missing.filter(entry => !entry.greengrocer).length;
+  const items = [...result.missingRequiredItems, ...result.missingTools];
+  const groups = result.missingAlternativeGroups;
+  if (items.length === 0 && groups.length === 0) {
+    return result.missingOptionalItems.length > 0 || result.missingOptionalGroups.length > 0 ? 'missing_optional_only' : 'available';
+  }
+  // A group counts each option it lacks: «dos de estos» with none on hand is two things missing.
+  const elsewhere = items.filter(entry => !entry.greengrocer).length + groups.reduce((sum, group) => sum + elsewhereShortfall(group), 0);
   if (elsewhere === 0) return 'greengrocer';
   return elsewhere === 1 ? 'missing_few' : 'blocked';
 }
@@ -152,6 +170,7 @@ function emptyResult(recipe: Recipe, availabilityState: AvailabilityState): Avai
     lowStockWarnings: [],
     alternativeGroups: [],
     missingAlternativeGroups: [],
+    missingOptionalGroups: [],
     dataErrors: [],
   };
 }

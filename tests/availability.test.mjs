@@ -26,7 +26,7 @@ test('the test kitchen as it is: everything there is «Para hoy»', () => {
   assert.deepEqual(byId.creamy_pasta.alternativeGroups[0].availableOptions.map(option => option.itemId), ['red_onion'], 'red onion covers the onion group');
   assert.deepEqual(Object.keys(byId.butter_pasta).sort(), [
     'alternativeGroups', 'availabilityState', 'dataErrors', 'lowStockWarnings', 'missingAlternativeGroups',
-    'missingOptionalItems', 'missingRequiredItems', 'missingTools', 'recipe', 'supplyWarnings',
+    'missingOptionalGroups', 'missingOptionalItems', 'missingRequiredItems', 'missingTools', 'recipe', 'supplyWarnings',
   ]);
 });
 

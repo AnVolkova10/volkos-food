@@ -111,7 +111,8 @@ test('every refusal names the problem and leaves the sheet untouched', () => {
     ['an amount that is not a number', create({}, [{ itemId: 'rice', quantity: 'un poco' }]), 'invalid_number'],
     ['a negative amount', create({}, [{ itemId: 'rice', quantity: -1 }]), 'invalid_number'],
     ['the old «base»', create({}, [{ itemId: 'egg', quantity: 1, requirement: 'base' }]), 'invalid_enum'],
-    ['an optional row in a «one of» group', create({}, [{ itemId: 'onion', quantity: 1, groupId: 'cebollas', requirement: 'optional' }, { itemId: 'red_onion', quantity: 1, groupId: 'cebollas' }]), 'invalid_group_requirement'],
+    // Since version 21 a whole group can be optional; one optional row in a required group is still a mix-up.
+    ['an optional row in a required group', create({}, [{ itemId: 'onion', quantity: 1, groupId: 'cebollas', requirement: 'optional' }, { itemId: 'red_onion', quantity: 1, groupId: 'cebollas' }]), 'invalid_group_requirement'],
     ['negative minutes', create({ time: -5 }, [egg]), 'invalid_number'],
     ['editing a recipe that does not exist', { originalId: 'nope', recipe: { name: 'X' } }, 'missing_recipe'],
     ['renaming a recipe’s id', { originalId: 'toast', recipe: { id: 'tostadas' } }, 'id_change_unsupported'],

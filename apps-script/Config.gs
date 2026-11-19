@@ -105,7 +105,11 @@ const STOCK_STATES = ['ok', 'low', 'out'];
 
 const REQUIREMENTS = ['required', 'optional', 'base'];
 
-const GROUP_RULES = ['one_of'];
+// A group of a recipe's rows takes this many of its options: «uno de estos», «dos de estos», «tres de estos». The
+// requirement of its rows says if it can be left out: a required group takes exactly that many, an optional one up to
+// that many or none (version 21).
+const GROUP_RULES = ['one_of', 'two_of', 'three_of'];
+const GROUP_RULE_COUNTS = { one_of: 1, two_of: 2, three_of: 3 };
 
 // A recipe's difficulty, from 1 (very easy) to 5 (a challenge). The words of before version 20 still arrive from tabs
 // opened before it: they are read as their level (new, «to try», is no level).

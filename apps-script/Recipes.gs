@@ -177,7 +177,7 @@ function checkRecipeRows(recipeId, list, itemById, errors) {
 
   const seen = {};
 
-  return list.map(function (entry) {
+  const rows = list.map(function (entry) {
     const raw = isObject(entry) ? entry : {};
     const itemId = parseString(raw.itemId);
     const item = itemById[itemId];
@@ -212,9 +212,8 @@ function checkRecipeRows(recipeId, list, itemById, errors) {
 
     // «base» is an old value: the reads take it as required, a save no longer writes it.
     if (['required', 'optional'].indexOf(row.requirement) === -1) reject('requirement', 'invalid_enum', 'requirement debe ser required u optional.');
-    if (row.groupRule && GROUP_RULES.indexOf(row.groupRule) === -1) reject('groupRule', 'invalid_enum', 'groupRule debe ser one_of.');
+    if (row.groupRule && GROUP_RULES.indexOf(row.groupRule) === -1) reject('groupRule', 'invalid_enum', 'groupRule debe ser one_of, two_of o three_of.');
     if (!row.groupId && row.groupRule) reject('groupId', 'missing_required_field', 'groupId es requerido cuando groupRule tiene valor.');
-    if (row.groupId && row.requirement !== 'required') reject('requirement', 'invalid_group_requirement', 'Un grupo «uno de» va siempre como obligatorio.');
     if (typeof row.quantity === 'number' && row.quantity < 0) reject('quantity', 'invalid_number', 'La cantidad de ' + name + ' no puede ser negativa.');
 
     if (!item) return row;
@@ -236,6 +235,38 @@ function checkRecipeRows(recipeId, list, itemById, errors) {
     }
 
     return row;
+  });
+
+  checkRecipeGroups(recipeId, rows, itemById, errors);
+  return rows;
+}
+
+// A group takes N of its options (GROUP_RULE_COUNTS): all its rows say the same rule and the same requirement, and it
+// has at least N options. With exactly N there is nothing to choose, but the recipe can be cooked: the reads warn.
+function checkRecipeGroups(recipeId, rows, itemById, errors) {
+  const groups = {};
+  const order = [];
+  rows.forEach(function (row) {
+    if (!row.groupId) return;
+    if (!groups[row.groupId]) {
+      groups[row.groupId] = [];
+      order.push(row.groupId);
+    }
+    groups[row.groupId].push(row);
+  });
+  order.forEach(function (groupId) {
+    const members = groups[groupId];
+    const names = members.map(function (row) { return itemById[row.itemId] ? itemById[row.itemId].name : row.itemId; }).join(', ');
+    const reject = function (field, code, message) {
+      errors.push(createIssue({ tab: RECIPE_ITEMS_SHEET_NAME, id: recipeId + '::' + groupId, field: field, severity: 'error', code: code, message: message }));
+    };
+    const differ = function (field) {
+      return members.some(function (row) { return row[field] !== members[0][field]; });
+    };
+    if (differ('groupRule')) reject('groupRule', 'invalid_group_rule', 'Las opciones de un grupo van con la misma regla: ' + names + '.');
+    if (differ('requirement')) reject('requirement', 'invalid_group_requirement', 'Las opciones de un grupo van todas obligatorias o todas opcionales: ' + names + '.');
+    const count = GROUP_RULE_COUNTS[members[0].groupRule];
+    if (count && members.length < count) reject('groupId', 'group_too_few_options', 'El grupo de ' + names + ' pide ' + count + ' opciones y tiene ' + members.length + '.');
   });
 }
 

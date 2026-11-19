@@ -13,7 +13,7 @@ import type { CookRecipeResponseData } from '@/types';
 import { editableQuantity, unitLabel } from '@/utils/quantity';
 import {
   buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
-  buildInitialQuantityState, stateItemsToMark, validateCookReview,
+  buildInitialQuantityState, cookGroupHeading, stateItemsToMark, toggleGroupOption, validateCookReview,
 } from '@/domain/cooking';
 import type { CookReviewItem } from '@/domain/cooking';
 import forms from './forms.module.css';
@@ -35,7 +35,7 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
 
   const [quantities, setQuantities] = useState<Record<string, string>>({});
   const [optionals, setOptionals] = useState<Record<string, boolean>>({});
-  const [alternatives, setAlternatives] = useState<Record<string, string>>({});
+  const [alternatives, setAlternatives] = useState<Record<string, string[]>>({});
   const [signature, setSignature] = useState('');
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [isCooking, setIsCooking] = useState(false);
@@ -148,17 +148,31 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
           </section>
         ) : null}
 
-        {model.alternativeGroups.map(group => (
-          <section className={styles.section} key={group.groupId}>
-            <h3>Elegí uno</h3>
-            {group.options.map(entry => (
-              <CookRow
-                key={entry.item.id} entry={entry} quantity={quantities[entry.item.id] ?? editableQuantity(entry.quantity)} onQuantity={value => setQuantity(entry.item.id, value)}
-                choice={{ type: 'radio', name: group.groupId, checked: alternatives[group.groupId] === entry.item.id, label: `Usar ${entry.item.name}`, onChange: () => setAlternatives(current => ({ ...current, [group.groupId]: entry.item.id })) }}
-              />
-            ))}
-          </section>
-        ))}
+        {model.alternativeGroups.map(group => {
+          // Exactly one, always: a radio, as before groups could take more. Anything else is ticked.
+          const single = group.min === 1 && group.max === 1;
+          const chosen = alternatives[group.groupId] ?? [];
+          return (
+            <section className={styles.section} key={group.groupId}>
+              <h3>{cookGroupHeading(group)}</h3>
+              {group.options.map(entry => (
+                <CookRow
+                  key={entry.item.id} entry={entry} quantity={quantities[entry.item.id] ?? editableQuantity(entry.quantity)} onQuantity={value => setQuantity(entry.item.id, value)}
+                  choice={{
+                    type: single ? 'radio' : 'checkbox',
+                    name: group.groupId,
+                    checked: chosen.includes(entry.item.id),
+                    label: `Usar ${entry.item.name}`,
+                    onChange: checked => setAlternatives(current => ({
+                      ...current,
+                      [group.groupId]: single ? [entry.item.id] : toggleGroupOption(group, current[group.groupId] ?? [], entry.item.id, checked),
+                    })),
+                  }}
+                />
+              ))}
+            </section>
+          );
+        })}
 
         {model.noDeductItems.length > 0 ? (
           <section className={styles.section}>

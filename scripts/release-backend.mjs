@@ -199,7 +199,7 @@ async function reads(target = 'test') {
 
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
 const firstError = response => response.errors?.[0]?.code;
-// The write actions on zz_ rows, in an order where each call builds on the last; seven calls are refusals on purpose.
+// The write actions on zz_ rows, in an order where each call builds on the last; nine calls are refusals on purpose.
 // ZZ_RECIPE only names the recipe consumeInventory answers with: it is never created.
 export const WRITES = [
   // Version 19 removed the recipe actions of one row at a time: they answer «unknown action» and write nothing.
@@ -229,6 +229,12 @@ export const WRITES = [
   // occasion of before (quick) is dropped and an unknown flavour refused.
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { flavor: ['bitter'] } }, r => !r.ok && firstError(r) === 'invalid_enum'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { difficulty: 3, occasion: ['everyday', 'quick'], flavor: ['umami'] } }, r => r.ok && r.data.recipe.difficulty === '3' && r.data.recipe.occasion === 'everyday' && r.data.recipe.flavor.join() === 'umami'],
+  // The groups of version 21: «dos de estos» and a whole group optional are saved and read back as sent; a group with
+  // fewer options than it takes, or whose rows disagree, is refused.
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'two_of' }] }, r => !r.ok && firstError(r) === 'group_too_few_options'],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'two_of' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'one_of' }] }, r => !r.ok && firstError(r) === 'invalid_group_rule'],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'two_of' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'two_of' }] }, r => r.ok && r.data.recipeItems.map(row => `${row.groupRule}/${row.requirement}`).join() === 'two_of/required,two_of/required'],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'one_of', requirement: 'optional' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'one_of', requirement: 'optional' }] }, r => r.ok && r.data.recipeItems.map(row => `${row.groupRule}/${row.requirement}`).join() === 'one_of/optional,one_of/optional'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { active: false } }, r => r.ok && r.data.recipe.active === false && r.data.recipe.name === 'ZZ receta 2'],
 ];
 

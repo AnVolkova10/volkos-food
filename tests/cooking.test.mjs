@@ -81,12 +81,12 @@ test('what the person changes is what is sent, and the checks stop what cannot b
   set(tabs, 'Inventory', 'onion', { quantity: 3 }); // both onions in stock: the group needs a choice
   const data = appData(tabs);
   const undecided = panel(data, 'creamy_pasta');
-  assert.deepEqual(undecided.errors, ['Elegí una opción para cebollas.']);
-  const chosen = panel(data, 'creamy_pasta', { alternatives: { cebollas: 'onion' }, quantities: { pasta: '0,5' } });
+  assert.deepEqual(undecided.errors, ['Elegí una opción: Cebolla o Cebolla morada.']);
+  const chosen = panel(data, 'creamy_pasta', { alternatives: { cebollas: ['onion'] }, quantities: { pasta: '0,5' } });
   assert.deepEqual(chosen.errors, []);
   assert.deepEqual(list(chosen.sent), [['pasta', 0.5], ['cream', 0.75], ['onion', 1]]);
-  assert.deepEqual(panel(data, 'creamy_pasta', { alternatives: { cebollas: 'onion' }, quantities: { pasta: '0' } }).errors, ['Fideos: la cantidad debe ser mayor a 0.']);
-  assert.deepEqual(panel(data, 'creamy_pasta', { alternatives: { cebollas: 'onion' }, quantities: { cream: '2' } }).errors, ['Crema de leche: no hay cantidad suficiente.']);
+  assert.deepEqual(panel(data, 'creamy_pasta', { alternatives: { cebollas: ['onion'] }, quantities: { pasta: '0' } }).errors, ['Fideos: la cantidad debe ser mayor a 0.']);
+  assert.deepEqual(panel(data, 'creamy_pasta', { alternatives: { cebollas: ['onion'] }, quantities: { cream: '2' } }).errors, ['Crema de leche: no hay cantidad suficiente.']);
 });
 
 test('an optional row goes only while it is chosen', () => {
@@ -134,7 +134,7 @@ test('consumeInventory takes from the stock exactly what the panel sends', () =>
   };
   const onions = ['pasta', 'cream', 'onion', 'red_onion'];
   assert.deepEqual(pick(stockAfter(kitchen(), 'creamy_pasta'), onions), { pasta: 2.1, cream: 0.25, onion: 0, red_onion: 1 });
-  assert.deepEqual(pick(stockAfter(bothOnions, 'creamy_pasta', { alternatives: { cebollas: 'onion' }, quantities: { pasta: '0,5' } }), onions), { pasta: 1.9, cream: 0.25, onion: 2, red_onion: 2 });
+  assert.deepEqual(pick(stockAfter(bothOnions, 'creamy_pasta', { alternatives: { cebollas: ['onion'] }, quantities: { pasta: '0,5' } }), onions), { pasta: 1.9, cream: 0.25, onion: 2, red_onion: 2 });
   assert.deepEqual(pick(stockAfter(byState(kitchen()), 'butter_pasta'), ['pasta', 'butter']), { pasta: 2.1, butter: 250 });
   assert.deepEqual(pick(stockAfter(withOptional(), 'butter_pasta'), ['pasta', 'cream']), { pasta: 2.1, cream: 0.75 });
   assert.deepEqual(pick(stockAfter(withOptional(), 'butter_pasta', { optionals: { cream: false } }), ['pasta', 'cream']), { pasta: 2.1, cream: 1 });

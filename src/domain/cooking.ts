@@ -1,8 +1,9 @@
 // What cooking a recipe takes from the stock: the rows the cook panel shows, the checks before confirming, the
 // list it sends, what is left running out, and what goes by state, to mark after cooking. Amounts are in each
 // food's own unit (grams for what is measured in grams), the same the sheet stores, so nothing is converted.
-import type { AvailabilityItem, CookRecipeConsumptionOverride, InventoryItem, Item, Recipe, RecipeItem } from '@/types';
+import type { AvailabilityItem, CookRecipeConsumptionOverride, InventoryItem, Item, Recipe, RecipeItem, RecipeItemGroupRule } from '@/types';
 import { roundQuantity } from '../utils/quantity.ts';
+import { countWord, groupHeading, groupSettings } from './groups.ts';
 import { isByState, isDeductible, stockStatus } from './measures.ts';
 import { combineRepeatedRows } from './recipeRows.ts';
 
@@ -14,7 +15,10 @@ export type CookReviewItem = {
   unit: string;
 };
 
-export type CookReviewGroup = { groupId: string; options: CookReviewItem[] };
+// A group the panel asks about: its options that leave the stock, and how many of them to choose. A required group
+// takes exactly its count when every option is deducted; when some go by state, choosing one of those deducts nothing,
+// so fewer can be ticked. An optional group goes from none.
+export type CookReviewGroup = { groupId: string; rule: RecipeItemGroupRule; optional: boolean; options: CookReviewItem[]; min: number; max: number };
 
 export type CookReviewModel = {
   recipe: Recipe | null;
@@ -25,12 +29,12 @@ export type CookReviewModel = {
   signature: string;
 };
 
-// What the person chose in the panel: amounts as typed, optional rows kept, one option per group.
+// What the person chose in the panel: amounts as typed, optional rows kept, the options chosen in each group.
 export type CookSelection = {
   reviewModel: CookReviewModel;
   quantityByItemId: Record<string, string>;
   optionalSelectionByItemId: Record<string, boolean>;
-  alternativeSelectionByGroupId: Record<string, string>;
+  alternativeSelectionByGroupId: Record<string, string[]>;
 };
 
 type Kitchen = { items: Item[]; inventory: InventoryItem[]; recipeItems: RecipeItem[] };
@@ -58,8 +62,8 @@ const editableItems = (model: CookReviewModel) => [
   ...model.alternativeGroups.flatMap(group => group.options),
 ];
 
-const chosenOption = (group: CookReviewGroup, selection: Record<string, string>) =>
-  group.options.find(entry => entry.item.id === (selection[group.groupId] ?? ''));
+const chosenOptions = (group: CookReviewGroup, selection: Record<string, string[]>) =>
+  group.options.filter(entry => (selection[group.groupId] ?? []).includes(entry.item.id));
 
 // `factor` scales every amount: cooking N portions of a recipe that makes M takes N / M of each.
 export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, data: Kitchen, factor = 1): CookReviewModel {
@@ -85,14 +89,35 @@ export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, da
     optionalItems: ungrouped.filter(entry => entry.recipeItem.requirement === 'optional'),
     // A group whose options all go by state asks for nothing: none of them leaves the stock.
     alternativeGroups: [...groups]
-      .map(([groupId, options]) => ({ groupId, options: options.filter(isDeducted) }))
+      .map(([groupId, entries]): CookReviewGroup => {
+        const { rule, count, optional } = groupSettings(entries.map(entry => entry.recipeItem));
+        const options = entries.filter(isDeducted);
+        const max = Math.min(count, options.length);
+        const min = optional ? 0 : Math.min(max, Math.max(0, count - (entries.length - options.length)));
+        return { groupId, rule, optional, options, min, max };
+      })
       .filter(group => group.options.length > 0),
     noDeductItems: rows.filter(entry => !isDeducted(entry)),
     signature: [
       recipeId,
-      ...rows.map(entry => [entry.item.id, entry.recipeItem.groupId, entry.quantity, entry.unit, entry.inventoryItem?.quantity ?? ''].join(':')),
+      ...rows.map(entry => [
+        entry.item.id, entry.recipeItem.groupId, entry.recipeItem.groupRule, entry.recipeItem.requirement, entry.quantity, entry.unit, entry.inventoryItem?.quantity ?? '',
+      ].join(':')),
     ].join('|'),
   };
+}
+
+// «Elegí uno», «Elegí dos», «Opcional: hasta dos de estos».
+export function cookGroupHeading(group: CookReviewGroup) {
+  if (group.optional) return groupHeading({ count: group.max, optional: true });
+  return group.min === group.max ? `Elegí ${countWord(group.max)}` : `Elegí hasta ${countWord(group.max)}`;
+}
+
+// Ticking an option: when the group already has as many as it takes, the first one chosen makes room.
+export function toggleGroupOption(group: CookReviewGroup, chosen: string[], itemId: string, checked: boolean): string[] {
+  if (!checked) return chosen.filter(id => id !== itemId);
+  if (chosen.includes(itemId)) return chosen;
+  return [...chosen, itemId].slice(-group.max);
 }
 
 export function buildInitialQuantityState(model: CookReviewModel): Record<string, string> {
@@ -104,12 +129,23 @@ export function buildInitialOptionalSelectionState(model: CookReviewModel): Reco
   return Object.fromEntries(model.optionalItems.map(entry => [entry.item.id, canBeTaken(entry)]));
 }
 
-// A group starts on its only option that can be taken; with two or more, the person chooses.
-export function buildInitialAlternativeSelectionState(model: CookReviewModel): Record<string, string> {
+// A required group starts on the options that can be taken when they are just as many as it takes («uno de estos»
+// with only one on hand); with more, the person chooses. An optional group starts with none.
+export function buildInitialAlternativeSelectionState(model: CookReviewModel): Record<string, string[]> {
   return Object.fromEntries(model.alternativeGroups.map(group => {
     const available = group.options.filter(canBeTaken);
-    return [group.groupId, available.length === 1 ? available[0].item.id : ''];
+    return [group.groupId, !group.optional && available.length === group.max ? available.map(entry => entry.item.id) : []];
   }));
+}
+
+const optionCount = (count: number) => (count === 1 ? 'una opción' : `${countWord(count)} opciones`);
+const orList = (names: string[]) => (names.length > 1 ? `${names.slice(0, -1).join(', ')} o ${names.at(-1)}` : names[0] ?? '');
+
+function checkGroupChoice(group: CookReviewGroup, chosen: number, errors: string[]) {
+  const names = orList(group.options.map(entry => entry.item.name));
+  if (group.min === group.max && chosen !== group.max) errors.push(`Elegí ${optionCount(group.max)}: ${names}.`);
+  else if (chosen < group.min) errors.push(`Elegí al menos ${optionCount(group.min)}: ${names}.`);
+  else if (chosen > group.max) errors.push(`Elegí hasta ${optionCount(group.max)}: ${names}.`);
 }
 
 function checkTaken(entry: CookReviewItem, quantityByItemId: Record<string, string>, errors: string[]) {
@@ -129,15 +165,15 @@ export function validateCookReview(options: CookSelection & { isCookable: boolea
     if (options.optionalSelectionByItemId[entry.item.id]) checkTaken(entry, quantities, errors);
   });
   model.alternativeGroups.forEach(group => {
-    const chosen = chosenOption(group, options.alternativeSelectionByGroupId);
-    if (chosen) checkTaken(chosen, quantities, errors);
-    else errors.push(`Elegí una opción para ${group.groupId}.`);
+    const chosen = chosenOptions(group, options.alternativeSelectionByGroupId);
+    chosen.forEach(entry => checkTaken(entry, quantities, errors));
+    checkGroupChoice(group, chosen.length, errors);
   });
   return errors;
 }
 
 // Every row the panel shows, with the amount typed (or the recipe's), 0 for an optional row left out, and the
-// chosen option of each group. consumptionsToSend drops the zeros.
+// options chosen in each group. consumptionsToSend drops the zeros.
 export function buildConsumptionOverrides(options: CookSelection): CookRecipeConsumptionOverride[] {
   const { reviewModel: model, quantityByItemId: quantities } = options;
   const take = (entry: CookReviewItem) => ({
@@ -148,10 +184,7 @@ export function buildConsumptionOverrides(options: CookSelection): CookRecipeCon
   return [
     ...model.requiredItems.map(take),
     ...model.optionalItems.map(entry => (options.optionalSelectionByItemId[entry.item.id] ? take(entry) : { itemId: entry.item.id, quantity: 0, unit: entry.unit })),
-    ...model.alternativeGroups.flatMap(group => {
-      const chosen = chosenOption(group, options.alternativeSelectionByGroupId);
-      return chosen ? [take(chosen)] : [];
-    }),
+    ...model.alternativeGroups.flatMap(group => chosenOptions(group, options.alternativeSelectionByGroupId).map(take)),
   ];
 }
 

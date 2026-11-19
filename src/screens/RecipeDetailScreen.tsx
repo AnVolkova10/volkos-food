@@ -15,14 +15,14 @@ import type { AvailableRecipe } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
 import { formatQuantity, roundQuantity } from '@/utils/quantity';
 import { CookPanel } from './CookPanel';
-import { buildNotices, buildRecipeDetailRows, getAlternativeGroupLabel, getRowState, groupRowsByAlternative, isFoodRow } from './recipeDetailModel';
+import { buildNotices, buildRecipeDetailRows, describeGroup, getRowState, groupRowsByAlternative, isFoodRow } from './recipeDetailModel';
 import type { RecipeDetailRow } from './recipeDetailModel';
 import { getMissingText, isAlmost, isReady } from './recipesModel';
 import page from './page.module.css';
 import styles from './RecipeDetailScreen.module.css';
 
 // The card already says what is missing; the notices keep only what it does not.
-const SHOWN_ELSEWHERE = /^(Falta requerido|Opcional faltante|Herramienta faltante|Se terminó|Queda poco|Falta una opción)/;
+const SHOWN_ELSEWHERE = /^(Falta requerido|Opcional faltante|Herramienta faltante|Se terminó|Queda poco|Faltan? (una opción|\S+ opciones) de)/;
 const FLAVOR_LABELS = new Map(RECIPE_FLAVOR_OPTIONS.map(option => [option.value, option.label]));
 
 export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; cooking: boolean }) {
@@ -145,14 +145,15 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
           <div>
             {!recipeItemsStatus.loaded ? <div className={page.loading} role="status"><span className={ui.spinner} /> Trayendo los ingredientes…</div> : null}
             {main.length > 0 ? <RowsSection title={factor === 1 ? 'Ingredientes' : `Ingredientes para ${servings} ${servings === 1 ? 'porción' : 'porciones'}`} rows={main} entry={view} factor={factor} /> : null}
-            {[...grouped.entries()].map(([groupId, groupRows]) => (
-              <section key={groupId} className={styles.section}>
-                <h2 className={page.sectionTitle}>
-                  Uno de estos{getAlternativeGroupLabel(groupId, view) === 'Sin opciones disponibles' ? <span>no hay ninguno</span> : null}
-                </h2>
-                <ul className={`${styles.rows} ${styles.alternatives}`}>{groupRows.map(row => <Row key={row.recipeItem.itemId} row={row} entry={view} factor={factor} />)}</ul>
-              </section>
-            ))}
+            {[...grouped.entries()].map(([groupId, groupRows]) => {
+              const group = describeGroup(groupId, groupRows, view);
+              return (
+                <section key={groupId} className={styles.section}>
+                  <h2 className={page.sectionTitle}>{group.heading}{group.lack ? <span>{group.lack}</span> : null}</h2>
+                  <ul className={`${styles.rows} ${styles.alternatives}`}>{groupRows.map(row => <Row key={row.recipeItem.itemId} row={row} entry={view} factor={factor} />)}</ul>
+                </section>
+              );
+            })}
             {others.map(section => <RowsSection key={section.title} title={section.title} rows={section.rows} entry={view} factor={factor} />)}
           </div>
           {steps.length > 0 || recipe.notes ? (

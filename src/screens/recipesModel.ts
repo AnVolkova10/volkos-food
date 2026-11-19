@@ -2,6 +2,7 @@
 import { COOKABLE_AVAILABILITY_STATES, RECIPE_GROUP_BY_STATE } from '@/consts';
 import type { RecipeGroup } from '@/consts';
 import type { AvailabilityAlternativeGroup, AvailabilityItem, AvailableRecipe } from '@/types';
+import { countWord } from '@/domain/groups';
 import { splitRunningOut } from '@/domain/measures';
 
 export function groupOf(entry: AvailableRecipe): RecipeGroup { return RECIPE_GROUP_BY_STATE[entry.availabilityState]; }
@@ -11,11 +12,16 @@ export function isAlmost(entry: AvailableRecipe) { return groupOf(entry) === 'gr
 export function normalize(value: string) { return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLocaleLowerCase('es').trim(); }
 export function formatItems(items: AvailabilityItem[]) { return [...new Set(items.map((item) => item.name))].join(', '); }
 
-const describeGroup = (group: AvailabilityAlternativeGroup) => `una opción entre ${formatItems(group.missingOptions)}`;
+// «una opción entre cebolla, cebolla morada», «dos opciones entre…»: as many as the group still lacks.
+const describeGroup = (group: AvailabilityAlternativeGroup) =>
+  `${group.shortfall === 1 ? 'una opción' : `${countWord(group.shortfall)} opciones`} entre ${formatItems(group.missingOptions)}`;
 
 // What the card says is missing: what to buy across the street, apart from the rest.
 export function getMissingText(entry: AvailableRecipe) {
-  if (isReady(entry)) return entry.missingOptionalItems.length ? `Opcional: ${formatItems(entry.missingOptionalItems)}` : '';
+  if (isReady(entry)) {
+    const optional = [formatItems(entry.missingOptionalItems), ...entry.missingOptionalGroups.map((group) => group.missingOptions.map((item) => item.name).join(' o '))].filter(Boolean);
+    return optional.length ? `Opcional: ${optional.join(', ')}` : '';
+  }
   const items = [...entry.missingRequiredItems, ...entry.missingTools];
   const elsewhere = [formatItems(items.filter((item) => !item.greengrocer)), ...entry.missingAlternativeGroups.filter((group) => !group.greengrocer).map(describeGroup)].filter(Boolean);
   const greengrocer = [formatItems(items.filter((item) => item.greengrocer)), ...entry.missingAlternativeGroups.filter((group) => group.greengrocer).map(describeGroup)].filter(Boolean);
@@ -36,6 +42,9 @@ export function getStockNote(entry: AvailableRecipe) {
 }
 
 export function filterAlreadyExplainedItems(entry: AvailableRecipe, items: AvailabilityItem[]) {
-  const explainedIds = new Set([...entry.missingRequiredItems, ...entry.missingOptionalItems, ...entry.missingTools, ...entry.missingAlternativeGroups.flatMap((group) => group.missingOptions)].map((item) => item.itemId));
+  const explainedIds = new Set([
+    ...entry.missingRequiredItems, ...entry.missingOptionalItems, ...entry.missingTools,
+    ...[...entry.missingAlternativeGroups, ...entry.missingOptionalGroups].flatMap((group) => group.missingOptions),
+  ].map((item) => item.itemId));
   return items.filter((item) => !explainedIds.has(item.itemId));
 }

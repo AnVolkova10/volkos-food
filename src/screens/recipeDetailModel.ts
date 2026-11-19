@@ -7,6 +7,7 @@ import type {
   Item,
   RecipeItem,
 } from '@/types';
+import { countWord, groupHeading, groupSettings } from '@/domain/groups';
 import { isByState, splitRunningOut, stockStatus } from '@/domain/measures';
 import { combineRepeatedRows } from '@/domain/recipeRows';
 import { displayLabel } from '@/utils/foodPresentation';
@@ -80,7 +81,8 @@ export function getRowState(
     || hasAlternativeOption(
       availableRecipe?.missingAlternativeGroups,
       row.item.id,
-    )) {
+    )
+    || hasAlternativeOption(availableRecipe?.missingOptionalGroups, row.item.id)) {
     return { label: isByState(row.item) ? 'No hay' : 'Falta', tone: 'missing' };
   }
 
@@ -102,29 +104,21 @@ export function getRowState(
   return { label: 'Hay', tone: 'ok' };
 }
 
-export function getAlternativeGroupLabel(
+// A group as the detail shows it: «Dos de estos» or «Opcional: uno de estos», and what it lacks now: «no hay
+// ninguno», «falta uno», «faltan dos».
+export function describeGroup(
   groupId: string,
+  rows: RecipeDetailRow[],
   availableRecipe: AvailableRecipe | undefined,
 ) {
-  const availableGroup = availableRecipe?.alternativeGroups.find(
-    (group) => group.groupId === groupId,
-  );
-
-  if (availableGroup) {
-    return `Opciones disponibles: ${formatAvailabilityItems(
-      availableGroup.availableOptions,
-    )}`;
-  }
-
-  const missingGroup = availableRecipe?.missingAlternativeGroups.find(
-    (group) => group.groupId === groupId,
-  );
-
-  if (missingGroup) {
-    return 'Sin opciones disponibles';
-  }
-
-  return 'Elegí una opción de este grupo';
+  const missing = availableRecipe?.missingAlternativeGroups.find((group) => group.groupId === groupId)
+    ?? availableRecipe?.missingOptionalGroups.find((group) => group.groupId === groupId);
+  const lack = !missing
+    ? ''
+    : missing.availableOptions.length === 0
+      ? 'no hay ninguno'
+      : `falta${missing.shortfall > 1 ? 'n' : ''} ${countWord(missing.shortfall)}`;
+  return { heading: groupHeading(groupSettings(rows.map((row) => row.recipeItem))), lack };
 }
 
 export function formatRecipeItemQuantity(recipeItem: RecipeItem, item: Item | null) {
@@ -181,11 +175,15 @@ export function buildNotices(
   pushNotice(notices, 'Queda poco', runningOut.low);
 
   availableRecipe.missingAlternativeGroups.forEach((group) => {
+    const options = group.shortfall === 1 ? 'una opción' : `${countWord(group.shortfall)} opciones`;
     notices.push(
-      `Falta una opción de ${group.groupId}: ${formatAvailabilityItems(
+      `Falta${group.shortfall > 1 ? 'n' : ''} ${options} de: ${formatAvailabilityItems(
         group.missingOptions,
       )}`,
     );
+  });
+  availableRecipe.missingOptionalGroups.forEach((group) => {
+    notices.push(`Opcional faltante: ${group.missingOptions.map((item) => item.name).join(' o ')}`);
   });
 
   availableRecipe.dataErrors.forEach((issue) => {
