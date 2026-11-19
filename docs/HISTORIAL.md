@@ -2,6 +2,29 @@
 
 Registro de lo ya hecho. El plan vivo está en [TODO.md](../TODO.md), en la raíz.
 
+## Sprint 6 · Auditoría de la planilla (19/11/2026)
+
+La planilla revisada con Ángela, pestaña por pestaña y columna por columna, antes de cargar lo real. Detalle en [AUDITORIA_PLANILLA.md](AUDITORIA_PLANILLA.md).
+
+- [x] Datos limpios con `npm run sheets -- patch`, que ahora también renombra identificadores con todas sus referencias:
+  - categorías por góndola;
+  - identificadores en inglés (berenjena → eggplant, entre otros);
+  - restos viejos de lo que va por estado y las notas del stock, pasadas al alimento;
+  - yerba y café, medidos en frascos grandes (10 mates y 50 tazas);
+  - en las recetas, dificultad, ocasión, pasos y nombres.
+- [x] Backend en la versión 20: deja de pedir `img`, `taste`, `base`, las notas del stock, `currency` y la unidad de los ingredientes de una receta, y suma `flavor`.
+- [x] En la app:
+  - la bandeja sale de la categoría y el dibujo del identificador, que se escribe a mano y nunca se sugiere;
+  - lugares en el orden de Ángela;
+  - dificultad del 1 al 5, ocasiones y sabores;
+  - la dieta de cada receta, calculada;
+  - cocinar para N porciones;
+  - aviso al cambiar la medida de un alimento que está en recetas.
+- [x] Backend en la versión 21: «dos de estos», «tres de estos» y grupos opcionales («uno de estos, o ninguno»), en el formulario, la ficha, el panel de cocinar y lo que se puede cocinar.
+- [x] `npm run sheets -- layout`, el comando que borra las columnas retiradas y ordena columnas y filas, hecho y probado. Antes de mover cada pestaña la vuelve a leer, y si alguien guardó la deja como está.
+- [x] 154 tests, lint y build. Antes de cada versión, la app publicada contra el backend nuevo, sin errores; y la app nueva de punta a punta contra la cocina real en un backend local.
+- Quedan en el TODO: aplicar `layout` (con un minuto de Ángela sin guardar) y empezar el stock de cero cuando ella lo diga.
+
 ## Sprint 5 · Recetas (19/11/2026)
 
 Cargar recetas sin miedo a equivocarse.

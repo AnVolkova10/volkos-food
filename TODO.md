@@ -128,13 +128,13 @@ Objetivo: cargar recetas sin miedo a equivocarse.
 Objetivo: la planilla perfecta antes de cargar lo real. Decidido con Ángela el 19/11; el detalle está en `docs/AUDITORIA_PLANILLA.md`.
 
 - [x] Auditar cada pestaña y cada columna con Ángela (19/11).
-- [ ] Limpiar los datos con `patch`: categorías por góndola, identificadores en inglés, unidades, mínimos y cantidades viejas de lo que va por estado, notas del stock al alimento, y en las recetas dificultad, ocasión, pasos, nombres y descripciones.
-- [ ] Yerba y café se miden en frascos grandes: 10 mates y 50 tazas por frasco.
-- [ ] Backend 20: deja de pedir `img`, `taste`, `base`, las notas del stock, `currency` y la unidad de los ingredientes de una receta; suma `flavor` en las recetas.
-- [ ] La app: la bandeja sale de la categoría y el dibujo del identificador; el identificador se escribe a mano; lugares en el orden de Ángela, con «arriba de la cocina»; atados y botellas; dificultad del 1 al 5, ocasiones y sabores en las recetas; la dieta de cada receta, calculada; aviso al cambiar la medida de un alimento que está en recetas.
-- [ ] Cocinar para N porciones: se elige al cocinar y las cantidades se multiplican (M12, sale del backlog).
-- [ ] `npm run sheets -- layout`: borra las columnas que se van, ordena las columnas y las filas.
-- [ ] Reglas de grupo en las recetas: «dos de estos» y grupos opcionales (backend 21).
+- [x] Limpiar los datos con `patch`: categorías por góndola, identificadores en inglés, unidades, mínimos y cantidades viejas de lo que va por estado, notas del stock al alimento, y en las recetas dificultad, ocasión, pasos, nombres y descripciones.
+- [x] Yerba y café se miden en frascos grandes: 10 mates y 50 tazas por frasco.
+- [x] Backend 20: deja de pedir `img`, `taste`, `base`, las notas del stock, `currency` y la unidad de los ingredientes de una receta; suma `flavor` en las recetas.
+- [x] La app: la bandeja sale de la categoría y el dibujo del identificador; el identificador se escribe a mano; lugares en el orden de Ángela, con «arriba de la cocina»; atados y botellas; dificultad del 1 al 5, ocasiones y sabores en las recetas; la dieta de cada receta, calculada; aviso al cambiar la medida de un alimento que está en recetas.
+- [x] Cocinar para N porciones: se elige al cocinar y las cantidades se multiplican (M12, sale del backlog).
+- [ ] `npm run sheets -- layout`: borra las columnas que se van, ordena las columnas y las filas. El comando está hecho y probado, y su vista previa sobre la planilla real no encontró problemas. Falta aplicarlo: Ángela avisa un minuto en que no guarda nada desde la app.
+- [x] Reglas de grupo en las recetas: «dos de estos», «tres de estos» y grupos opcionales (backend 21).
 - [ ] Empezar el stock de cero, cuando Ángela lo diga.
 
 ## Sprint 7 - Cargar todo

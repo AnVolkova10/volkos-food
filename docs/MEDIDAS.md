@@ -89,6 +89,8 @@ Se ven y se cargan en envases; la planilla guarda la medida. El mínimo, igual.
 
 Arroz y cereales, por Ángela (19/11). Cereales de chocolate y maíz salen de las recetas de hoy, que ella dio por buenas: el postrecito usaba 0,3 frasco y los pochoclos 0,05.
 
+Desde la auditoría (19/11, `docs/AUDITORIA_PLANILLA.md`) también se miden la yerba y el café, que iban por estado: en porciones de frasco grande, 10 mates y 50 tazas por frasco, con mínimo ¼ de frasco. Arrancaron en 0.
+
 ### Estado (24 + curry)
 
 Todos arrancan en «hay»: los números de hoy están por encima de su mínimo. Se corrige desde la mesa.
@@ -101,8 +103,8 @@ Todos arrancan en «hay»: los números de hoy están por encima de su mínimo. 
 | Aceite de oliva | — | |
 | Manteca | — | Hoy «210 g» |
 | Queso crema | — | Hoy «300 g» y «Queso Crema» |
-| Café | — | Hoy «70 g» |
-| Yerba | frasco grande | |
+| Café | — | Hoy «70 g». Desde el 19/11 se mide: frasco grande de 50 tazas |
+| Yerba | frasco grande | Desde el 19/11 se mide: frasco grande de 10 mates |
 | Laurel | frasco grande | |
 | Ají molido | frasco grande | Hoy en «frasco de plástico» |
 | Orégano | frasco mediano | |

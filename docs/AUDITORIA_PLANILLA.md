@@ -86,7 +86,7 @@ Se va `currency`: todos los precios son en pesos. Filas en el orden de `Items`.
 ## RecipeItems
 
 - Se va `unit`: siempre es la del alimento. Si al alimento se le cambia la medida, su formulario avisa qué recetas lo usan.
-- `groupId` y `groupRule` quedan. Además de «uno de estos», vienen «dos de estos» y los grupos opcionales, en una versión aparte.
+- `groupId` y `groupRule` quedan. Además de «uno de estos», vienen «dos de estos» y los grupos opcionales, en una versión aparte (la 21).
 - Columnas: `recipeId`, `itemId`, `quantity`, `requirement`, `groupId`, `groupRule`, `notes`. Filas en el orden de las recetas.
 
 ## Yerba y café
@@ -95,10 +95,10 @@ Pasan a medirse en frascos grandes, en porciones: 10 mates y 50 tazas por frasco
 
 ## Cómo se aplica
 
-1. Limpieza de datos con `npm run sheets -- patch`, con la versión actual del backend: categorías, identificadores, restos viejos, notas, yerba y café, y los campos de las recetas.
-2. Backend 20: deja de pedir las columnas que se van (lee la planilla con y sin ellas) y suma `flavor`. Después, la app.
-3. `npm run sheets -- layout`: borra las columnas que se van, las ordena y ordena las filas. Con Ángela sin guardar durante ese minuto.
-4. Reglas de grupo nuevas, en el backend 21.
+1. Limpieza de datos con `npm run sheets -- patch`, con la versión actual del backend: categorías, identificadores, restos viejos, notas, yerba y café, y los campos de las recetas. **Aplicado el 19/11** con el backend 19: 127 celdas en 86 filas y 7 identificadores.
+2. Backend 20: deja de pedir las columnas que se van (lee la planilla con y sin ellas) y suma `flavor`. Después, la app. **Publicados el 19/11.**
+3. `npm run sheets -- layout`: borra las columnas que se van, las ordena y ordena las filas. Con Ángela sin guardar durante ese minuto. **Pendiente:** el comando está probado y su vista previa sobre la planilla real no encontró problemas (las cuatro notas que quedan en el stock ya están en sus alimentos). Falta el minuto de Ángela.
+4. Reglas de grupo nuevas, en el backend 21. **Publicadas el 19/11:** «dos de estos» y «tres de estos» (`two_of`, `three_of`) y grupos opcionales («uno de estos, o ninguno»).
 
 ## Los 67 alimentos, como estaban el 19/11
 
