@@ -32,6 +32,9 @@ test('the actions the app stopped using are gone', () => {
     assert.equal(backend.get(action).errors[0].code, 'unknown_action', action);
   }
   assert.equal(backend.post('cookRecipe', { recipeId: 'butter_pasta', consumptionOverrides: [] }).errors[0].code, 'unknown_action');
+  // Version 19: recipes are saved whole with saveRecipe; the one-row-at-a-time actions are gone.
+  assert.equal(backend.post('addRecipe', { id: 'omelette', name: 'Omelette' }).errors[0].code, 'unknown_action');
+  assert.equal(backend.post('addRecipeItem', { recipeId: 'egg_twice', itemId: 'butter', quantity: 5, unit: 'g' }).errors[0].code, 'unknown_action');
   assert.deepEqual(backend.writes(), []);
 });
 
@@ -123,12 +126,13 @@ test('items, prices and recipes are created and edited with the same answers', (
   assert.equal(backend.rows('ItemPrices').length, 1, 'same item and market updates the row');
   assert.equal(backend.rows('ItemPrices')[0].price, 1200);
 
-  const recipe = backend.post('addRecipe', { id: 'omelette', name: 'Omelette', servings: 1, time: 10, meal: ['breakfast'] });
-  envelope(recipe, 'addRecipe');
+  const recipe = backend.post('saveRecipe', { recipe: { id: 'omelette', name: 'Omelette', servings: 1, time: 10, meal: ['breakfast'] }, recipeItems: [{ itemId: 'egg', quantity: 2, unit: 'unit', requirement: 'required' }] });
+  envelope(recipe, 'saveRecipe');
   assert.equal(recipe.ok, true);
-  const ingredient = backend.post('addRecipeItem', { recipeId: 'omelette', itemId: 'egg', quantity: 2, unit: 'unit', requirement: 'required' });
-  envelope(ingredient, 'addRecipeItem');
-  assert.equal(ingredient.ok, true);
-  assert.equal(ingredient.data.recipeItem.quantity, 2);
-  assert.equal(backend.post('addRecipeItem', { recipeId: 'omelette', itemId: 'nope', quantity: 1 }).ok, false);
+  assert.deepEqual(Object.keys(recipe.data).sort(), ['recipe', 'recipeItems']);
+  assert.equal(recipe.data.recipe.servings, 1);
+  assert.deepEqual(recipe.data.recipeItems.map(row => [row.recipeId, row.itemId, row.quantity, row.unit]), [['omelette', 'egg', 2, 'unit']]);
+  const refused = backend.post('saveRecipe', { recipe: { id: 'tortilla', name: 'Tortilla' }, recipeItems: [{ itemId: 'nope', quantity: 1 }] });
+  envelope(refused, 'saveRecipe');
+  assert.deepEqual([refused.ok, refused.data], [false, { recipe: null, recipeItems: null }]);
 });

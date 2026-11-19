@@ -199,12 +199,13 @@ async function reads(target = 'test') {
 
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
 const firstError = response => response.errors?.[0]?.code;
-// The write actions on zz_ rows, in an order where each call builds on the last; five calls are refusals on purpose.
+// The write actions on zz_ rows, in an order where each call builds on the last; six calls are refusals on purpose.
+// ZZ_RECIPE only names the recipe consumeInventory answers with: it is never created.
 export const WRITES = [
+  // Version 19 removed the recipe actions of one row at a time: they answer «unknown action» and write nothing.
+  ['addRecipe', { id: ZZ_RECIPE, name: 'ZZ prueba' }, r => !r.ok && firstError(r) === 'unknown_action'],
+  ['addRecipeItem', { recipeId: ZZ_RECIPE, itemId: ZZ_ITEM, quantity: 1 }, r => !r.ok && firstError(r) === 'unknown_action'],
   ['addItem', { id: ZZ_ITEM, name: 'ZZ prueba', kind: 'ingredient', cat: 'other', unit: 'unit', low: '2', storage: 'counter', market: ['zz'] }, r => r.ok && r.data.item.low === 2],
-  ['addRecipe', { id: ZZ_RECIPE, name: 'ZZ prueba', servings: '1', time: '5' }, r => r.ok && r.data.recipe.servings === 1],
-  ['addRecipeItem', { recipeId: ZZ_RECIPE, itemId: ZZ_ITEM, quantity: '1' }, r => r.ok && r.data.recipeItem.unit === 'unit' && r.data.recipeItem.quantity === 1],
-  ['addRecipeItem', { recipeId: ZZ_RECIPE, itemId: ZZ_ITEM, quantity: 1 }, r => !r.ok && firstError(r) === 'duplicate_relation'],
   ['updateInventoryItem', { itemId: ZZ_ITEM, quantity: 3 }, r => r.ok && r.data.inventoryItem.quantity === 3],
   ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 1, unit: 'unit' }] }, r => r.ok && zzStock(r) === 2],
   ['consumeInventory', { recipeId: ZZ_RECIPE, consumptions: [{ itemId: ZZ_ITEM, quantity: 5, unit: 'unit' }] }, r => !r.ok && firstError(r) === 'not_enough_stock'],
@@ -274,9 +275,7 @@ function diff(files) {
 
 function cleanup() {
   const rows = [
-    ['RecipeItems', `recipeId=${ZZ_RECIPE}`, '--all'],
     ['RecipeItems', `recipeId=${ZZ_RECIPE_2}`, '--all'],
-    ['Recipes', `id=${ZZ_RECIPE}`, '--force'],
     ['Recipes', `id=${ZZ_RECIPE_2}`, '--force'],
     ['ItemPrices', `itemId=${ZZ_ITEM}`, '--all', '--force'],
     ['Inventory', `itemId=${ZZ_ITEM}`, '--force'],

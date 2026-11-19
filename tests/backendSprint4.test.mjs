@@ -149,17 +149,16 @@ test('consumeInventory refuses a food followed by state, and then writes nothing
   assert.equal(backend.rows('Inventory').find(entry => entry.itemId === 'rice').quantity, 4.6);
 });
 
-test('addRecipeItem: a food followed by state goes without amount or unit; a measured one takes its measure', () => {
+// Saved with saveRecipe since version 19, which replaced addRecipeItem.
+test('a recipe row of a food followed by state goes without amount or unit; a measured one takes its measure', () => {
   const backend = loadBackend({ tabs: measuredKitchen() });
-  const salt = backend.post('addRecipeItem', { recipeId: 'egg_twice', itemId: 'salt' });
-  assert.equal(salt.ok, true, JSON.stringify(salt.errors));
-  assert.deepEqual([salt.data.recipeItem.quantity, salt.data.recipeItem.unit], [null, '']);
+  const saved = backend.post('saveRecipe', { originalId: 'egg_twice', recipeItems: [{ itemId: 'egg', quantity: 3 }, { itemId: 'salt', quantity: 2, unit: 'g' }, { itemId: 'rice', quantity: 1 }] });
+  assert.equal(saved.ok, true, JSON.stringify(saved.errors));
+  const byId = Object.fromEntries(saved.data.recipeItems.map(row => [row.itemId, row]));
+  assert.deepEqual([byId.salt.quantity, byId.salt.unit], [null, '']);
+  assert.equal(byId.rice.unit, 'portion');
 
-  const rice = backend.post('addRecipeItem', { recipeId: 'egg_twice', itemId: 'rice', quantity: 1 });
-  assert.equal(rice.ok, true, JSON.stringify(rice.errors));
-  assert.equal(rice.data.recipeItem.unit, 'portion');
-
-  const wrong = backend.post('addRecipeItem', { recipeId: 'butter_pasta', itemId: 'rice', quantity: 0.25, unit: 'big glass flask' });
+  const wrong = backend.post('saveRecipe', { originalId: 'butter_pasta', recipeItems: [{ itemId: 'rice', quantity: 0.25, unit: 'big glass flask' }] });
   assert.equal(wrong.ok, false);
   assert.equal(wrong.errors[0].code, 'unit_mismatch');
 });

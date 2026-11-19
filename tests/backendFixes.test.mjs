@@ -11,8 +11,8 @@ const WRITE_CALLS = [
   ['addItem', { id: 'tomato', name: 'Tomate', kind: 'ingredient', cat: 'vegetable', unit: 'unit' }],
   ['updateItem', { originalId: 'egg', id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', unit: 'unit' }],
   ['upsertItemPrice', { itemId: 'egg', market: 'coto', price: 1500, quantity: 12 }],
-  ['addRecipe', { id: 'omelette', name: 'Omelette' }],
-  ['addRecipeItem', { recipeId: 'egg_twice', itemId: 'butter', quantity: 5, unit: 'g' }],
+  ['saveRecipe', { recipe: { id: 'omelette', name: 'Omelette' }, recipeItems: [{ itemId: 'egg', quantity: 2 }] }],
+  ['saveRecipe', { originalId: 'butter_pasta', recipeItems: [{ itemId: 'pasta', quantity: 0.3 }, { itemId: 'butter', quantity: 5 }] }],
 ];
 
 check('E4: every save holds the script lock while it reads and writes', () => {
@@ -123,32 +123,33 @@ check('E3 + M9: cooking rounds and touches only the amount and its timestamp', (
   assert.equal(soy.notes, 'abierta');
 });
 
+// Since version 19 a recipe is saved whole with saveRecipe: the checks of E8 and E9 live there.
 check('E8: a recipe cannot get the same ingredient twice or a unit that is not the food\'s', () => {
   const backend = loadBackend({ tabs: kitchen() });
-  const repeated = backend.post('addRecipeItem', { recipeId: 'butter_pasta', itemId: 'pasta', quantity: 0.5, unit: 'unit' });
+  const edit = recipeItems => backend.post('saveRecipe', { originalId: 'butter_pasta', recipeItems });
+  const repeated = edit([{ itemId: 'pasta', quantity: 0.3 }, { itemId: 'pasta', quantity: 0.5, unit: 'unit' }]);
   assert.equal(repeated.ok, false);
   assert.equal(repeated.errors[0].code, 'duplicate_relation');
 
-  const wrongUnit = backend.post('addRecipeItem', { recipeId: 'butter_pasta', itemId: 'egg', quantity: 50, unit: 'g' });
+  const wrongUnit = edit([{ itemId: 'egg', quantity: 50, unit: 'g' }]);
   assert.equal(wrongUnit.ok, false);
   assert.equal(wrongUnit.errors[0].code, 'unit_mismatch');
+  assert.deepEqual(backend.writes(), [], 'refused, nothing written');
 
-  const noUnit = backend.post('addRecipeItem', { recipeId: 'butter_pasta', itemId: 'egg', quantity: 1 });
+  const noUnit = edit([{ itemId: 'egg', quantity: 1 }]);
   assert.equal(noUnit.ok, true);
-  assert.equal(noUnit.data.recipeItem.unit, 'unit', 'an empty unit takes the food\'s');
+  assert.equal(noUnit.data.recipeItems[0].unit, 'unit', 'an empty unit takes the food\'s');
 });
 
 check('E9: numbers sent as text are read, and text that is not a number is refused', () => {
   const backend = loadBackend({ tabs: kitchen() });
-  const recipe = backend.post('addRecipe', { id: 'tortilla', name: 'Tortilla', servings: '2', time: '25' });
-  assert.equal(recipe.ok, true);
+  const recipe = backend.post('saveRecipe', { recipe: { id: 'tortilla', name: 'Tortilla', servings: '2', time: '25' }, recipeItems: [{ itemId: 'egg', quantity: '0,5', unit: 'unit' }] });
+  assert.equal(recipe.ok, true, JSON.stringify(recipe.errors));
   assert.equal(recipe.data.recipe.servings, 2);
   assert.equal(recipe.data.recipe.time, 25);
+  assert.equal(recipe.data.recipeItems[0].quantity, 0.5);
 
-  const ingredient = backend.post('addRecipeItem', { recipeId: 'tortilla', itemId: 'egg', quantity: '0,5', unit: 'unit' });
-  assert.equal(ingredient.data.recipeItem.quantity, 0.5);
-
-  const bad = backend.post('addRecipe', { id: 'pizza', name: 'Pizza', time: 'media hora' });
+  const bad = backend.post('saveRecipe', { recipe: { id: 'pizza', name: 'Pizza', time: 'media hora' }, recipeItems: [{ itemId: 'egg', quantity: 1 }] });
   assert.equal(bad.ok, false);
   assert.equal(bad.errors[0].code, 'invalid_number');
   assert.equal(backend.rows('Recipes').some(row => row.id === 'pizza'), false);

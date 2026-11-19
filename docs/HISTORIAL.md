@@ -12,6 +12,7 @@ Cargar recetas sin miedo a equivocarse.
 - [x] Berenjena, lechuga y zapallo dados de alta; tomate y tajín los cargó Ángela. La receta de Notion cargada: cae en «A la verdulería».
 - [x] Las notas V3 y V4 de Notion, al TODO: V3 como Sprint 8 y V4 al backlog.
 - [x] 125 tests, lint, build, y un recorrido de punta a punta: crear, editar, archivar y recuperar, y cocinar una receta con una fila repetida.
+- [x] Versión 19: se quitaron `addRecipe` y `addRecipeItem`, después de que Ángela recargara y probara las recetas.
 
 ## Sprint 4 · Medidas (19/11/2026)
 

@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 18 (19/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 19 (19/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -119,8 +119,8 @@ Objetivo: cargar recetas sin miedo a equivocarse.
 - [x] Dar de alta berenjena, tomate, tajín, lechuga y zapallo. Tomate y tajín los cargó Ángela desde la app; berenjena, lechuga y zapallo, por la API, como su tomate.
 - [x] Cargar la receta de Notion: «Arroz con berenjena asada y milanesa de soja», como la aprobó Ángela. Hoy cae en «A la verdulería»: faltan berenjena, tomate, cebolla morada, lechuga y zapallo.
 - [x] Publicar el backend con su prueba previa: versión 18 (19/11). Pasaron las 20 escrituras de prueba, entre ellas crear, agrandar, achicar y archivar una receta. El diff mostró solo las filas `zz_`.
-- [ ] Quitar `addRecipe` y `addRecipeItem` (versión 19) cuando ninguna pestaña abierta las use, después de que Ángela recargue.
-- [ ] **Ángela:** recargar la app en cada dispositivo y probar editar y archivar una receta (lista en el cierre del 19/11).
+- [x] **Ángela:** recargó la app y probó editar y archivar una receta: todo bien (19/11).
+- [x] Quitar `addRecipe` y `addRecipeItem`: versión 19 (19/11). Probado en Google: responden «acción no soportada» sin escribir nada, y las demás escrituras de prueba pasan.
 
 ## Sprint 6 - Cargar todo
 
