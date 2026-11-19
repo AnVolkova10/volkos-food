@@ -2,6 +2,17 @@
 
 Registro de lo ya hecho. El plan vivo está en [TODO.md](../TODO.md), en la raíz.
 
+## Sprint 5 · Recetas (19/11/2026)
+
+Cargar recetas sin miedo a equivocarse.
+
+- [x] Backend en la versión 18: `saveRecipe` crea, edita o archiva una receta con todos sus ingredientes en un pedido. Valida todo antes de escribir. Las filas se reescriben donde están, las nuevas van al final y las que sobran se borran. Las filas de una receta archivada no generan avisos.
+- [x] En la app: «Editar» en la ficha, archivar con confirmación, y recuperar desde la ficha o desde Ajustes.
+- [x] Un alimento repetido en una receta se lee como una fila con el total (huevo 1 + 2 = 3), y al editarla se une.
+- [x] Berenjena, lechuga y zapallo dados de alta; tomate y tajín los cargó Ángela. La receta de Notion cargada: cae en «A la verdulería».
+- [x] Las notas V3 y V4 de Notion, al TODO: V3 como Sprint 8 y V4 al backlog.
+- [x] 125 tests, lint, build, y un recorrido de punta a punta: crear, editar, archivar y recuperar, y cocinar una receta con una fila repetida.
+
 ## Sprint 4 · Medidas (19/11/2026)
 
 Cada alimento se cuenta, se mide o va por estado. Acordado con Ángela el 18 y el 19/11; detalle en [MEDIDAS.md](MEDIDAS.md).

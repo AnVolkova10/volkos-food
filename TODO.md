@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 17 (19/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 18 (19/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -112,12 +112,15 @@ Objetivo: que cada alimento se lleve de la forma más simple que sirva, y que co
 
 Objetivo: cargar recetas sin miedo a equivocarse.
 
-- [ ] Guardar una receta con todos sus ingredientes en un solo pedido.
-- [ ] Editar una receta y sus ingredientes desde la app.
-- [ ] Archivar una receta, con confirmación.
-- [ ] Una receta con el mismo alimento en dos filas descuenta de más al cocinar: el panel usa la última cantidad para las dos (huevo 1 + 2 descuenta 4). Ya pasaba con `cookRecipe`. Hoy no hay ninguna y la app no deja crearlas (E8); al editar recetas, unir esas filas en una.
-- [ ] Dar de alta berenjena, tomate, tajín, lechuga y zapallo.
-- [ ] Cargar la receta de Notion: arroz con berenjena asada, milanesa de soja y verduras, con ají molido.
+- [x] Guardar una receta con todos sus ingredientes en un solo pedido: `saveRecipe` (versión 18). Valida todo antes de escribir, así que se guarda la receta entera o nada. Las filas van primero y la receta al final: si un alta se corta, mandarla de nuevo no duplica nada.
+- [x] Editar una receta y sus ingredientes desde la app: «Editar» en la ficha. El editor arranca de la lectura de esta visita y el identificador no cambia. Guardar reemplaza los ingredientes: las filas se reescriben donde están, las nuevas van al final y las que sobran se borran.
+- [x] Archivar una receta, con confirmación: «Archivar» en el editor. Sale de Recetas con sus ingredientes intactos; se recupera desde su ficha o desde Ajustes › Archivados, y no deja avisos en la planilla.
+- [x] Una receta con el mismo alimento en dos filas se lee como una con el total: huevo 1 + 2 descuenta 3, no 4. Vale para qué se puede cocinar, el panel de cocinar, la ficha y el editor; al guardarla, las filas quedan unidas (E8).
+- [x] Dar de alta berenjena, tomate, tajín, lechuga y zapallo. Tomate y tajín los cargó Ángela desde la app; berenjena, lechuga y zapallo, por la API, como su tomate.
+- [x] Cargar la receta de Notion: «Arroz con berenjena asada y milanesa de soja», como la aprobó Ángela. Hoy cae en «A la verdulería»: faltan berenjena, tomate, cebolla morada, lechuga y zapallo.
+- [x] Publicar el backend con su prueba previa: versión 18 (19/11). Pasaron las 20 escrituras de prueba, entre ellas crear, agrandar, achicar y archivar una receta. El diff mostró solo las filas `zz_`.
+- [ ] Quitar `addRecipe` y `addRecipeItem` (versión 19) cuando ninguna pestaña abierta las use, después de que Ángela recargue.
+- [ ] **Ángela:** recargar la app en cada dispositivo y probar editar y archivar una receta (lista en el cierre del 19/11).
 
 ## Sprint 6 - Cargar todo
 
