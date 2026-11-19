@@ -1,5 +1,6 @@
 // Rules of the recipe form: validation and the payload of saveRecipe, to create a recipe or edit one.
 import type {
+  DifficultyLevel,
   FieldOption,
   Item,
   Recipe,
@@ -16,7 +17,6 @@ export type RecipeItemFormRow = {
   localId: string;
   itemId: string;
   quantity: string;
-  unit: string;
   requirement: RecipeRequirement;
   groupId: string;
   notes: string;
@@ -28,11 +28,12 @@ export type RecipeFormValues = {
   description: string;
   servings: string;
   time: string;
+  // '' for none, or '1' to '5'.
   difficulty: string;
   meal: string[];
-  occasion: string;
+  occasion: string[];
+  flavor: string[];
   instructions: string;
-  img: string;
   notes: string;
   active: boolean;
   recipeItems: RecipeItemFormRow[];
@@ -45,18 +46,18 @@ export function createInitialFormValues(): RecipeFormValues {
     description: '',
     servings: '',
     time: '',
-    difficulty: 'easy',
+    difficulty: '',
     meal: [],
-    occasion: 'quick',
+    occasion: [],
+    flavor: [],
     instructions: '',
-    img: '',
     notes: '',
     active: true,
     recipeItems: [],
   };
 }
 
-// Tools and what goes by state are just taken: no amount, no unit. Everything else, in its own unit.
+// Tools and what goes by state are just taken: no amount. Everything else, in its own unit.
 export function carriesAmount(item: Pick<Item, 'kind' | 'track' | 'content'>) {
   return item.kind !== 'tool' && !isByState(item);
 }
@@ -66,7 +67,6 @@ export function createRecipeItemFormRow(item: Item): RecipeItemFormRow {
     localId: item.id,
     itemId: item.id,
     quantity: '',
-    unit: carriesAmount(item) ? item.unit : '',
     requirement: 'required',
     groupId: '',
     notes: '',
@@ -85,18 +85,17 @@ export function buildEditFormValues(recipe: Recipe, recipeItems: RecipeItem[]): 
     description: recipe.description,
     servings: toText(recipe.servings),
     time: toText(recipe.time),
-    difficulty: recipe.difficulty,
+    difficulty: recipe.difficulty === null ? '' : String(recipe.difficulty),
     meal: recipe.meal,
     occasion: recipe.occasion,
+    flavor: recipe.flavor,
     instructions: recipe.instructions,
-    img: recipe.img,
     notes: recipe.notes,
     active: recipe.active,
     recipeItems: combineRepeatedRows(recipeItems.filter(row => row.recipeId === recipe.id)).map(row => ({
       localId: row.itemId,
       itemId: row.itemId,
       quantity: toText(row.quantity),
-      unit: row.unit,
       requirement: row.requirement === 'optional' ? 'optional' : 'required',
       groupId: row.groupId,
       notes: row.notes,
@@ -109,9 +108,10 @@ export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], it
   const errors: string[] = [];
   const id = form.id.trim();
   if (!form.name.trim()) errors.push('Dale un nombre a la receta.');
-  if (!id) errors.push('El identificador no puede quedar vacío.');
-  else if (!isSnakeCase(id)) errors.push('El identificador debe usar letras sin tildes, números y guiones bajos.');
-  if (!editingId && recipes.some((recipe) => recipe.id === id)) errors.push('Ese identificador ya existe. Usá el automático o elegí otro en «Más detalles».');
+  // The id is typed, in English, and never made up from the name (19/11).
+  if (!id) errors.push('Poné un identificador, en inglés: por ejemplo, «egg_toast».');
+  else if (!isSnakeCase(id)) errors.push('El identificador va en minúsculas, sin tildes ni espacios, con las palabras unidas por _: por ejemplo, «egg_toast».');
+  else if (!editingId && recipes.some((recipe) => recipe.id === id)) errors.push('Ese identificador ya lo tiene otra receta: elegí otro.');
   if (parseOptionalDecimal(form.servings) === null) errors.push('Las porciones deben ser un número mayor o igual a 0.');
   if (parseOptionalDecimal(form.time) === null) errors.push('El tiempo debe ser un número mayor o igual a 0.');
   if (form.recipeItems.length === 0) errors.push('Sumá al menos un ingrediente, utensilio o insumo.');
@@ -139,11 +139,11 @@ export function buildSaveRecipePayload(form: RecipeFormValues, itemById: Map<str
     description: form.description.trim(),
     servings: parseOptionalDecimal(form.servings) ?? null,
     time: parseOptionalDecimal(form.time) ?? null,
-    difficulty: form.difficulty.trim(),
+    difficulty: form.difficulty ? (Number(form.difficulty) as DifficultyLevel) : null,
     meal: form.meal,
-    occasion: form.occasion.trim(),
+    occasion: form.occasion,
+    flavor: form.flavor,
     instructions: form.instructions.trim(),
-    img: form.img.trim(),
     notes: form.notes.trim(),
   };
   const recipeItems: RecipeRowPayload[] = form.recipeItems.map((row) => {
@@ -153,7 +153,6 @@ export function buildSaveRecipePayload(form: RecipeFormValues, itemById: Map<str
     return {
       itemId: row.itemId.trim(),
       quantity: amount ? parseOptionalDecimal(row.quantity) ?? null : null,
-      unit: amount ? item?.unit ?? row.unit.trim() : '',
       requirement: groupId || row.requirement !== 'optional' ? 'required' : 'optional',
       groupId,
       groupRule: groupId ? 'one_of' : '',
@@ -173,16 +172,6 @@ export function parseOptionalDecimal(value: string) {
 
 export function normalizeText(value: string) {
   return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
-}
-
-export function createUniqueRecipeId(name: string, recipes: Recipe[]) {
-  const base = normalizeText(name).replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  if (!base) return '';
-  const existingIds = new Set(recipes.map((recipe) => recipe.id));
-  let candidate = base;
-  let suffix = 2;
-  while (existingIds.has(candidate)) candidate = `${base}_${suffix++}`;
-  return candidate;
 }
 
 export function createAlternativeGroupId(existing: string[]) {

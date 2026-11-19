@@ -8,6 +8,7 @@
 //   npm run sheets -- append <Tab> '<json | json[]>'        add rows at the end
 //   npm run sheets -- delete <Tab> <key=value ...>          remove the matching row (--all for several)
 //   npm run sheets -- patch <file.json>                     change cells of many rows at once: { "changes": [{ tab, key, set }] }
+//                                                           and rename ids: { "renames": [{ tab, from, to }] }
 //
 // Writes only preview. The preview prints a check code; `--yes --expect <code>` applies it. Applying re-reads
 // the tab and stops if the rows or the change differ from the preview, backs the tab up, and then writes only
@@ -36,6 +37,11 @@ export const KEYS = {
   ItemPrices: ['itemId', 'market'],
   Recipes: ['id'],
   RecipeItems: ['recipeId', 'itemId'],
+};
+// Where an id is written: renaming one rewrites all of these cells in the same call, so nothing points to the old id.
+export const REFERENCES = {
+  Items: [['Items', 'id'], ['Inventory', 'itemId'], ['ItemPrices', 'itemId'], ['RecipeItems', 'itemId']],
+  Recipes: [['Recipes', 'id'], ['RecipeItems', 'recipeId']],
 };
 const USAGE = `Usage:
   node scripts/sheets.mjs check | backup
@@ -329,19 +335,53 @@ async function deleteRows(client, config, tab, args, flags) {
 // Many rows, one review: every change is found by its key columns, the preview lists each cell, and applying backs
 // up every tab first and writes all the cells in one call.
 async function patchRows(client, config, path, flags) {
-  if (!path || !existsSync(path)) fail('patch takes the path of a JSON file: { "changes": [{ "tab", "key": {...}, "set": {...} }] }.');
+  if (!path || !existsSync(path)) fail('patch takes the path of a JSON file: { "changes": [{ "tab", "key": {...}, "set": {...} }], "renames": [{ "tab", "from", "to" }] }.');
   const payload = parseJson(readFileSync(path, 'utf8'), 'The patch file');
-  const list = Array.isArray(payload?.changes) ? payload.changes : fail('The patch file needs a "changes" list.');
+  const list = Array.isArray(payload?.changes) ? payload.changes : [];
+  const renames = Array.isArray(payload?.renames) ? payload.renames : [];
+  if (!list.length && !renames.length) fail('The patch file needs a "changes" or a "renames" list.');
   for (const change of list) {
     const shaped = change && typeof change === 'object' && change.key && typeof change.key === 'object' && change.set && typeof change.set === 'object' && !Array.isArray(change.set);
     if (!shaped) fail('Each change is { "tab", "key": {...}, "set": {...} }.');
     if (!KEYS[change.tab]) fail(`Only these tabs can be written: ${Object.keys(KEYS).join(', ')}.`);
   }
-  const titles = [...new Set(list.map(change => change.tab))];
+  for (const rename of renames) {
+    const shaped = rename && typeof rename === 'object' && typeof rename.from === 'string' && rename.from && typeof rename.to === 'string' && rename.to.trim() === rename.to && rename.to;
+    if (!shaped || rename.from === rename.to) fail('Each rename is { "tab", "from", "to" }, with two different ids.');
+    if (!REFERENCES[rename.tab]) fail(`Only these ids can be renamed: ${Object.keys(REFERENCES).join(', ')}.`);
+  }
+  const titles = [...new Set([...list.map(change => change.tab), ...renames.flatMap(rename => REFERENCES[rename.tab].map(([tab]) => tab))])];
   const tables = {};
   for (const title of titles) tables[title] = await client.tab(title);
   const seen = new Set();
+  // One entry per row, whatever touches it: a change and the renames of its keys go together.
+  const byRow = new Map();
   const planned = [];
+  const plan = (tab, target, cells) => {
+    const at = `${tab} ${target.row}`;
+    if (!byRow.has(at)) {
+      const entry = { tab, row: target.row, label: keyLabel(tab, target.values), values: target.values, cells: [] };
+      byRow.set(at, entry);
+      planned.push(entry);
+    }
+    const entry = byRow.get(at);
+    for (const cell of cells) {
+      if (entry.cells.some(other => other.column === cell.column)) fail(`${tab} ${entry.label} ${cell.column} would be written twice.`);
+      entry.cells.push(cell);
+    }
+  };
+  const renamed = new Set();
+  for (const { tab, from, to } of renames) {
+    const [[ownerTab, keyColumn]] = REFERENCES[tab];
+    if (renamed.has(`${tab} ${from}`) || renamed.has(`${tab} → ${to}`)) fail(`${tab} ${from} or ${to} is renamed twice.`);
+    renamed.add(`${tab} ${from}`).add(`${tab} → ${to}`);
+    if (matching(tables[ownerTab].rows, { [keyColumn]: from }).length !== 1) fail(`${ownerTab} ${keyColumn}=${from}: there must be exactly one row to rename.`);
+    if (matching(tables[ownerTab].rows, { [keyColumn]: to }).length) fail(`${ownerTab} ${keyColumn}=${to} already exists.`);
+    for (const [refTab, column] of REFERENCES[tab]) {
+      if (!tables[refTab].headers.includes(column)) fail(`${refTab} has no column "${column}".`);
+      for (const target of matching(tables[refTab].rows, { [column]: from })) plan(refTab, target, [{ column, before: from, after: to }]);
+    }
+  }
   for (const { tab, key, set } of list) {
     const table = tables[tab];
     const keys = KEYS[tab];
@@ -360,9 +400,10 @@ async function patchRows(client, config, path, flags) {
     const cells = Object.entries(set)
       .map(([column, value]) => ({ column, before: target.values[column], after: toCell(value, column) }))
       .filter(cell => cell.before !== cell.after);
-    if (cells.length) planned.push({ tab, row: target.row, label, values: target.values, cells });
+    if (cells.length) plan(tab, target, cells);
   }
   const count = planned.reduce((total, entry) => total + entry.cells.length, 0);
+  renames.forEach(({ tab, from, to }) => console.log(`Rename ${tab} ${from} → ${to}`));
   console.log(`${count} cell(s) in ${planned.length} row(s)`);
   for (const entry of planned) {
     console.log(`${entry.tab}, row ${entry.row} (${entry.label})`);

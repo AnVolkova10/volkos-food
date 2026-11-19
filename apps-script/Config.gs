@@ -19,41 +19,39 @@ const RECIPES_SHEET_NAME = 'Recipes';
 
 const RECIPE_ITEMS_SHEET_NAME = 'RecipeItems';
 
+// Since version 20 (the audit of 19/11, docs/AUDITORIA_PLANILLA.md) without img, taste and base, in this order.
 const ITEMS_HEADERS = [
   'id',
   'name',
   'kind',
   'cat',
+  'track',
   'unit',
-  'img',
+  'container',
+  'content',
+  'low',
   'market',
   'storage',
   'diet',
-  'taste',
-  'base',
-  'low',
   'notes',
   'active',
-  'track',
-  'container',
-  'content',
 ];
 
+// Since version 20 without notes: a food's notes live in Items.
 const INVENTORY_HEADERS = [
   'itemId',
   'quantity',
+  'state',
   'dueDate',
-  'notes',
   'updatedAt',
   'active',
-  'state',
 ];
 
+// Since version 20 without currency: every price is in pesos.
 const ITEM_PRICES_HEADERS = [
   'itemId',
   'market',
   'price',
-  'currency',
   'quantity',
   'unit',
   'updatedAt',
@@ -61,6 +59,7 @@ const ITEM_PRICES_HEADERS = [
   'active',
 ];
 
+// Since version 20 without img (the plate is drawn with the ingredients) and with flavor.
 const RECIPES_HEADERS = [
   'id',
   'name',
@@ -70,17 +69,17 @@ const RECIPES_HEADERS = [
   'difficulty',
   'meal',
   'occasion',
+  'flavor',
   'instructions',
-  'img',
   'notes',
   'active',
 ];
 
+// Since version 20 without unit: an amount is always in its food's unit.
 const RECIPE_ITEMS_HEADERS = [
   'recipeId',
   'itemId',
   'quantity',
-  'unit',
   'requirement',
   'groupId',
   'groupRule',
@@ -107,6 +106,15 @@ const STOCK_STATES = ['ok', 'low', 'out'];
 const REQUIREMENTS = ['required', 'optional', 'base'];
 
 const GROUP_RULES = ['one_of'];
+
+// A recipe's difficulty, from 1 (very easy) to 5 (a challenge). The words of before version 20 still arrive from tabs
+// opened before it: they are read as their level (new, «to try», is no level).
+const DIFFICULTY_LEVELS = [1, 2, 3, 4, 5];
+const OLD_DIFFICULTIES = { easy: 2, medium: 3, hard: 4, new: '' };
+
+// What a recipe can be filtered by (19/11). Occasions of before version 20 are dropped on save.
+const RECIPE_OCCASIONS = ['everyday', 'sharing', 'meal_prep', 'craving', 'to_go', 'special'];
+const RECIPE_FLAVORS = ['salty', 'sweet', 'sour', 'spicy', 'umami'];
 
 const LOCK_WAIT_MS = 20000;
 

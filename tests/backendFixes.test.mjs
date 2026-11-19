@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { kitchen, loadBackend, table } from './backend/harness.mjs';
+import { edit, kitchen, loadBackend, row as cells, table } from './backend/harness.mjs';
 
 // One test per finding of docs/BACKEND_REVIEW.md (the code in each name). A code stays in PENDING until its fix lands.
 const PENDING = new Set([]);
@@ -55,29 +55,27 @@ check('E7: renaming an id rewrites each referencing column once', () => {
   assert.equal(backend.rows('RecipeItems').filter(row => row.itemId === 'huevo').length, 2);
 });
 
-check('E1: a stock change keeps the due date and notes it did not change', () => {
+check('E1: a stock change keeps the due date it did not change', () => {
   const backend = loadBackend({ tabs: kitchen() });
   const before = backend.get('getBootstrap').data.inventory.find(row => row.itemId === 'soy_sauce');
 
-  // What the app sends: the same date and notes it read, the date as an ISO string.
-  backend.post('updateInventoryItem', { itemId: 'soy_sauce', quantity: 0.5, dueDate: before.dueDate, notes: before.notes });
+  // What the app sends: the same date it read, as an ISO string. Notes from a tab of before version 20 are ignored.
+  backend.post('updateInventoryItem', { itemId: 'soy_sauce', quantity: 0.5, dueDate: before.dueDate, notes: 'abierta' });
   let row = backend.rows('Inventory').find(entry => entry.itemId === 'soy_sauce');
   assert.ok(row.dueDate instanceof Date, 'the date cell keeps its type');
   assert.equal(row.dueDate.getTime(), new Date(2028, 3, 1).getTime());
-  assert.equal(row.notes, 'abierta');
   assert.equal(row.quantity, 0.5);
+  assert.equal('notes' in row, false, 'the stock has no notes since version 20');
 
   // A client that sends only the amount loses nothing.
   backend.post('updateInventoryItem', { itemId: 'soy_sauce', quantity: 0.25 });
   row = backend.rows('Inventory').find(entry => entry.itemId === 'soy_sauce');
   assert.ok(row.dueDate instanceof Date);
-  assert.equal(row.notes, 'abierta');
 
   // A real change still lands.
-  const changed = backend.post('updateInventoryItem', { itemId: 'soy_sauce', quantity: 0.25, dueDate: '2029-01-31', notes: '' });
+  const changed = backend.post('updateInventoryItem', { itemId: 'soy_sauce', quantity: 0.25, dueDate: '2029-01-31' });
   row = backend.rows('Inventory').find(entry => entry.itemId === 'soy_sauce');
   assert.equal(row.dueDate, '2029-01-31');
-  assert.equal(row.notes, '');
   assert.equal(changed.data.inventoryItem.dueDate, '2029-01-31');
 });
 
@@ -90,7 +88,7 @@ check('E6: editing an item keeps what the edit did not send', () => {
   assert.equal(row.low, 5);
   assert.equal(row.market, 'coto, mayorista');
   assert.equal(row.notes, 'Nº 2');
-  assert.equal(row.img, 'art:huevo');
+  assert.equal(row.diet, 'vegetarian');
   assert.equal(response.data.item.low, 5);
 });
 
@@ -103,7 +101,7 @@ check('E2: a food that comes twice is deducted once with the total', () => {
   assert.deepEqual(response.data.inventory.map(row => [row.itemId, row.quantity]), [['egg', 19]]);
 
   const tabs = kitchen();
-  tabs.Inventory[1][1] = 2; // two eggs left, the recipe takes three
+  edit(tabs.Inventory, { itemId: 'egg' }, { quantity: 2 }); // two eggs left, the recipe takes three
   const short = loadBackend({ tabs }).post('consumeInventory', twice);
   assert.equal(short.ok, false);
   assert.ok(short.errors.some(issue => issue.code === 'not_enough_stock'));
@@ -120,7 +118,7 @@ check('E3 + M9: cooking rounds and touches only the amount and its timestamp', (
   const soy = withDate.rows('Inventory').find(row => row.itemId === 'soy_sauce');
   assert.equal(soy.quantity, 0.9);
   assert.ok(soy.dueDate instanceof Date, 'the due date keeps its type');
-  assert.equal(soy.notes, 'abierta');
+  assert.equal(soy.active, true, 'and the other cells stay as they were');
 });
 
 // Since version 19 a recipe is saved whole with saveRecipe: the checks of E8 and E9 live there.
@@ -138,7 +136,7 @@ check('E8: a recipe cannot get the same ingredient twice or a unit that is not t
 
   const noUnit = edit([{ itemId: 'egg', quantity: 1 }]);
   assert.equal(noUnit.ok, true);
-  assert.equal(noUnit.data.recipeItems[0].unit, 'unit', 'an empty unit takes the food\'s');
+  assert.equal(noUnit.data.recipeItems[0].quantity, 1, 'no unit sent: the amount is in the food\'s unit');
 });
 
 check('E9: numbers sent as text are read, and text that is not a number is refused', () => {
@@ -161,7 +159,7 @@ check('E9: numbers sent as text are read, and text that is not a number is refus
 
 check('E10: a badly written optional cell does not hide the food', () => {
   const tabs = kitchen();
-  tabs.Items[1][11] = 'cinco'; // egg.low
+  edit(tabs.Items, { id: 'egg' }, { low: 'cinco' });
   const response = loadBackend({ tabs }).get('getBootstrap');
   const egg = response.data.items.find(item => item.id === 'egg');
   assert.ok(egg, 'the egg is still there');
@@ -172,9 +170,9 @@ check('E10: a badly written optional cell does not hide the food', () => {
 
 check('E17: a problem in an unrelated row does not block saving or cooking', () => {
   const tabs = kitchen();
-  tabs.RecipeItems.push(['creamy_pasta', 'ghost', 1, 'unit', 'required', '', '', '']); // broken reference elsewhere
-  tabs.Inventory.push(['ghost_too', 1, '', '', '', true]);
-  tabs.Inventory[1][1] = 'doce'; // egg: a number written as text
+  tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'creamy_pasta', itemId: 'ghost', quantity: 1, requirement: 'required' })); // broken reference elsewhere
+  tabs.Inventory.push(cells(tabs.Inventory, { itemId: 'ghost_too', quantity: 1, active: true }));
+  edit(tabs.Inventory, { itemId: 'egg' }, { quantity: 'doce' }); // a number written as text
   const backend = loadBackend({ tabs });
   assert.equal(backend.post('updateInventoryItem', { itemId: 'pasta', quantity: 3 }).ok, true);
   assert.equal(backend.post('consumeInventory', { recipeId: 'butter_pasta', consumptions: [{ itemId: 'pasta', quantity: 0.3 }] }).ok, true);
@@ -198,8 +196,8 @@ check('E11: reads never create tabs or columns; migrateSchema does', () => {
 
 check('E15: amounts typed with thousands and a decimal comma are read right', () => {
   const tabs = kitchen();
-  tabs.Inventory[3][1] = '1.234,5'; // butter, typed as text
-  tabs.Inventory[2][1] = '2,5'; // pasta
+  edit(tabs.Inventory, { itemId: 'butter' }, { quantity: '1.234,5' }); // typed as text
+  edit(tabs.Inventory, { itemId: 'pasta' }, { quantity: '2,5' });
   const inventory = loadBackend({ tabs }).get('getBootstrap').data.inventory;
   assert.equal(inventory.find(row => row.itemId === 'butter').quantity, 1234.5);
   assert.equal(inventory.find(row => row.itemId === 'pasta').quantity, 2.5);

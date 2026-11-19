@@ -4,13 +4,13 @@ import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { pickPlateItems, RecipePlate } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
-import { RECIPE_DIFFICULTY_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS, RECIPE_REQUIREMENT_OPTIONS } from '@/consts';
+import { DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS, RECIPE_REQUIREMENT_OPTIONS } from '@/consts';
 import { unitLabel } from '@/utils/quantity';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeRequirement } from '@/types';
 import {
   buildEditFormValues, buildSaveRecipePayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
-  createRecipeItemFormRow, createUniqueRecipeId, mergeOptions, normalizeText, validateRecipeForm,
+  createRecipeItemFormRow, mergeOptions, normalizeText, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
 import forms from './forms.module.css';
@@ -45,7 +45,6 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
   const [form, setForm] = useState<RecipeFormValues>(createInitialFormValues);
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
-  const [useManualId, setUseManualId] = useState(false);
   const [search, setSearch] = useState('');
   const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('food');
   const [problem, setProblem] = useState<string | null>(null);
@@ -77,21 +76,21 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
   const matching = activeItems.filter(item =>
     (kind === 'food' ? item.kind === 'ingredient' || item.kind === 'prep' : item.kind === kind)
     && normalizeText(`${item.name} ${item.cat}`).includes(needle));
-  const effectiveForm = { ...form, id: recipeId ?? (useManualId ? form.id : createUniqueRecipeId(form.name, recipes)) };
+  // The id is typed, in English; an edit keeps the recipe's.
+  const effectiveForm = { ...form, id: recipeId ?? form.id };
   const validationErrors = validateRecipeForm(effectiveForm, recipes, itemById, recipeId);
   const visibleErrors = !isSaving && hasTriedSubmit ? validationErrors : [];
   const locked = isSaving || !loaded || lost;
 
   const mealOptions = mergeOptions(RECIPE_MEAL_OPTIONS, createOptionsFromValues(recipes.flatMap(recipe => recipe.meal)), createOptionsFromValues(form.meal));
-  const difficultyOptions = mergeOptions(RECIPE_DIFFICULTY_OPTIONS, createOptionsFromValues(recipes.map(recipe => recipe.difficulty)));
-  const occasionOptions = mergeOptions(RECIPE_OCCASION_OPTIONS, createOptionsFromValues(recipes.map(recipe => recipe.occasion)));
+  const difficultyOptions = Object.entries(DIFFICULTY_LABELS).map(([value, label]) => ({ value, label }));
   const groupIds = [...new Set(form.recipeItems.map(row => row.groupId.trim()).filter(Boolean))];
   const groupOptions = groupIds.map((groupId, index) => ({
     value: groupId,
     label: `Grupo ${index + 1} · ${form.recipeItems.filter(row => row.groupId.trim() === groupId).map(row => itemById.get(row.itemId)?.name ?? '').filter(Boolean).join(' / ')}`,
   }));
   const plateItems = pickPlateItems(
-    form.recipeItems.map(row => ({ recipeId: '', itemId: row.itemId, quantity: null, unit: row.unit, requirement: row.requirement, groupId: row.groupId, groupRule: '', notes: '' }) satisfies RecipeItem),
+    form.recipeItems.map(row => ({ recipeId: '', itemId: row.itemId, quantity: null, requirement: row.requirement, groupId: row.groupId, groupRule: '', notes: '' }) satisfies RecipeItem),
     itemById,
   );
 
@@ -114,7 +113,6 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
   const reset = () => {
     setForm(createInitialFormValues());
     setHasTriedSubmit(false);
-    setUseManualId(false);
     setSearch('');
     setKind('food');
     setProblem(null);
@@ -185,12 +183,21 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
         ) : null}
 
         <div className={forms.hero}>
-          <RecipePlate className={forms.plate} items={plateItems} img={form.img} />
+          <RecipePlate className={forms.plate} items={plateItems} />
           <label className={forms.nameField}>
             <span className={ui.visuallyHidden}>Nombre de la receta</span>
             <input value={form.name} onChange={event => update('name', event.target.value)} placeholder="¿Cómo se llama?" autoComplete="off" data-autofocus aria-invalid={hasTriedSubmit && !form.name.trim()} />
           </label>
         </div>
+
+        {/* The id is in the address of the recipe: typed in English when it is created, never made up from the name. */}
+        {editing ? null : (
+          <label className={ui.field}>
+            <span className={ui.label}>Identificador, en inglés</span>
+            <input className={ui.input} value={form.id} onChange={event => update('id', event.target.value)} placeholder="egg_toast" autoComplete="off" spellCheck={false} aria-invalid={hasTriedSubmit && !form.id.trim()} />
+            <span className={ui.hint}>Minúsculas, sin tildes, con las palabras unidas por _. No cambia después.</span>
+          </label>
+        )}
 
         <div className={forms.pair}>
           <label className={ui.field}><span className={ui.label}>Minutos</span><input className={ui.input} inputMode="decimal" value={form.time} onChange={event => update('time', event.target.value)} placeholder="15" /></label>
@@ -209,7 +216,7 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
             <div className={forms.tiles}>
               {matching.map(item => (
                 <button key={item.id} type="button" className={forms.tile} aria-pressed={selectedIds.has(item.id)} onClick={() => toggleItem(item)}>
-                  <FoodVisual name={item.name} img={item.img} category={item.cat} kind={item.kind} />
+                  <FoodVisual id={item.id} category={item.cat} kind={item.kind} />
                   {item.name}
                 </button>
               ))}
@@ -244,28 +251,12 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
           <button type="button" className={forms.moreToggle} aria-expanded={detailsOpen} onClick={() => setDetailsOpen(open => !open)}>Más detalles <Icon name="chevron-down" size={18} /></button>
           <div className={forms.moreBody} hidden={!detailsOpen}>
             <label className={ui.field}><span className={ui.label}>Descripción corta</span><textarea className={ui.textarea} rows={2} value={form.description} onChange={event => update('description', event.target.value)} /></label>
-            {/* Both can stay unchosen: a recipe saved without them shows it, instead of the first option. */}
+            {/* It can stay unchosen: a recipe saved without one shows it, instead of the first option. */}
             <ChoiceField label="Dificultad" value={form.difficulty} options={difficultyOptions} placeholder="Sin elegir" onChange={value => update('difficulty', value)} />
-            <ChoiceField label="Ideal para" value={form.occasion} options={occasionOptions} placeholder="Sin elegir" onChange={value => update('occasion', value)} />
-            <fieldset className={forms.group}>
-              <legend className={ui.label}>Momento del día</legend>
-              <div className={ui.chips}>
-                {mealOptions.map(option => {
-                  const chosen = form.meal.includes(option.value);
-                  return <button key={option.value} type="button" className={ui.chip} aria-pressed={chosen} onClick={() => update('meal', chosen ? form.meal.filter(value => value !== option.value) : [...form.meal, option.value])}>{option.label}</button>;
-                })}
-              </div>
-            </fieldset>
-            <label className={ui.field}><span className={ui.label}>Enlace a una foto</span><input className={ui.input} value={form.img} onChange={event => update('img', event.target.value)} placeholder="https://…" inputMode="url" /></label>
+            <ChipsField label="Momento del día" values={form.meal} options={mealOptions} onChange={values => update('meal', values)} />
+            <ChipsField label="Ideal para" values={form.occasion} options={RECIPE_OCCASION_OPTIONS} onChange={values => update('occasion', values)} />
+            <ChipsField label="Sabor" values={form.flavor} options={RECIPE_FLAVOR_OPTIONS} onChange={values => update('flavor', values)} />
             <label className={ui.field}><span className={ui.label}>Notas</span><textarea className={ui.textarea} rows={2} value={form.notes} onChange={event => update('notes', event.target.value)} /></label>
-            {/* The id is in the address of the recipe: it is chosen once, when it is created. */}
-            {editing ? null : (
-              <label className={ui.field}>
-                <span className={ui.label}>Identificador</span>
-                <input className={ui.input} value={effectiveForm.id} onChange={event => { setUseManualId(true); update('id', event.target.value); }} placeholder="Sale del nombre" />
-                {useManualId ? <button type="button" className={`${ui.ghost} ${ui.small}`} style={{ justifySelf: 'start' }} onClick={() => setUseManualId(false)}>Volver al automático</button> : <span className={ui.hint}>Se arma solo con el nombre.</span>}
-              </label>
-            )}
           </div>
         </section>
       </fieldset>
@@ -310,7 +301,7 @@ function IngredientRow({ row, item, groupOptions, open, onToggle, onUpdate, onUp
   return (
     <article className={forms.row}>
       <div className={forms.rowMain}>
-        <FoodVisual name={item?.name} img={item?.img} category={item?.cat} kind={item?.kind} />
+        <FoodVisual id={item?.id} category={item?.cat} kind={item?.kind} />
         <div style={{ minWidth: 0 }}><h4>{name}</h4><p>{role}</p></div>
         <div className={forms.rowTools}>
           <button type="button" className={ui.icon} onClick={onToggle} aria-expanded={open} aria-label={`Opciones de ${name}`}><Icon name="settings" size={18} /></button>
@@ -320,7 +311,7 @@ function IngredientRow({ row, item, groupOptions, open, onToggle, onUpdate, onUp
       <div className={forms.rowAmount}>
         {amount ? <>
           <input className={ui.input} inputMode="decimal" value={row.quantity} onChange={event => onUpdate(row.localId, 'quantity', event.target.value)} placeholder="1" aria-label={`Cantidad de ${name}`} />
-          <span className={forms.rowUnit}>{unitLabel(item?.unit ?? row.unit, Number(row.quantity.replace(',', '.')) === 1 ? 1 : 2)}</span>
+          <span className={forms.rowUnit}>{unitLabel(item?.unit ?? '', Number(row.quantity.replace(',', '.')) === 1 ? 1 : 2)}</span>
         </> : <span className={forms.rowUnit}>{item?.kind === 'tool' ? 'Se usa' : 'Lleva, sin cantidad'}</span>}
         <button type="button" className={ui.chip} aria-pressed={!alternative && row.requirement === 'optional'} disabled={alternative} onClick={() => onUpdate(row.localId, 'requirement', row.requirement === 'optional' ? 'required' : 'optional')}>Opcional</button>
       </div>
@@ -336,6 +327,21 @@ function IngredientRow({ row, item, groupOptions, open, onToggle, onUpdate, onUp
         </div>
       ) : null}
     </article>
+  );
+}
+
+// Several values at once, as chips.
+function ChipsField({ label, values, options, onChange }: { label: string; values: string[]; options: FieldOption[]; onChange: (values: string[]) => void }) {
+  return (
+    <fieldset className={forms.group}>
+      <legend className={ui.label}>{label}</legend>
+      <div className={ui.chips}>
+        {options.map(option => {
+          const chosen = values.includes(option.value);
+          return <button key={option.value} type="button" className={ui.chip} aria-pressed={chosen} onClick={() => onChange(chosen ? values.filter(value => value !== option.value) : [...values, option.value])}>{option.label}</button>;
+        })}
+      </div>
+    </fieldset>
   );
 }
 

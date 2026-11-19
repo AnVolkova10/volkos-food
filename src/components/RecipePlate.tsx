@@ -2,22 +2,20 @@ import { useMemo } from 'react';
 import { isByState } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { Item, RecipeItem } from '@/types';
-import { isImageSource, resolveArtwork } from '@/utils/foodArtwork';
+import { artworkFor } from '@/utils/foodArtwork';
 import { FoodVisual } from './FoodVisual';
 import styles from './RecipePlate.module.css';
 
-type RecipePlateProps = { items: Item[]; img?: string; muted?: boolean; className?: string };
+type RecipePlateProps = { items: Item[]; muted?: boolean; className?: string };
 
 // A recipe has no photo: its picture is a plate with what goes in it.
-export function RecipePlate({ items, img = '', muted = false, className = '' }: RecipePlateProps) {
+export function RecipePlate({ items, muted = false, className = '' }: RecipePlateProps) {
   const shown = items.slice(0, 4);
   return (
     <span className={`${styles.plate} ${muted ? styles.muted : ''} ${className}`} data-count={shown.length} aria-hidden="true">
-      {isImageSource(img)
-        ? <FoodVisual className={styles.photo} img={img} category="recipe" />
-        : shown.length
-          ? shown.map(item => <FoodVisual key={item.id} className={styles.piece} name={item.name} img={item.img} category={item.cat} kind={item.kind} />)
-          : <FoodVisual className={styles.photo} category="recipe" />}
+      {shown.length
+        ? shown.map(item => <FoodVisual key={item.id} className={styles.piece} id={item.id} category={item.cat} kind={item.kind} />)
+        : <FoodVisual className={styles.photo} category="recipe" />}
     </span>
   );
 }
@@ -26,7 +24,7 @@ export function RecipePlate({ items, img = '', muted = false, className = '' }: 
 export function pickPlateItems(recipeItems: RecipeItem[], itemById: Map<string, Item>) {
   const score = (recipeItem: RecipeItem, item: Item) =>
     (item.kind === 'ingredient' || item.kind === 'prep' ? 0 : 8)
-    + (resolveArtwork(item.name, item.img) ? 0 : 4)
+    + (artworkFor(item.id) ? 0 : 4)
     + (isByState(item) ? 2 : 0)
     + (recipeItem.requirement === 'optional' ? 1 : 0);
   return recipeItems

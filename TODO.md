@@ -6,14 +6,14 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 - [x] Se lee y se ejecuta de arriba hacia abajo.
 - [x] Los sprints son por objetivo, no por fecha. Al cerrar cada uno, Ángela lo revisa antes de seguir.
-- [x] Primero la base: corregir, limpiar y cargar todos los alimentos y recetas. Las funciones nuevas esperan en el backlog hasta cerrar el Sprint 6.
+- [x] Primero la base: corregir, limpiar y cargar todos los alimentos y recetas. Las funciones nuevas esperan en el backlog hasta cerrar el Sprint 7.
 - [x] En cada sprint va solo lo que se puede hacer ya. Lo que espera una decisión va en «Cosas por cerrar», con quién decide y un default para seguir.
 - [x] Un ítem nuevo se conversa antes de construirlo.
 - [x] Lo que Ángela anota en Notion (Personal / Projects / Volko's Food) se pasa acá antes de hacerlo.
 - [x] Cada sprint cierra con lint, tests, build y commit.
 - [x] Backend: primero tests locales que fijen lo que hace hoy; después un arreglo por test; se publica de a poco, con prueba previa. Arreglos, reestructura y cambios de API nunca van en la misma versión.
 - [x] Para cambiar cómo hablan la app y el backend: primero se agrega lo nuevo, después se pasa la app, y lo viejo se quita cuando ninguna pestaña abierta lo usa.
-- [x] La planilla solo suma columnas: la versión anterior del backend siempre sirve para volver atrás. Desde la 14, volver más atrás obliga a volver atrás también el frontend: la app publicada usa `getBootstrap` y `consumeInventory`.
+- [x] Para sacar una columna de la planilla: primero una versión del backend que ya no la pide (y lee la planilla con y sin ella), después se borra. Desde ahí, volver a una versión anterior pide restaurar el backup (cambió el 19/11; antes la planilla solo sumaba columnas). Desde la 14, volver más atrás obliga a volver atrás también el frontend: la app publicada usa `getBootstrap` y `consumeInventory`.
 - [x] Antes de cambiar la planilla a mano: backup con `npm run sheets -- backup`, vista previa y recién ahí aplicar.
 - [x] Las altas van por la app o su API; `npm run sheets` es para leer, respaldar y corregir.
 - [x] Hallazgos con evidencia: `docs/BACKEND_REVIEW.md` (códigos M, E y S). Lo ya hecho: `docs/HISTORIAL.md`.
@@ -33,7 +33,8 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Primero la base, después las funciones nuevas. Lo de la v1 va al backlog (18/11).
 - [x] Una sola implementación del backend, la de la app; las viejas se borran. Las versiones no se pueden borrar: quedan en el historial del script (18/11).
 - [x] «Picante rojo» de la receta de Notion = ají molido (18/11). «Dise mayo» = mayonesa y «coso ahumado» = pimentón ahumado; las verduras van obligatorias (19/11).
-- [x] Las notas V3 y V4 de Notion (18/11 a la noche) van después de la base: V3 es el Sprint 8, arreglos incluidos, y V4 va al backlog (19/11).
+- [x] La planilla: auditada columna por columna con Ángela (19/11). Identificadores en inglés y escritos a mano, la bandeja sale de la categoría, el dibujo del identificador, sin emojis ni columnas sin uso. Detalle en `docs/AUDITORIA_PLANILLA.md`.
+- [x] Las notas V3 y V4 de Notion (18/11 a la noche) van después de la base: V3 es el Sprint 9, arreglos incluidos, y V4 va al backlog (19/11).
 - [x] La planilla de hoy es de prueba: se puede modificar o romper. Los datos reales se cargan al terminar la base (18/11).
 
 ## Sprint 0 - Base (hecho)
@@ -122,27 +123,41 @@ Objetivo: cargar recetas sin miedo a equivocarse.
 - [x] **Ángela:** recargó la app y probó editar y archivar una receta: todo bien (19/11).
 - [x] Quitar `addRecipe` y `addRecipeItem`: versión 19 (19/11). Probado en Google: responden «acción no soportada» sin escribir nada, y las demás escrituras de prueba pasan.
 
-## Sprint 6 - Cargar todo
+## Sprint 6 - Auditoría de la planilla
+
+Objetivo: la planilla perfecta antes de cargar lo real. Decidido con Ángela el 19/11; el detalle está en `docs/AUDITORIA_PLANILLA.md`.
+
+- [x] Auditar cada pestaña y cada columna con Ángela (19/11).
+- [ ] Limpiar los datos con `patch`: categorías por góndola, identificadores en inglés, unidades, mínimos y cantidades viejas de lo que va por estado, notas del stock al alimento, y en las recetas dificultad, ocasión, pasos, nombres y descripciones.
+- [ ] Yerba y café se miden en frascos grandes: 10 mates y 50 tazas por frasco.
+- [ ] Backend 20: deja de pedir `img`, `taste`, `base`, las notas del stock, `currency` y la unidad de los ingredientes de una receta; suma `flavor` en las recetas.
+- [ ] La app: la bandeja sale de la categoría y el dibujo del identificador; el identificador se escribe a mano; lugares en el orden de Ángela, con «arriba de la cocina»; atados y botellas; dificultad del 1 al 5, ocasiones y sabores en las recetas; la dieta de cada receta, calculada; aviso al cambiar la medida de un alimento que está en recetas.
+- [ ] Cocinar para N porciones: se elige al cocinar y las cantidades se multiplican (M12, sale del backlog).
+- [ ] `npm run sheets -- layout`: borra las columnas que se van, ordena las columnas y las filas.
+- [ ] Reglas de grupo en las recetas: «dos de estos» y grupos opcionales (backend 21).
+- [ ] Empezar el stock de cero, cuando Ángela lo diga.
+
+## Sprint 7 - Cargar todo
 
 Objetivo: la planilla con todo lo que hay en casa y las recetas que querés.
 
-- [ ] Revisar los 60 alimentos de hoy: nombre, tipo, lugar, mínimo y mercados.
+- [ ] Revisar los 67 alimentos con la lista de la auditoría: nombre, tipo, lugar, mínimo y mercados.
 - [ ] Cargar los alimentos que faltan: Ángela pasa listas o fotos, Claude propone y ella aprueba.
 - [ ] Cargar las recetas, una por una, con aprobación antes de guardar.
 
-## Sprint 7 - Ilustraciones
+## Sprint 8 - Ilustraciones
 
 Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 - [ ] Pasar al repo los scripts de recorte y armado del atlas (hoy están en una carpeta temporal).
 - [ ] Listar los alimentos sin ilustración propia.
 - [ ] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco.
-- [ ] Armar el prompt para Codex con esa lista.
+- [ ] Armar el prompt para Astra con esa lista (pedido de Ángela, 19/11). Antes, Ángela pasa cómo le pidió los dibujos que ya están: el estilo le gusta y hay que seguirlo. Cada alimento con su dibujo, realista, sin repetir ninguno; lo que va en frasco, dibujado en su frasco.
 - [ ] Recortar la plancha, sumarla al atlas y asignar cada dibujo.
 
-## Sprint 8 - V3
+## Sprint 9 - V3
 
-Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los ids en castellano ya están en el backlog y las fotos de los frascos, en el Sprint 7.
+Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los identificadores se unifican en el Sprint 6 (en inglés, decidido el 19/11) y las fotos de los frascos van en el Sprint 8.
 
 - [ ] El panel de agregar o editar entra desde la izquierda aunque está a la derecha, y el rebote es tosco: que entre de su lado y suave.
 - [ ] Al tocar afuera del panel de un alimento, a veces no se cierra.
@@ -158,7 +173,7 @@ Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los ids en castellano y
 
 ## Cosas por cerrar
 
-- [ ] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido. Va al backlog lo que es función nueva: historial, porciones, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. Lo que sobra: se quitan el código muerto y las reglas duplicadas; las columnas con datos (`taste`, `diet`, `occasion`, `difficulty`) se quedan para el backlog. Decide: Ángela. Default: así.
+- [x] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido, y desde el 19/11 la auditoría y cocinar para N porciones. Va al backlog lo demás: historial, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. De las columnas sin uso, `taste` y `base` se van (el sabor pasa a las recetas); `diet`, `occasion` y `difficulty` se quedan (19/11).
 - [x] **Push a `main` al cerrar cada sprint verificado** (publica en Vercel): es regla desde el 18/11.
 - [x] **Cuándo una receta «falta poco» y cuándo no está disponible (E16):** acordado el 19/11, con «A la verdulería» para cuando solo faltan frutas o verduras. Detalle en `docs/MEDIDAS.md`.
 - [x] **Lecturas con clave:** sí (18/11), hecho en la versión 16. Cierra que cualquiera vea la cocina; un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva datos.
@@ -173,6 +188,8 @@ Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los ids en castellano y
 
 ## Backlog · Nice to have (después de la base)
 
+- [ ] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11).
+- [ ] Recetas: ordenar y filtrar por casi todas las columnas: tiempo, dificultad, momento del día, ocasión, sabor y dieta (pedido de Ángela, 19/11). La auditoría deja las columnas listas.
 - [ ] Historial de lo comprado y lo cocinado, con fecha y «deshacer» (estaba en la v1).
 - [ ] Limitador de comidas, por ejemplo «un helado por mes», sobre el historial (estaba en la v1).
 - [ ] Receta al azar entre las que se pueden cocinar, con filtros (estaba hecha en la v1).
@@ -182,13 +199,11 @@ Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los ids en castellano y
 - [ ] Mesa en modo lista con detalles (estaba en la v1).
 - [ ] Filtro por dieta en la mesa, con el `diet` que ya está cargado (estaba en la v1).
 - [ ] Lista de compras propia: agregar a mano, aunque nunca haya estado en el inventario; cantidades y «compré todo esto» (estaba en la v1).
-- [ ] Cocinar para N porciones (M12).
 - [ ] Preparaciones que se producen al cocinar y suman al stock.
 - [ ] Un vencimiento por compra.
 - [ ] Historial de precios y costo por receta.
 - [ ] Precios en la medida del alimento: un precio por kilo para algo que se cuenta en unidades (M5).
 - [ ] Al cambiar la medida de un alimento, ofrecer pasar sus recetas y su stock a la nueva (M7).
-- [ ] Unificar los ids viejos en inglés con los nuevos en castellano.
 - [ ] Borradores de alta que sobrevivan a recargar la pestaña.
 - [ ] Español e inglés (estaba en la v1).
 - [ ] Más personas: Ángela, Aldi y su hermana (V4). Pregunta de Ángela: ¿cuánto cuesta? Compartir esta cocina no cuesta nada: alcanza con darles la clave. Cocinas separadas, o saber quién hizo qué, es trabajo nuevo, siempre dentro de lo gratis de Google.

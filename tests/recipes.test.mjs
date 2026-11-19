@@ -7,18 +7,18 @@ import { kitchen, loadBackend, table } from './backend/harness.mjs';
 // Sprint 5: editing recipes. The form starts from the recipe as the sheet has it, with each food once, and saves
 // the whole recipe in one saveRecipe request.
 
-const row = (itemId, overrides = {}) => ({ recipeId: 'r', itemId, quantity: 1, unit: 'unit', requirement: 'required', groupId: '', groupRule: '', notes: '', ...overrides });
+const row = (itemId, overrides = {}) => ({ recipeId: 'r', itemId, quantity: 1, requirement: 'required', groupId: '', groupRule: '', notes: '', ...overrides });
 const appData = tabs => loadBackend({ tabs }).get('getBootstrap').data;
 
 test('rows that repeat a food become one: amounts add up, optional only if all were, a group only if all share it', () => {
   const combined = combineRepeatedRows([
     row('egg', { quantity: 1, notes: 'batido' }),
-    row('salt', { quantity: null, unit: '' }),
+    row('salt', { quantity: null }),
     row('egg', { quantity: 2, notes: 'batido' }),
     // A row without an amount counts as one, as everywhere.
     row('egg', { quantity: null, requirement: 'optional', notes: 'uno más' }),
-    row('pepper', { requirement: 'optional', quantity: null, unit: '' }),
-    row('pepper', { requirement: 'optional', quantity: null, unit: '' }),
+    row('pepper', { requirement: 'optional', quantity: null }),
+    row('pepper', { requirement: 'optional', quantity: null }),
     row('onion', { groupId: 'cebollas', groupRule: 'one_of' }),
     row('onion', { groupId: 'cebollas', groupRule: 'one_of', quantity: 0.5 }),
     row('cream', { groupId: 'g1', groupRule: 'one_of' }),
@@ -55,7 +55,7 @@ test('saving an edit sends every column but the id, an emptied one as empty, and
   const form = { ...buildEditFormValues(data.recipes.find(entry => entry.id === 'creamy_pasta'), data.recipeItems), time: '', name: ' Fideos con crema y ajo ' };
   form.recipeItems = form.recipeItems.filter(entry => entry.itemId !== 'cream');
   assert.deepEqual(validateRecipeForm(form, data.recipes, itemById, 'creamy_pasta'), [], 'its own id does not clash');
-  assert.ok(validateRecipeForm(form, data.recipes, itemById).some(message => message.includes('ya existe')), 'creating, the same id does');
+  assert.ok(validateRecipeForm(form, data.recipes, itemById).some(message => message.includes('ya lo tiene otra receta')), 'creating, the same id does');
 
   const payload = buildSaveRecipePayload(form, itemById, 'creamy_pasta');
   assert.equal(payload.originalId, 'creamy_pasta');
@@ -63,11 +63,11 @@ test('saving an edit sends every column but the id, an emptied one as empty, and
   assert.equal('active' in payload.recipe, false, 'archiving has its own button');
   assert.equal(payload.recipe.name, 'Fideos con crema y ajo');
   assert.equal(payload.recipe.time, null, 'emptied, so it is cleared');
-  assert.deepEqual(payload.recipeItems.map(entry => [entry.itemId, entry.quantity, entry.unit, entry.requirement, entry.groupId, entry.groupRule]), [
-    ['pasta', 0.3, 'unit', 'required', '', ''],
-    ['onion', 1, 'unit', 'required', 'cebollas', 'one_of'],
-    ['red_onion', 1, 'unit', 'required', 'cebollas', 'one_of'],
-    ['pan', null, '', 'required', '', ''],
+  assert.deepEqual(payload.recipeItems.map(entry => [entry.itemId, entry.quantity, entry.requirement, entry.groupId, entry.groupRule]), [
+    ['pasta', 0.3, 'required', '', ''],
+    ['onion', 1, 'required', 'cebollas', 'one_of'],
+    ['red_onion', 1, 'required', 'cebollas', 'one_of'],
+    ['pan', null, 'required', '', ''],
   ]);
 
   const created = buildSaveRecipePayload({ ...form, id: 'fideos_con_ajo' }, itemById);
@@ -90,7 +90,7 @@ test('the payload the form builds is what saveRecipe takes: the edit lands in th
 test('an archived food in a recipe being edited is named, and has to go before saving', () => {
   const tabs = kitchen();
   tabs.Items.push(...table('Items', [{ id: 'old_jar', name: 'Frasco viejo', kind: 'ingredient', cat: 'pantry', unit: 'unit', active: false }]).slice(1));
-  tabs.RecipeItems.push(...table('RecipeItems', [{ recipeId: 'butter_pasta', itemId: 'old_jar', quantity: 1, unit: 'unit', requirement: 'optional' }]).slice(1));
+  tabs.RecipeItems.push(...table('RecipeItems', [{ recipeId: 'butter_pasta', itemId: 'old_jar', quantity: 1, requirement: 'optional' }]).slice(1));
   const data = appData(tabs);
   const itemById = new Map(data.items.map(item => [item.id, item]));
   const form = buildEditFormValues(data.recipes.find(entry => entry.id === 'butter_pasta'), data.recipeItems);

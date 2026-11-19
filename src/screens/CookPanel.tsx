@@ -6,6 +6,7 @@ import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
 import { COOKABLE_AVAILABILITY_STATES } from '@/consts';
+import { buildAvailableRecipes } from '@/domain/availability';
 import { formatMeasure, formatStock, isMeasured, recipeStep, splitRunningOut, stockStatus } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { CookRecipeResponseData } from '@/types';
@@ -18,10 +19,11 @@ import type { CookReviewItem } from '@/domain/cooking';
 import forms from './forms.module.css';
 import styles from './CookPanel.module.css';
 
-type CookPanelProps = { recipeId: string; onBusyChange: (busy: boolean) => void; onClose: () => void };
+// `factor`: the portions chosen over the ones the recipe makes; every amount is multiplied by it.
+type CookPanelProps = { recipeId: string; factor?: number; onBusyChange: (busy: boolean) => void; onClose: () => void };
 
 // Review what a recipe takes from the kitchen before taking it.
-export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
+export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookPanelProps) {
   const items = useStore(state => state.items);
   const inventory = useStore(state => state.inventory);
   const recipeItems = useStore(state => state.recipeItems);
@@ -45,10 +47,15 @@ export function CookPanel({ recipeId, onBusyChange, onClose }: CookPanelProps) {
   useEffect(() => { onBusyChange(isCooking); return () => onBusyChange(false); }, [isCooking, onBusyChange]);
 
   const model = useMemo(
-    () => buildCookReviewModel(recipeId, availableRecipe?.recipe ?? null, { items, inventory, recipeItems }),
-    [availableRecipe?.recipe, inventory, items, recipeId, recipeItems],
+    () => buildCookReviewModel(recipeId, availableRecipe?.recipe ?? null, { items, inventory, recipeItems }, factor),
+    [availableRecipe?.recipe, factor, inventory, items, recipeId, recipeItems],
   );
-  const isCookable = Boolean(availableRecipe && COOKABLE_AVAILABILITY_STATES.includes(availableRecipe.availabilityState));
+  // For other portions than the recipe's, whether there is enough is worked out again with the amounts multiplied.
+  const scaled = useMemo(
+    () => (availableRecipe && factor !== 1 ? buildAvailableRecipes({ items, inventory, recipes: [availableRecipe.recipe], recipeItems }, () => factor)[0] : availableRecipe),
+    [availableRecipe, factor, inventory, items, recipeItems],
+  );
+  const isCookable = Boolean(scaled && COOKABLE_AVAILABILITY_STATES.includes(scaled.availabilityState));
 
   useEffect(() => {
     if (!model.recipe || !ready || result || signature === model.signature) return;
@@ -182,7 +189,7 @@ function StateMarks({ entries }: { entries: CookReviewItem[] }) {
         const row = inventory.find(candidate => candidate.itemId === entry.item.id && candidate.active) ?? null;
         return (
           <div key={entry.item.id} className={styles.mark}>
-            <FoodVisual className={styles.markArt} name={entry.item.name} img={entry.item.img} category={entry.item.cat} kind={entry.item.kind} />
+            <FoodVisual className={styles.markArt} id={entry.item.id} category={entry.item.cat} kind={entry.item.kind} />
             <strong>{entry.item.name}</strong>
             <StatePicker
               value={stockStatus(entry.item, row)}
@@ -204,7 +211,7 @@ function CookRow({ entry, quantity, onQuantity, choice }: { entry: CookReviewIte
   return (
     <div className={`${styles.row} ${off ? styles.off : ''}`}>
       {choice ? <input type={choice.type} name={choice.name} checked={choice.checked} aria-label={choice.label} onChange={event => choice.onChange(event.target.checked)} /> : null}
-      <FoodVisual className={styles.art} name={entry.item.name} img={entry.item.img} category={entry.item.cat} kind={entry.item.kind} />
+      <FoodVisual className={styles.art} id={entry.item.id} category={entry.item.cat} kind={entry.item.kind} />
       <div className={styles.rowText}>
         <strong>{entry.item.name}</strong>
         <span>{entry.inventoryItem ? `Hay ${formatStock(entry.item, entry.inventoryItem)}${measure ? ` · ${measure}` : ''}` : 'No hay'}</span>

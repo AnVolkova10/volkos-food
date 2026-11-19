@@ -11,7 +11,8 @@ export function calculateUnitPrice(itemPrice: ItemPrice) {
   return (itemPrice.price / itemPrice.quantity) * normalizedUnit.factor;
 }
 
-export function formatMoney(amount: number | null, currency: string) {
+// Every price is in pesos (the currency column left the sheet on 19/11).
+export function formatMoney(amount: number | null) {
   if (amount === null) {
     return '-';
   }
@@ -21,11 +22,11 @@ export function formatMoney(amount: number | null, currency: string) {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
   });
 
-  return `${!currency || currency === 'ARS' ? '$' : currency} ${formatter.format(amount)}`;
+  return `$ ${formatter.format(amount)}`;
 }
 
 export function formatPricePresentation(itemPrice: ItemPrice) {
-  return `${formatMoney(itemPrice.price, itemPrice.currency)} por ${formatQuantity(itemPrice.quantity, itemPrice.unit || 'unit')}`;
+  return `${formatMoney(itemPrice.price)} por ${formatQuantity(itemPrice.quantity, itemPrice.unit || 'unit')}`;
 }
 
 export function formatUnitPrice(itemPrice: ItemPrice) {
@@ -36,7 +37,7 @@ export function formatUnitPrice(itemPrice: ItemPrice) {
     return '-';
   }
 
-  return `${formatMoney(unitPrice, itemPrice.currency)} / ${unitLabel(normalizedUnit.unit, 1)}`;
+  return `${formatMoney(unitPrice)} / ${unitLabel(normalizedUnit.unit, 1)}`;
 }
 
 function getNormalizedPriceUnit(unit: string) {

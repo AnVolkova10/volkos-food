@@ -13,8 +13,10 @@ import type {
   InventoryItem,
   Item,
   ItemPrice,
+  DifficultyLevel,
   Recipe,
   RecipeItem,
+  RecipeRow,
   SaveRecipePayload,
   StockState,
   UpdateInventoryItemPayload,
@@ -92,9 +94,10 @@ export type Store = ResourceData & {
 };
 
 // v2 since Sprint 4: measured amounts moved to their measure (2,4 packages became 1200 g), so a copy saved before
-// would show, and let someone save, amounts in the old unit. The old copy is dropped.
-const CACHE_KEY = 'volkos-food:cache:v2';
-const OLD_CACHE_KEYS = ['volkos-food:cache:v1'];
+// would show, and let someone save, amounts in the old unit. v3 since the audit of 19/11: ids, categories and
+// recipe fields changed. An old copy is dropped.
+const CACHE_KEY = 'volkos-food:cache:v3';
+const OLD_CACHE_KEYS = ['volkos-food:cache:v1', 'volkos-food:cache:v2'];
 try { OLD_CACHE_KEYS.forEach(key => localStorage.removeItem(key)); } catch { /* storage unavailable */ }
 
 type CacheShape = { data: Partial<Record<SheetKey, unknown[]>>; updatedAt: Partial<Record<ResourceKey, string>> };
@@ -117,6 +120,22 @@ const cached = readCache();
 // Rows saved before Sprint 4, on this device or by an older backend, lack how a food is followed and its state.
 export function normalizeItem(item: Item): Item {
   return { ...item, track: item.track ?? '', container: item.container ?? '', content: item.content ?? null };
+}
+
+const OLD_LEVELS: Record<string, DifficultyLevel | null> = { easy: 2, medium: 3, hard: 4, new: null };
+const list = (value: string | string[] | undefined) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map(entry => entry.trim()).filter(Boolean);
+
+// The backend answers the level and the occasions as the sheet's text («2», «everyday, sharing»); the app uses a
+// number and a list. Words of before the audit are read as their level.
+export function normalizeRecipe(recipe: RecipeRow): Recipe {
+  const text = String(recipe.difficulty ?? '').trim();
+  const level = text in OLD_LEVELS ? OLD_LEVELS[text] : Number(text);
+  return {
+    ...recipe,
+    difficulty: level && [1, 2, 3, 4, 5].includes(level) ? (level as DifficultyLevel) : null,
+    occasion: list(recipe.occasion),
+    flavor: list(recipe.flavor),
+  };
 }
 
 export function normalizeInventoryRow(row: InventoryItem): InventoryItem {
@@ -256,7 +275,7 @@ export const useStore = create<Store>((set, get) => {
           items: response.data.items.map(normalizeItem),
           inventory,
           itemPrices: response.data.itemPrices,
-          recipes: response.data.recipes,
+          recipes: response.data.recipes.map(normalizeRecipe),
           recipeItems: response.data.recipeItems,
           status: {
             ...state.status,
@@ -279,7 +298,7 @@ export const useStore = create<Store>((set, get) => {
     items: ((cached.data.items ?? []) as Item[]).map(normalizeItem),
     inventory: ((cached.data.inventory ?? []) as InventoryItem[]).map(normalizeInventoryRow),
     itemPrices: (cached.data.itemPrices ?? []) as ItemPrice[],
-    recipes: (cached.data.recipes ?? []) as Recipe[],
+    recipes: ((cached.data.recipes ?? []) as RecipeRow[]).map(normalizeRecipe),
     recipeItems: (cached.data.recipeItems ?? []) as RecipeItem[],
   };
   const initialStatus = Object.fromEntries(SHEET_KEYS.map(key => [key, cachedStatus(key)])) as Record<ResourceKey, ResourceStatus>;
@@ -361,7 +380,7 @@ export const useStore = create<Store>((set, get) => {
             if (!get().status.inventory.fresh) return { ok: false, error: issue('stale_inventory', 'No pudimos confirmar el stock actual. Reintentá cuando vuelva la conexión.') };
             const base = confirmed.get(itemId) ?? null;
             const response = await foodApi.updateInventoryItem({
-              itemId, quantity: job.quantity, dueDate: base?.dueDate ?? '', notes: base?.notes ?? '', active: true,
+              itemId, quantity: job.quantity, dueDate: base?.dueDate ?? '', active: true,
             });
             const saved = response.data.inventoryItem;
             return response.ok && saved ? { ok: true, data: normalizeInventoryRow(saved) } : failed(response, 'No se pudo guardar la cantidad.');
@@ -469,7 +488,7 @@ export const useStore = create<Store>((set, get) => {
     // The backend checks everything before writing: either the whole recipe is saved or nothing is.
     saveRecipe: payload => write(() => guarded<WriteResult<SavedRecipe>>(async () => {
       const response = await foodApi.saveRecipe(payload);
-      const recipe = response.data.recipe;
+      const recipe = response.data.recipe ? normalizeRecipe(response.data.recipe) : null;
       if (!response.ok || !recipe) return failed(response, 'No se pudo guardar la receta.');
       const rows = response.data.recipeItems;
       set(state => ({

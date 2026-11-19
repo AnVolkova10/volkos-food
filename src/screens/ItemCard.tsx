@@ -60,7 +60,7 @@ export function ItemCard({ entry, anchor, onClose }: ItemCardProps) {
     >
       <button type="button" className={`${ui.icon} ${styles.close}`} onClick={onClose} aria-label="Cerrar"><Icon name="close" size={18} /></button>
       <div className={styles.head}>
-        <FoodVisual className={styles.art} name={item.name} img={item.img} category={item.cat} kind={item.kind} ghost={out} />
+        <FoodVisual className={styles.art} id={item.id} category={item.cat} kind={item.kind} ghost={out} />
         <div className={styles.title}>
           <h3>{item.name}</h3>
           <p>{FAMILY_LABELS[familyOf(item)]}{place ? ` · ${place}` : ''}{byState && item.container ? ` · ${unitLabel(item.container, 1)}` : ''}</p>

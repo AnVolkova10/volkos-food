@@ -1,6 +1,6 @@
 // Stock changes: setting an amount or a state, and taking what a cooked recipe used.
 
-// Payload: { itemId, quantity?, state?, dueDate?, notes?, active? }. A quantity, a state or both: a food followed
+// Payload: { itemId, quantity?, state?, dueDate?, active? }. Notes sent by a tab opened before version 20 are ignored. A quantity, a state or both: a food followed
 // by state sends only its state, and its amount stays as it was (0 on a new row).
 function updateInventoryItem(spreadsheet, payload, action) {
   const model = readModel(spreadsheet);
@@ -70,16 +70,15 @@ function updateInventoryItem(spreadsheet, payload, action) {
       itemId: itemId,
       quantity: hasQuantity ? quantity : 0,
       dueDate: parseString(payload.dueDate),
-      notes: parseString(payload.notes),
       updatedAt: updatedAt,
       active: typeof payload.active === 'boolean' ? payload.active : true,
       state: hasState ? state : '',
     };
     appendObjectRow(sheet, context.headerMap, created);
-    return jsonResponse(true, { inventoryItem: created }, [], { action });
+    return jsonResponse(true, { inventoryItem: withOldStockFields(created) }, [], { action });
   }
 
-  // The app sends back the date and notes it read (the date as an ISO string): a field is written only when
+  // The app sends back the date it read (as an ISO string): a field is written only when
   // it differs from what the cell holds, so an untouched date cell keeps its type.
   const current = readRowObject(sheet, context.headerMap, activeRows[0]);
   const changes = { updatedAt: updatedAt };
@@ -96,10 +95,6 @@ function updateInventoryItem(spreadsheet, payload, action) {
     changes.dueDate = parseString(payload.dueDate);
   }
 
-  if (hasOwn(payload, 'notes') && parseString(payload.notes) !== parseString(current.notes)) {
-    changes.notes = parseString(payload.notes);
-  }
-
   if (typeof payload.active === 'boolean') {
     changes.active = payload.active;
   }
@@ -107,15 +102,14 @@ function updateInventoryItem(spreadsheet, payload, action) {
   const saved = writeObjectToRow(sheet, context.headerMap, activeRows[0], changes);
 
   return jsonResponse(true, {
-    inventoryItem: {
+    inventoryItem: withOldStockFields({
       itemId: itemId,
       quantity: hasQuantity ? quantity : parseNumber(saved.quantity, 0, INVENTORY_SHEET_NAME, activeRows[0], 'quantity', []),
       dueDate: parseDateString(saved.dueDate),
-      notes: parseString(saved.notes),
       updatedAt: updatedAt,
       active: parseBoolean(saved.active, true, INVENTORY_SHEET_NAME, activeRows[0], 'active', []),
       state: parseString(saved.state),
-    },
+    }),
   }, [], { action });
 }
 

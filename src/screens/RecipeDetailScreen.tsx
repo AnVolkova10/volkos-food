@@ -6,11 +6,14 @@ import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import { RecipeStatePill } from '@/components/RecipeStatePill';
 import { Sheet } from '@/components/Sheet';
 import ui from '@/components/ui.module.css';
+import { DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS } from '@/consts';
+import { buildAvailableRecipes } from '@/domain/availability';
+import { dietLabel, recipeDiet } from '@/domain/diet';
 import { formatStock, isByState } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { AvailableRecipe } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
-import { formatQuantity } from '@/utils/quantity';
+import { formatQuantity, roundQuantity } from '@/utils/quantity';
 import { CookPanel } from './CookPanel';
 import { buildNotices, buildRecipeDetailRows, getAlternativeGroupLabel, getRowState, groupRowsByAlternative, isFoodRow } from './recipeDetailModel';
 import type { RecipeDetailRow } from './recipeDetailModel';
@@ -20,6 +23,7 @@ import styles from './RecipeDetailScreen.module.css';
 
 // The card already says what is missing; the notices keep only what it does not.
 const SHOWN_ELSEWHERE = /^(Falta requerido|Opcional faltante|Herramienta faltante|Se terminó|Queda poco|Falta una opción)/;
+const FLAVOR_LABELS = new Map(RECIPE_FLAVOR_OPTIONS.map(option => [option.value, option.label]));
 
 export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; cooking: boolean }) {
   const items = useStore(state => state.items);
@@ -35,6 +39,8 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   const [session, setSession] = useState(0);
   const [wasCooking, setWasCooking] = useState(false);
   const [restoring, setRestoring] = useState(false);
+  // For how many: null is the recipe's own portions.
+  const [portions, setPortions] = useState<number | null>(null);
 
   // Each time the panel opens it starts clean.
   if (cooking !== wasCooking) {
@@ -63,8 +69,14 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
 
   const { recipe } = entry;
   const archived = !recipe.active;
-  const ready = isReady(entry);
-  const almost = isAlmost(entry);
+  // Other portions multiply every amount, and whether there is enough is worked out again with them.
+  const base = recipe.servings && recipe.servings > 0 ? recipe.servings : 1;
+  const servings = portions ?? base;
+  const factor = servings / base;
+  const view = factor === 1 ? entry : buildAvailableRecipes({ items, inventory, recipes: [recipe], recipeItems }, () => factor)[0];
+  const ready = isReady(view);
+  const almost = isAlmost(view);
+  const diet = dietLabel(recipeDiet(recipeId, recipeItems, new Map(items.map(item => [item.id, item]))));
   const restore = async () => {
     setRestoring(true);
     const result = await saveRecipe({ originalId: recipe.id, recipe: { active: true } });
@@ -83,10 +95,10 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
     { title: 'Insumos', rows: single.filter(row => row.item?.kind === 'supply') },
   ].filter(section => section.rows.length > 0);
   // An archived recipe says so once, with a way back, instead of listing it as a data problem.
-  const notices = archived ? [] : buildNotices(entry, [...availability.issues, ...recipeItemsStatus.issues], rows.filter(row => !row.item))
+  const notices = archived ? [] : buildNotices(view, [...availability.issues, ...recipeItemsStatus.issues], rows.filter(row => !row.item))
     .filter(notice => !SHOWN_ELSEWHERE.test(notice));
   const steps = recipe.instructions.split('\n').map(line => line.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean);
-  const missing = archived ? '' : getMissingText(entry);
+  const missing = archived ? '' : getMissingText(view);
 
   return (
     <div className={`${page.page} ${page.narrow}`}>
@@ -101,16 +113,23 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
           </div>
         ) : null}
         <header className={styles.hero}>
-          <RecipePlate className={styles.plate} items={plateItems(recipeId)} img={recipe.img} muted={archived || (!ready && !almost)} />
+          <RecipePlate className={styles.plate} items={plateItems(recipeId)} muted={archived || (!ready && !almost)} />
           <div className={styles.heroText}>
-            {archived ? <span className={ui.pill}>Archivada</span> : <RecipeStatePill entry={entry} />}
+            {archived ? <span className={ui.pill}>Archivada</span> : <RecipeStatePill entry={view} />}
             <h1 className={page.title}>{recipe.name}</h1>
             {recipe.description ? <p className={styles.description}>{recipe.description}</p> : null}
             <ul className={styles.meta}>
               {recipe.time ? <li><Icon name="clock" size={16} />{recipe.time} min</li> : null}
-              {recipe.servings ? <li><Icon name="users" size={16} />{recipe.servings} {recipe.servings === 1 ? 'porción' : 'porciones'}</li> : null}
-              {recipe.difficulty ? <li>{displayLabel(recipe.difficulty)}</li> : null}
+              <li className={styles.portions}>
+                <button type="button" aria-label="Una porción menos" disabled={servings <= 1} onClick={() => setPortions(Math.max(1, servings - 1))}><Icon name="minus" size={14} /></button>
+                <span aria-live="polite"><Icon name="users" size={16} />{servings} {servings === 1 ? 'porción' : 'porciones'}</span>
+                <button type="button" aria-label="Una porción más" onClick={() => setPortions(servings + 1)}><Icon name="plus" size={14} /></button>
+              </li>
+              {recipe.difficulty ? <li>{DIFFICULTY_LABELS[recipe.difficulty]}</li> : null}
               {recipe.meal.map(meal => <li key={meal}>{displayLabel(meal)}</li>)}
+              {recipe.occasion.map(occasion => <li key={`occasion:${occasion}`}>{displayLabel(occasion)}</li>)}
+              {recipe.flavor.map(flavor => <li key={`flavor:${flavor}`}>{FLAVOR_LABELS.get(flavor) ?? flavor}</li>)}
+              {diet ? <li>{diet}</li> : null}
             </ul>
             <div className={styles.cta}>
               <button type="button" className={ui.button} disabled={!ready} onClick={() => openPanel('cocinar')}><Icon name="pot" size={19} /> Cocinar</button>
@@ -125,16 +144,16 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
         <div className={styles.columns}>
           <div>
             {!recipeItemsStatus.loaded ? <div className={page.loading} role="status"><span className={ui.spinner} /> Trayendo los ingredientes…</div> : null}
-            {main.length > 0 ? <RowsSection title="Ingredientes" rows={main} entry={entry} /> : null}
+            {main.length > 0 ? <RowsSection title={factor === 1 ? 'Ingredientes' : `Ingredientes para ${servings} ${servings === 1 ? 'porción' : 'porciones'}`} rows={main} entry={view} factor={factor} /> : null}
             {[...grouped.entries()].map(([groupId, groupRows]) => (
               <section key={groupId} className={styles.section}>
                 <h2 className={page.sectionTitle}>
-                  Uno de estos{getAlternativeGroupLabel(groupId, entry) === 'Sin opciones disponibles' ? <span>no hay ninguno</span> : null}
+                  Uno de estos{getAlternativeGroupLabel(groupId, view) === 'Sin opciones disponibles' ? <span>no hay ninguno</span> : null}
                 </h2>
-                <ul className={`${styles.rows} ${styles.alternatives}`}>{groupRows.map(row => <Row key={row.recipeItem.itemId} row={row} entry={entry} />)}</ul>
+                <ul className={`${styles.rows} ${styles.alternatives}`}>{groupRows.map(row => <Row key={row.recipeItem.itemId} row={row} entry={view} factor={factor} />)}</ul>
               </section>
             ))}
-            {others.map(section => <RowsSection key={section.title} title={section.title} rows={section.rows} entry={entry} />)}
+            {others.map(section => <RowsSection key={section.title} title={section.title} rows={section.rows} entry={view} factor={factor} />)}
           </div>
           {steps.length > 0 || recipe.notes ? (
             <div>
@@ -152,31 +171,31 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
       </article>
 
       <Sheet open={cooking} title={`Cocinar ${recipe.name}`} busy={busy} onClose={() => { if (!busy) closePanel(); }}>
-        {session > 0 ? <CookPanel key={session} recipeId={recipeId} onBusyChange={setBusy} onClose={closePanel} /> : null}
+        {session > 0 ? <CookPanel key={session} recipeId={recipeId} factor={factor} onBusyChange={setBusy} onClose={closePanel} /> : null}
       </Sheet>
     </div>
   );
 }
 
-function RowsSection({ title, rows, entry }: { title: string; rows: RecipeDetailRow[]; entry: AvailableRecipe }) {
+function RowsSection({ title, rows, entry, factor }: { title: string; rows: RecipeDetailRow[]; entry: AvailableRecipe; factor: number }) {
   return (
     <section className={styles.section}>
       <h2 className={page.sectionTitle}>{title}</h2>
-      <ul className={styles.rows}>{rows.map((row, index) => <Row key={`${row.recipeItem.itemId}:${index}`} row={row} entry={entry} />)}</ul>
+      <ul className={styles.rows}>{rows.map((row, index) => <Row key={`${row.recipeItem.itemId}:${index}`} row={row} entry={entry} factor={factor} />)}</ul>
     </section>
   );
 }
 
-function Row({ row, entry }: { row: RecipeDetailRow; entry: AvailableRecipe }) {
+function Row({ row, entry, factor }: { row: RecipeDetailRow; entry: AvailableRecipe; factor: number }) {
   const state = getRowState(row, entry);
   const isTool = row.item?.kind === 'tool';
   const byState = Boolean(row.item && isByState(row.item));
   // Tools and what goes by state carry no amount: the recipe just takes them.
-  const amount = isTool || byState ? '' : formatQuantity(row.recipeItem.quantity ?? 1, row.recipeItem.unit || row.item?.unit || '');
+  const amount = isTool || byState ? '' : formatQuantity(roundQuantity((row.recipeItem.quantity ?? 1) * factor), row.item?.unit ?? '');
   const stock = row.inventoryItem && row.item && !isTool && !byState ? formatStock(row.item, row.inventoryItem) : '';
   return (
     <li className={styles.row} data-tone={state.tone}>
-      <FoodVisual className={styles.art} name={row.item?.name} img={row.item?.img} category={row.item?.cat} kind={row.item?.kind} ghost={state.tone === 'missing'} />
+      <FoodVisual className={styles.art} id={row.item?.id} category={row.item?.cat} kind={row.item?.kind} ghost={state.tone === 'missing'} />
       <div className={styles.rowText}>
         <strong>{row.item?.name ?? row.recipeItem.itemId}</strong>
         <span>{[amount, row.recipeItem.notes].filter(Boolean).join(' · ')}</span>

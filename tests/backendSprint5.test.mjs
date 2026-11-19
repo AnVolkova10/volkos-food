@@ -36,11 +36,11 @@ const recipeRow = (backend, id) => backend.rows('Recipes').find(row => row.id ==
 const codes = response => response.errors.map(issue => issue.code);
 
 const NEW_RECIPE = {
-  recipe: { id: 'rice_bowl', name: 'Arroz con huevo', servings: '1', time: 20, difficulty: 'easy', meal: ['lunch', 'dinner'], occasion: 'regular', instructions: 'Hervir el arroz.\nFreír el huevo.' },
+  recipe: { id: 'rice_bowl', name: 'Arroz con huevo', servings: '1', time: 20, difficulty: 2, meal: ['lunch', 'dinner'], occasion: ['everyday'], flavor: ['salty', 'umami'], instructions: 'Hervir el arroz.\nFreír el huevo.' },
   recipeItems: [
     { itemId: 'rice', quantity: 1 },
     { itemId: 'egg', quantity: '2', notes: 'fritos' },
-    { itemId: 'salt', quantity: 3, unit: 'g' },
+    { itemId: 'salt', quantity: 3 },
     { itemId: 'onion', quantity: 1, groupId: 'cebollas' },
     { itemId: 'red_onion', quantity: 0.5, groupId: 'cebollas' },
     { itemId: 'pan', requirement: 'optional' },
@@ -52,23 +52,25 @@ test('a new recipe and all its ingredients are saved in one request, the recipe 
   const before = backend.rows('RecipeItems');
   const response = backend.post('saveRecipe', NEW_RECIPE);
   assert.equal(response.ok, true, JSON.stringify(response.errors));
+  // The answer is the recipe as the reads give it: the level and the occasions as text, the flavours as a list.
   assert.deepEqual(response.data.recipe, {
-    id: 'rice_bowl', name: 'Arroz con huevo', description: '', servings: 1, time: 20, difficulty: 'easy', meal: ['lunch', 'dinner'],
-    occasion: 'regular', instructions: 'Hervir el arroz.\nFreír el huevo.', img: '', notes: '', active: true,
+    id: 'rice_bowl', name: 'Arroz con huevo', description: '', servings: 1, time: 20, difficulty: '2', meal: ['lunch', 'dinner'],
+    occasion: 'everyday', flavor: ['salty', 'umami'], instructions: 'Hervir el arroz.\nFreír el huevo.', notes: '', active: true, img: '',
   });
   // Amounts in each food's own unit; what goes by state and the tools carry none; a group is «one of».
-  assert.deepEqual(response.data.recipeItems.map(row => [row.itemId, row.quantity, row.unit, row.requirement, row.groupId, row.groupRule, row.notes]), [
-    ['rice', 1, 'portion', 'required', '', '', ''],
-    ['egg', 2, 'unit', 'required', '', '', 'fritos'],
-    ['salt', null, '', 'required', '', '', ''],
-    ['onion', 1, 'unit', 'required', 'cebollas', 'one_of', ''],
-    ['red_onion', 0.5, 'unit', 'required', 'cebollas', 'one_of', ''],
-    ['pan', null, '', 'optional', '', '', ''],
+  assert.deepEqual(response.data.recipeItems.map(row => [row.itemId, row.quantity, row.requirement, row.groupId, row.groupRule, row.notes]), [
+    ['rice', 1, 'required', '', '', ''],
+    ['egg', 2, 'required', '', '', 'fritos'],
+    ['salt', null, 'required', '', '', ''],
+    ['onion', 1, 'required', 'cebollas', 'one_of', ''],
+    ['red_onion', 0.5, 'required', 'cebollas', 'one_of', ''],
+    ['pan', null, 'optional', '', '', ''],
   ]);
   assert.deepEqual(backend.rows('RecipeItems').slice(0, before.length), before, 'the rows already there stay as they were');
-  assert.deepEqual(rowsOf(backend, 'rice_bowl').map(row => [row.itemId, row.quantity, row.unit]), [
-    ['rice', 1, 'portion'], ['egg', 2, 'unit'], ['salt', '', ''], ['onion', 1, 'unit'], ['red_onion', 0.5, 'unit'], ['pan', '', ''],
+  assert.deepEqual(rowsOf(backend, 'rice_bowl').map(row => [row.itemId, row.quantity]), [
+    ['rice', 1], ['egg', 2], ['salt', ''], ['onion', 1], ['red_onion', 0.5], ['pan', ''],
   ]);
+  assert.deepEqual([recipeRow(backend, 'rice_bowl').difficulty, recipeRow(backend, 'rice_bowl').occasion, recipeRow(backend, 'rice_bowl').flavor], [2, 'everyday', 'salty, umami']);
   assert.equal(recipeRow(backend, 'rice_bowl').meal, 'lunch, dinner');
   // The six rows go in one write, before the recipe row.
   assert.deepEqual(backend.writes().map(entry => [entry.sheet, entry.op, entry.numRows]), [['RecipeItems', 'setValues', 6], ['Recipes', 'appendRow', 1]]);
@@ -131,7 +133,7 @@ test('an edit rewrites the recipe’s rows where they are, adds the new ones at 
   const others = othersOf(backend, 'toast');
   let response = backend.post('saveRecipe', { originalId: 'toast', recipeItems: [{ itemId: 'butter', quantity: 5 }] });
   assert.equal(response.ok, true, JSON.stringify(response.errors));
-  assert.deepEqual(rowsOf(backend, 'toast').map(row => [row.itemId, row.quantity, row.unit]), [['butter', 5, 'g']]);
+  assert.deepEqual(rowsOf(backend, 'toast').map(row => [row.itemId, row.quantity]), [['butter', 5]]);
   assert.equal(backend.rows('RecipeItems')[0].itemId, 'butter', 'the first row stays where it was');
   assert.deepEqual(othersOf(backend, 'toast'), others);
   assert.deepEqual(backend.writes().filter(entry => entry.op === 'deleteRows').map(entry => [entry.row, entry.numRows]), [[6, 1], [3, 1]], 'from the bottom up');

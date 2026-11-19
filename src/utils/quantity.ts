@@ -3,7 +3,7 @@
 const COUNTABLE_UNITS = new Set([
   'unit', 'unidad', 'unidades', 'u', 'units', 'bag', 'slice', 'flask',
   'medium glass flask', 'plastic flask', 'big glass flask', 'spice jar',
-  'package', 'small box', 'carton', 'box', 'head', 'can', 'wrapper', 'roll',
+  'package', 'small box', 'carton', 'box', 'head', 'can', 'wrapper', 'roll', 'bunch', 'bottle',
 ]);
 
 const UNIT_LABELS: Record<string, [singular: string, plural: string]> = {
@@ -23,6 +23,8 @@ const UNIT_LABELS: Record<string, [singular: string, plural: string]> = {
   can: ['lata', 'latas'],
   wrapper: ['tapa', 'tapas'],
   roll: ['rollo', 'rollos'],
+  bunch: ['atado', 'atados'],
+  bottle: ['botella', 'botellas'],
   portion: ['porción', 'porciones'],
   clove: ['diente', 'dientes'],
   container: ['envase', 'envases'],

@@ -5,11 +5,11 @@ import {
   buildInitialQuantityState, consumptionsToSend, runningOutAfterCooking, stateItemsToMark, validateCookReview,
 } from '../src/domain/cooking.ts';
 import { stockStatus } from '../src/domain/measures.ts';
-import { kitchen, loadBackend, table } from './backend/harness.mjs';
+import { kitchen, loadBackend, row as cells, table } from './backend/harness.mjs';
 
 const item = (id, overrides = {}) => ({
-  id, name: id, kind: 'ingredient', cat: 'other', unit: 'unit', img: '', market: [], storage: '',
-  diet: [], taste: [], base: false, low: 1, notes: '', active: true, track: '', container: '', content: null, ...overrides,
+  id, name: id, kind: 'ingredient', cat: 'other', unit: 'unit', market: [], storage: '',
+  diet: [], low: 1, notes: '', active: true, track: '', container: '', content: null, ...overrides,
 });
 const row = (itemId, quantity, state = '') => ({ itemId, quantity, dueDate: '', notes: '', updatedAt: '', active: true, state });
 
@@ -50,9 +50,9 @@ function withToast(tabs) {
   tabs.Items.push(...table('Items', [{ id: 'bread', name: 'Pan lactal', kind: 'ingredient', cat: 'carbohydrates', unit: 'slice', low: 2, active: true, track: 'count' }]).slice(1));
   tabs.Inventory.push(...table('Inventory', [{ itemId: 'bread', quantity: 12, active: true }]).slice(1));
   tabs.Recipes.push(...table('Recipes', [{ id: 'toast', name: 'Tostadas', active: true }]).slice(1));
-  tabs.RecipeItems.push(['toast', 'bread', 2, 'slice', 'required', '', '', '']);
-  tabs.RecipeItems.push(['toast', 'butter', '', '', 'required', 'spread', 'one_of', '']);
-  tabs.RecipeItems.push(['toast', 'soy_sauce', '', '', 'required', 'spread', 'one_of', '']);
+  tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'toast', itemId: 'bread', quantity: 2, requirement: 'required' }));
+  tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'toast', itemId: 'butter', requirement: 'required', groupId: 'spread', groupRule: 'one_of' }));
+  tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'toast', itemId: 'soy_sauce', requirement: 'required', groupId: 'spread', groupRule: 'one_of' }));
   return byState(tabs);
 }
 
@@ -91,7 +91,7 @@ test('what the person changes is what is sent, and the checks stop what cannot b
 
 test('an optional row goes only while it is chosen', () => {
   const tabs = kitchen();
-  tabs.RecipeItems.push(['butter_pasta', 'cream', 0.25, 'unit', 'optional', '', '', '']);
+  tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'butter_pasta', itemId: 'cream', quantity: 0.25, requirement: 'optional' }));
   const data = appData(byState(tabs));
   assert.deepEqual(list(panel(data, 'butter_pasta').sent), [['pasta', 0.3], ['cream', 0.25]], 'chosen by default when there is enough');
   const leftOut = panel(data, 'butter_pasta', { optionals: { cream: false } });
@@ -108,7 +108,7 @@ test('a group of things that go by state asks for nothing and takes nothing (the
 
 test('after cooking, what goes by state and is still there is offered once each, for a tap', () => {
   const tabs = withToast(kitchen());
-  tabs.RecipeItems.push(['toast', 'pan', '', '', 'required', '', '', '']);
+  tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'toast', itemId: 'pan', requirement: 'required' }));
   const { model } = panel(appData(tabs), 'toast');
   assert.deepEqual(stateItemsToMark(model).map(entry => entry.item.id), ['butter', 'soy_sauce'], 'not the tool, not the bread');
   set(tabs, 'Inventory', 'soy_sauce', { state: 'out' });
@@ -129,7 +129,7 @@ test('consumeInventory takes from the stock exactly what the panel sends', () =>
   set(bothOnions, 'Inventory', 'onion', { quantity: 3 });
   const withOptional = () => {
     const tabs = byState(kitchen());
-    tabs.RecipeItems.push(['butter_pasta', 'cream', 0.25, 'unit', 'optional', '', '', '']);
+    tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'butter_pasta', itemId: 'cream', quantity: 0.25, requirement: 'optional' }));
     return tabs;
   };
   const onions = ['pasta', 'cream', 'onion', 'red_onion'];
@@ -148,7 +148,7 @@ test('a full jar of N portions cooks exactly N times, ends at 0 and reads «se t
     tabs.Items.push(...table('Items', [{ id: 'cereal', name: 'Cereales', kind: 'ingredient', cat: 'carbohydrates', unit: 'portion', low: 0, active: true, track: 'measure', container: 'big glass flask', content: portions }]).slice(1));
     tabs.Inventory.push(...table('Inventory', [{ itemId: 'cereal', quantity: portions, active: true }]).slice(1));
     tabs.Recipes.push(...table('Recipes', [{ id: 'bowl', name: 'Bowl', active: true }]).slice(1));
-    tabs.RecipeItems.push(['bowl', 'cereal', 1, 'portion', 'required', '', '', '']);
+    tabs.RecipeItems.push(cells(tabs.RecipeItems, { recipeId: 'bowl', itemId: 'cereal', quantity: 1, requirement: 'required' }));
     const backend = loadBackend({ tabs });
     for (let cooked = 1; cooked <= portions; cooked++) {
       const data = backend.get('getBootstrap').data;
@@ -167,7 +167,7 @@ test('grams are deducted exactly too: ten times 17,5 g empty a bag of 175 g', ()
   const tabs = kitchen();
   set(tabs, 'Items', 'pasta', { track: 'measure', unit: 'g', container: 'bag', content: 175 });
   set(tabs, 'Inventory', 'pasta', { quantity: 175 });
-  set(tabs, 'RecipeItems', ['butter_pasta', 'pasta'], { quantity: 17.5, unit: 'g' });
+  set(tabs, 'RecipeItems', ['butter_pasta', 'pasta'], { quantity: 17.5 });
   const backend = loadBackend({ tabs: byState(tabs) });
   for (let cooked = 1; cooked <= 10; cooked++) {
     const { sent } = panel(backend.get('getBootstrap').data, 'butter_pasta');

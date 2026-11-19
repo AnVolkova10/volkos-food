@@ -90,12 +90,26 @@ const ARTWORK: ArtworkEntry[] = [
   entry('produce', 88, 'lima'),
 ];
 
-// Emoji already stored in the sheet keep pointing to an illustration.
-const EMOJI_ALIASES: Record<string, string> = {
-  '🍅': 'tomate', '🥚': 'huevo', '🧅': 'cebolla', '🥕': 'zanahoria', '🥔': 'papa', '🍎': 'manzana',
-  '🍊': 'naranja', '🍌': 'banana', '🥑': 'palta', '🍋': 'limon', '🥦': 'brocoli', '🥬': 'lechuga',
-  '🧄': 'ajo', '🍄': 'hongo', '🌽': 'maiz', '🧀': 'queso', '🥛': 'leche', '🍞': 'pan', '🧂': 'sal',
-  '🍯': 'miel', '🍳': 'sarten', '🍗': 'pollo', '🍚': 'arroz', '🍝': 'fideos', '🧈': 'manteca', '☕': 'cafe',
+// The drawing of each food, by its id: never by its name, so each food gets its own and two never share one by
+// accident. A food that is not here shows its category's symbol until it is drawn. Some still share one (both oils,
+// paprika and tajín, the fish and beef milanesas, both lentils) until the illustrations of Sprint 8.
+export const ITEM_ARTWORK: Record<string, string> = {
+  egg: 'huevo', onion: 'cebolla', sliced_bread: 'pan', mayonnaise: 'mayonesa', cream_cheese: 'queso crema',
+  avocado: 'palta', oregano: 'oregano', frying_pan: 'sarten', grill_pan: 'sarten grill', wok: 'wok',
+  butter: 'manteca', salt: 'sal', black_pepper: 'pimienta', milk: 'leche', potato: 'papa',
+  grated_cheese: 'queso rayado', red_onion: 'cebolla morada', garlic: 'ajo', ginger: 'jengibre',
+  vanilla_pudding: 'postre de vainilla', heavy_cream: 'crema de leche', round_zucchini: 'zapallito',
+  purple_cabbage: 'repollo colorado', lemon: 'limon', bell_pepper: 'morron', olives: 'aceitunas', mustard: 'mostaza',
+  ketchup: 'ketchup', vanilla_extract: 'esencia de vainilla', capers: 'alcaparras', soy_sauce: 'salsa de soja',
+  cereals: 'cereales', chocolate_cereal: 'cereales de chocolate', yerba_mate: 'yerba', rice: 'arroz', oil: 'aceite',
+  olive_oil: 'aceite', pasta: 'fideos', crushed_red_pepper: 'aji molido', provencal: 'provenzal',
+  chicken_breast: 'pollo', honey: 'miel', sugar: 'azucar', popcorn_kernels: 'maiz para pochoclo',
+  bay_leaves: 'laurel', smoked_paprika: 'pimenton ahumado', pocket_tissues: 'panuelitos', coffee: 'cafe',
+  walnuts: 'nuez', breaded_chicken: 'milanesa de pollo', breaded_fish: 'milanesa de pescado',
+  breaded_soy: 'milanesa de soja', empanada_wrappers: 'tapas de empanada', pie_crust: 'tapa de tarta', pot: 'olla',
+  paper_towels: 'rollo de cocina', lentils: 'lentejas', cooked_lentils: 'lentejas', canned_lentils: 'atun',
+  tomato_sauce: 'salsa de tomate', breaded_beef: 'milanesa de pescado', tomato: 'tomate', tajin: 'pimenton ahumado',
+  lettuce: 'lechuga',
 };
 
 export type Artwork = { index: number; key: string; family: FoodFamily; height: number };
@@ -117,26 +131,22 @@ ARTWORK.forEach((artwork, index) => artwork.aliases.forEach(alias => {
   if (!byPhrase.has(phrase)) { byPhrase.set(phrase, index); phrases.push({ tokens, index }); }
 }));
 
-const cache = new Map<string, Artwork | null>();
-
-export const ARTWORK_PREFIX = 'art:';
-
-// Order: explicit choice, exact name, longest phrase found in the name (the head
-// noun wins ties: "Lata de lentejas" is a can), then the legacy emoji.
-export function resolveArtwork(name: string, img = ''): Artwork | null {
-  const cacheKey = `${name}\u0000${img}`;
-  const cached = cache.get(cacheKey);
-  if (cached !== undefined) return cached;
-  const result = findArtwork(name, img.trim());
-  cache.set(cacheKey, result);
-  return result;
+// A drawing of the atlas by its name, for what is not a food: the icons of the menu.
+export function artworkByKey(key: string): Artwork | null {
+  const index = byPhrase.get(tokenize(key).join(' '));
+  return index === undefined ? null : toArtwork(index);
 }
 
-function findArtwork(name: string, img: string): Artwork | null {
-  if (img.startsWith(ARTWORK_PREFIX)) {
-    const chosen = byPhrase.get(tokenize(img.slice(ARTWORK_PREFIX.length)).join(' '));
-    if (chosen !== undefined) return toArtwork(chosen);
-  }
+// The drawing of a food.
+export function artworkFor(itemId: string): Artwork | null {
+  const key = ITEM_ARTWORK[itemId];
+  return key ? artworkByKey(key) : null;
+}
+
+// While a new food's name is typed, a drawing whose name is in it suggests the food's tray and category. Only a
+// suggestion: the drawing itself comes from the id. Exact name first, then the longest phrase found in the name (the
+// head noun wins ties: «Lata de lentejas» is a can).
+export function guessArtwork(name: string): Artwork | null {
   const tokens = tokenize(name);
   const exact = byPhrase.get(tokens.join(' '));
   if (exact !== undefined) return toArtwork(exact);
@@ -148,10 +158,7 @@ function findArtwork(name: string, img: string): Artwork | null {
       best = { length: phrase.tokens.length, position, index: phrase.index };
     }
   }
-  if (best) return toArtwork(best.index);
-  const emoji = EMOJI_ALIASES[img];
-  const fromEmoji = emoji ? byPhrase.get(tokenize(emoji).join(' ')) : undefined;
-  return fromEmoji !== undefined ? toArtwork(fromEmoji) : null;
+  return best ? toArtwork(best.index) : null;
 }
 
 function findPhrase(tokens: string[], phrase: string[]) {
@@ -159,14 +166,6 @@ function findPhrase(tokens: string[], phrase: string[]) {
     if (phrase.every((token, offset) => tokens[start + offset] === token)) return start;
   }
   return -1;
-}
-
-export function allArtwork(): Artwork[] {
-  return ARTWORK.map((_, index) => toArtwork(index));
-}
-
-export function isImageSource(value: string) {
-  return /^(https?:\/\/|\/|\.\/|\.\.\/|data:image\/)/i.test(value) || /\.(png|jpe?g|webp|gif|svg|avif)(\?.*)?$/i.test(value);
 }
 
 export type FallbackSymbol = 'jar' | 'bottle' | 'produce' | 'tool' | 'paper' | 'dish';
@@ -180,17 +179,18 @@ export function fallbackSymbol(category: string, kind: string): FallbackSymbol {
   return 'jar';
 }
 
-const CATEGORY_FAMILY: Record<string, FoodFamily> = {
+// The tray of each category (docs/AUDITORIA_PLANILLA.md). The last three are values from before the audit of 19/11.
+export const CATEGORY_FAMILY: Record<string, FoodFamily> = {
   vegetable: 'produce', fruit: 'produce', protein: 'protein', dairy: 'dairy',
-  carbohydrates: 'pantry', pasta: 'pantry', legume: 'pantry', bakery: 'pantry', dough: 'pantry',
-  seasoning: 'seasoning', dressing: 'sauces', oil: 'sauces', fat: 'sauces', sweet: 'sweet', drink: 'sweet',
+  carbohydrates: 'pantry', legume: 'pantry', bakery: 'pantry', nuts: 'pantry', other: 'pantry',
+  seasoning: 'seasoning', dressing: 'sauces', preserves: 'sauces', oil: 'sauces', sweet: 'sweet', drink: 'sweet',
+  fat: 'sauces', dough: 'pantry', pasta: 'pantry',
 };
 
-// Where an item sits on the table. The illustration knows what the object is, so
-// it wins over the nutritional category (an avocado goes with the produce).
-export function familyOf(item: { name: string; img: string; kind: string; cat: string }): FoodFamily {
+// Where a food sits on the table: its category says it, so it is the same tray she chose in the form.
+export function familyOf(item: { kind: string; cat: string }): FoodFamily {
   if (item.kind === 'tool') return 'tools';
   if (item.kind === 'supply') return 'supply';
   if (item.kind === 'prep') return 'prep';
-  return resolveArtwork(item.name, item.img)?.family ?? CATEGORY_FAMILY[item.cat] ?? 'pantry';
+  return CATEGORY_FAMILY[item.cat] ?? 'pantry';
 }

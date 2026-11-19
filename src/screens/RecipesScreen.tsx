@@ -110,7 +110,7 @@ function RecipeCard({ entry, items, order }: { entry: AvailableRecipe; items: It
   const stockNote = getStockNote(entry);
   return (
     <button type="button" className={styles.card} style={{ '--i': Math.min(order, 14) } as CSSProperties} onClick={() => navigate(`/receta/${encodeURIComponent(recipe.id)}`)}>
-      <RecipePlate className={styles.plate} items={items} img={recipe.img} muted={!ready && !almost} />
+      <RecipePlate className={styles.plate} items={items} muted={!ready && !almost} />
       <span className={styles.body}>
         <RecipeStatePill entry={entry} />
         <strong className={styles.name}>{recipe.name}</strong>

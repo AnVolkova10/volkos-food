@@ -1,5 +1,27 @@
 // Reading each tab into typed rows, and checking the references between tabs.
 
+// Fields the app stopped using in version 20, still answered with neutral values: a tab of the app opened before it
+// reads them. The next version drops them.
+function withOldItemFields(item) {
+  return Object.assign(item, { img: '', taste: [], base: false });
+}
+
+function withOldStockFields(row) {
+  return Object.assign(row, { notes: '' });
+}
+
+function withOldPriceFields(row) {
+  return Object.assign(row, { currency: 'ARS' });
+}
+
+function withOldRecipeFields(recipe) {
+  return Object.assign(recipe, { img: '' });
+}
+
+function withOldRecipeRowFields(row) {
+  return Object.assign(row, { unit: '' });
+}
+
 function readModel(spreadsheet) {
   const itemsResult = readItems(spreadsheet);
   const inventoryResult = readInventory(spreadsheet);
@@ -36,12 +58,9 @@ function readItems(spreadsheet) {
       kind: parseString(rawRow.kind),
       cat: parseString(rawRow.cat),
       unit: parseString(rawRow.unit),
-      img: parseString(rawRow.img),
       market: parseList(rawRow.market),
       storage: parseString(rawRow.storage),
       diet: parseList(rawRow.diet),
-      taste: parseList(rawRow.taste),
-      base: parseBoolean(rawRow.base, false, ITEMS_SHEET_NAME, rowNumber, 'base', fieldIssues),
       low: parseNumber(rawRow.low, 0, ITEMS_SHEET_NAME, rowNumber, 'low', fieldIssues),
       notes: parseString(rawRow.notes),
       active: parseBoolean(rawRow.active, true, ITEMS_SHEET_NAME, rowNumber, 'active', fieldIssues),
@@ -79,7 +98,7 @@ function readItems(spreadsheet) {
 
     pushSoftIssues(rowErrors, fieldIssues);
 
-    return { row: item, errors: rowErrors };
+    return { row: withOldItemFields(item), errors: rowErrors };
   });
 }
 
@@ -140,7 +159,6 @@ function readInventory(spreadsheet) {
       itemId: parseString(rawRow.itemId),
       quantity: parseNumber(rawRow.quantity, null, INVENTORY_SHEET_NAME, rowNumber, 'quantity', rowErrors),
       dueDate: parseDateString(rawRow.dueDate),
-      notes: parseString(rawRow.notes),
       updatedAt: parseDateString(rawRow.updatedAt),
       active: parseBoolean(rawRow.active, true, INVENTORY_SHEET_NAME, rowNumber, 'active', fieldIssues),
       state: parseString(rawRow.state),
@@ -187,7 +205,7 @@ function readInventory(spreadsheet) {
 
     pushSoftIssues(rowErrors, fieldIssues);
 
-    return { row: inventoryItem, errors: rowErrors };
+    return { row: withOldStockFields(inventoryItem), errors: rowErrors };
   });
 }
 
@@ -202,7 +220,6 @@ function readItemPrices(spreadsheet) {
       itemId: parseString(rawRow.itemId),
       market: parseString(rawRow.market),
       price: parseNumber(rawRow.price, null, ITEM_PRICES_SHEET_NAME, rowNumber, 'price', rowErrors),
-      currency: parseString(rawRow.currency) || 'ARS',
       quantity: parseNumber(rawRow.quantity, 1, ITEM_PRICES_SHEET_NAME, rowNumber, 'quantity', fieldIssues),
       unit: parseString(rawRow.unit),
       updatedAt: parseDateString(rawRow.updatedAt),
@@ -250,7 +267,7 @@ function readItemPrices(spreadsheet) {
 
     pushSoftIssues(rowErrors, fieldIssues);
 
-    return { row: itemPrice, errors: rowErrors };
+    return { row: withOldPriceFields(itemPrice), errors: rowErrors };
   });
 }
 
@@ -269,9 +286,10 @@ function readRecipes(spreadsheet) {
       time: parseNumber(rawRow.time, null, RECIPES_SHEET_NAME, rowNumber, 'time', fieldIssues),
       difficulty: parseString(rawRow.difficulty),
       meal: parseList(rawRow.meal),
+      // As text, as before version 20: a level «2» and occasions «everyday, sharing». The app reads them.
       occasion: parseString(rawRow.occasion),
+      flavor: parseList(rawRow.flavor),
       instructions: parseString(rawRow.instructions),
-      img: parseString(rawRow.img),
       notes: parseString(rawRow.notes),
       active: parseBoolean(rawRow.active, true, RECIPES_SHEET_NAME, rowNumber, 'active', fieldIssues),
     };
@@ -280,7 +298,7 @@ function readRecipes(spreadsheet) {
 
     pushSoftIssues(rowErrors, fieldIssues);
 
-    return { row: recipe, errors: rowErrors };
+    return { row: withOldRecipeFields(recipe), errors: rowErrors };
   });
 }
 
@@ -294,7 +312,6 @@ function readRecipeItems(spreadsheet) {
       recipeId: parseString(rawRow.recipeId),
       itemId: parseString(rawRow.itemId),
       quantity: parseNumber(rawRow.quantity, null, RECIPE_ITEMS_SHEET_NAME, rowNumber, 'quantity', rowErrors),
-      unit: parseString(rawRow.unit),
       requirement: parseString(rawRow.requirement) || 'required',
       groupId: parseString(rawRow.groupId),
       groupRule: parseString(rawRow.groupRule),
@@ -367,7 +384,7 @@ function readRecipeItems(spreadsheet) {
       }));
     }
 
-    return { row: recipeItem, errors: rowErrors };
+    return { row: withOldRecipeRowFields(recipeItem), errors: rowErrors };
   });
 }
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { kitchen, loadBackend, table } from './backend/harness.mjs';
+import { edit, kitchen, loadBackend, table } from './backend/harness.mjs';
 
 // Sprint 4: how each food is followed (counted, measured or by state), the state of the stock, and the columns
 // that carry them. Everything here is additive: rows without the new cells read exactly as before.
@@ -38,9 +38,9 @@ test('the new columns come back on every food and stock row, empty when the shee
 
 test('a wrong track or a measure without container size never hides the food: a warning, and it is counted', () => {
   const tabs = measuredKitchen();
-  tabs.Items.find(row => row[0] === 'egg')[14] = 'weighed';
-  tabs.Items.find(row => row[0] === 'rice')[16] = '';
-  tabs.Inventory.find(row => row[0] === 'salt')[6] = 'mucho';
+  edit(tabs.Items, { id: 'egg' }, { track: 'weighed' });
+  edit(tabs.Items, { id: 'rice' }, { content: '' });
+  edit(tabs.Inventory, { itemId: 'salt' }, { state: 'mucho' });
   const bootstrap = loadBackend({ tabs }).get('getBootstrap');
   assert.equal(bootstrap.ok, true);
   const byId = Object.fromEntries(bootstrap.data.items.map(item => [item.id, item]));
@@ -155,8 +155,8 @@ test('a recipe row of a food followed by state goes without amount or unit; a me
   const saved = backend.post('saveRecipe', { originalId: 'egg_twice', recipeItems: [{ itemId: 'egg', quantity: 3 }, { itemId: 'salt', quantity: 2, unit: 'g' }, { itemId: 'rice', quantity: 1 }] });
   assert.equal(saved.ok, true, JSON.stringify(saved.errors));
   const byId = Object.fromEntries(saved.data.recipeItems.map(row => [row.itemId, row]));
-  assert.deepEqual([byId.salt.quantity, byId.salt.unit], [null, '']);
-  assert.equal(byId.rice.unit, 'portion');
+  assert.equal(byId.salt.quantity, null, 'what goes by state carries no amount');
+  assert.equal(byId.rice.quantity, 1, 'in portions, the unit of the food: since version 20 the rows carry no unit');
 
   const wrong = backend.post('saveRecipe', { originalId: 'butter_pasta', recipeItems: [{ itemId: 'rice', quantity: 0.25, unit: 'big glass flask' }] });
   assert.equal(wrong.ok, false);

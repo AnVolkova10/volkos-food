@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { kitchen, loadBackend } from './backend/harness.mjs';
+import { kitchen, loadBackend, row } from './backend/harness.mjs';
 
 // Sprint 3: one read for everything, cooking with the list the app decides, and the optional key.
 
@@ -19,7 +19,7 @@ test('getBootstrap answers every tab in one go, and writes nothing', () => {
 
 test('getBootstrap carries the data warnings of every tab, prices included', () => {
   const tabs = kitchen();
-  tabs.ItemPrices.push(['ghost', 'coto', 10, 'ARS', 1, 'unit', '', '', true]);
+  tabs.ItemPrices.push(row(tabs.ItemPrices, { itemId: 'ghost', market: 'coto', price: 10, quantity: 1, unit: 'unit', active: true }));
   const response = loadBackend({ tabs }).get('getBootstrap');
   assert.equal(response.ok, true);
   assert.ok(response.errors.some(issue => issue.tab === 'ItemPrices' && issue.code === 'broken_reference'));
@@ -49,7 +49,7 @@ test('consumeInventory adds up a food sent twice and keeps date cells as dates',
   assert.equal(rows.egg.quantity, 19);
   assert.equal(rows.soy_sauce.quantity, 0.75);
   assert.ok(rows.soy_sauce.dueDate instanceof Date);
-  assert.equal(rows.soy_sauce.notes, 'abierta');
+  assert.equal(rows.soy_sauce.active, true, 'the other cells stay as they were');
 });
 
 test('consumeInventory refuses what it cannot deduct, and then writes nothing', () => {

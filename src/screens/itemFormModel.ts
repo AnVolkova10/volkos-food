@@ -40,11 +40,9 @@ export type ItemFormValues = {
   container: string;
   // Measured: how much of its measure one container holds.
   content: string;
-  img: string;
   market: string[];
   storage: string;
   diet: string[];
-  taste: string[];
   // In containers for something measured.
   low: string;
   notes: string;
@@ -54,7 +52,6 @@ export type ItemFormValues = {
   inventoryQuantity: string;
   inventoryState: StockState;
   inventoryDueDate: string;
-  inventoryNotes: string;
   pricesByMarket: Record<string, ItemPriceFormValue>;
   loaded: LoadedAmounts | null;
 };
@@ -68,11 +65,9 @@ export const INITIAL_FORM_VALUES: ItemFormValues = {
   unit: 'unit',
   container: '',
   content: '',
-  img: '',
   market: [],
   storage: '',
   diet: [],
-  taste: [],
   low: '0',
   notes: '',
   active: true,
@@ -80,23 +75,12 @@ export const INITIAL_FORM_VALUES: ItemFormValues = {
   inventoryQuantity: '1',
   inventoryState: 'ok',
   inventoryDueDate: '',
-  inventoryNotes: '',
   pricesByMarket: {},
   loaded: null,
 };
 
 // The unit each way of following a food starts with.
 export const DEFAULT_UNIT_BY_TRACK: Record<ItemTrack, string> = { count: 'unit', measure: 'g', state: 'unit' };
-
-export function suggestItemId(name: string, items: Item[]) {
-  const base = name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
-  if (!base) return '';
-  const existingIds = new Set(items.map((item) => item.id));
-  let result = base;
-  let suffix = 2;
-  while (existingIds.has(result)) result = `${base}_${suffix++}`;
-  return result;
-}
 
 // Tools are there or not: they are counted, whatever the form says.
 export function effectiveTrack(form: Pick<ItemFormValues, 'kind' | 'track'>): ItemTrack {
@@ -127,14 +111,13 @@ export function validateItemForm(
   const low = parseDecimal(form.low || '0');
   const inventoryQuantity = parseDecimal(form.inventoryQuantity);
 
+  // The id is typed, in English, and never made up from the name (19/11): its drawing comes from it.
   if (!id) {
-    errors.push('Agregá un nombre para generar el identificador.');
+    errors.push('Poné un identificador, en inglés: por ejemplo, «carrot».');
   } else if (!/^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(id)) {
-    errors.push('El identificador debe usar letras minúsculas, números y guiones bajos, sin espacios ni tildes.');
-  }
-
-  if (items.some((item) => item.id === id && item.id !== originalItemId)) {
-    errors.push(`Ya existe un elemento con el identificador ${id}.`);
+    errors.push('El identificador va en minúsculas, sin tildes ni espacios, con las palabras unidas por _: por ejemplo, «red_onion».');
+  } else if (items.some((item) => item.id === id && item.id !== originalItemId)) {
+    errors.push(`Ese identificador ya lo tiene otro alimento: ${id}.`);
   }
 
   if (!form.name.trim()) {
@@ -200,11 +183,9 @@ export function buildAddItemPayload(form: ItemFormValues): AddItemPayload {
     unit: form.unit.trim() || DEFAULT_UNIT_BY_TRACK[track],
     container: track === 'count' ? '' : form.container.trim(),
     content: track === 'measure' ? parseContent(form) : null,
-    img: form.img.trim(),
     market: form.market,
     storage: form.storage.trim(),
     diet: form.diet,
-    taste: form.taste,
     low: isNonPurchasableItemKind(form.kind) || track === 'state'
       ? (form.loaded?.low ?? 0)
       : storedAmount(form.low || '0', form, loadedLow) ?? 0,
@@ -225,7 +206,7 @@ export function buildUpdateItemPayload(
 
 // The stock row to save: a state for what goes by state, an amount for the rest.
 export function buildInventoryPayload(form: ItemFormValues, itemId: string, dueDate: string): UpdateInventoryItemPayload {
-  const base = { itemId, dueDate, notes: form.inventoryNotes.trim(), active: true };
+  const base = { itemId, dueDate, active: true };
   if (effectiveTrack(form) === 'state') return { ...base, state: form.inventoryState };
   const loaded = form.loaded ? { text: form.loaded.stockText, stored: form.loaded.stock, content: form.loaded.content } : undefined;
   return { ...base, quantity: storedAmount(form.inventoryQuantity, form, loaded) ?? 0 };
@@ -250,11 +231,9 @@ export function buildEditFormValues(
     unit: item.unit,
     container: item.container,
     content: content ? editableQuantity(content) : '',
-    img: item.img,
     market: item.market,
     storage: item.storage,
     diet: item.diet,
-    taste: item.taste,
     low: lowText,
     notes: item.notes,
     active: item.active,
@@ -262,7 +241,6 @@ export function buildEditFormValues(
     inventoryQuantity: stockText,
     inventoryState: stockStatus(item, inventoryItem),
     inventoryDueDate: toDateInput(inventoryItem?.dueDate ?? ''),
-    inventoryNotes: inventoryItem?.notes ?? '',
     pricesByMarket: buildEditPricesByMarket(item, itemPrices),
     loaded: { stockText, stock: inventoryItem?.quantity ?? 0, lowText, low: item.low, content },
   };
@@ -320,7 +298,6 @@ export function buildItemPricePayloads(
         itemId,
         market,
         price,
-        currency: 'ARS',
         quantity,
         unit: itemPrice.unit.trim() || priceUnitOf(form),
         notes: itemPrice.notes.trim(),
@@ -416,7 +393,7 @@ export function getExistingSingleValueOptions(
 
 export function getExistingListOptions(
   items: Item[],
-  field: 'market' | 'diet' | 'taste',
+  field: 'market' | 'diet',
 ) {
   return createOptionsFromValues(items.flatMap((item) => item[field]));
 }

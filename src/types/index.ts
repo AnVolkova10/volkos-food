@@ -14,35 +14,34 @@ export type FieldOption<TValue extends string = string> = {
   label: string;
 };
 
+// The strictest diet that can eat a food: lettuce is vegan, an egg vegetarian, beef omnivorous.
+export type Diet = 'vegan' | 'vegetarian' | 'omnivorous';
+
+// Its drawing comes from its id (src/utils/foodArtwork.ts) and its tray from its category (docs/AUDITORIA_PLANILLA.md).
 export type Item = {
   id: string;
   name: string;
   kind: ItemKind;
   cat: string;
-  unit: string;
-  img: string;
-  market: string[];
-  storage: string;
-  diet: string[];
-  taste: string[];
-  // Not used since Sprint 4: what is not deducted is followed by state. The column stays in the sheet.
-  base: boolean;
-  // The minimum, in the stored unit (grams for something measured in grams).
-  low: number;
-  notes: string;
-  active: boolean;
   track: ItemTrack | '';
+  unit: string;
   // What a measured food comes in (package, carton, big glass flask), or the jar a food followed by state lives in.
   container: string;
   // How much of `unit` one full container holds.
   content: number | null;
+  // The minimum, in the stored unit (grams for something measured in grams).
+  low: number;
+  market: string[];
+  storage: string;
+  diet: string[];
+  notes: string;
+  active: boolean;
 };
 
 export type InventoryItem = {
   itemId: string;
   quantity: number;
   dueDate: string;
-  notes: string;
   updatedAt: string;
   active: boolean;
   // Only for foods followed by state; empty otherwise.
@@ -52,8 +51,8 @@ export type InventoryItem = {
 export type ItemPrice = {
   itemId: string;
   market: string;
+  // In pesos.
   price: number | null;
-  currency: string;
   quantity: number;
   unit: string;
   updatedAt: string;
@@ -66,26 +65,39 @@ export type ItemPrice = {
 export type RecipeRequirement = 'required' | 'optional' | 'base';
 export type RecipeItemGroupRule = 'one_of';
 
+// From 1 (very easy) to 5 (a challenge).
+export type DifficultyLevel = 1 | 2 | 3 | 4 | 5;
+
 export type Recipe = {
   id: string;
   name: string;
   description: string;
+  // How many portions the amounts make; empty counts as one.
   servings: number | null;
+  // Minutes.
   time: number | null;
-  difficulty: string;
+  difficulty: DifficultyLevel | null;
   meal: string[];
-  occasion: string;
+  occasion: string[];
+  flavor: string[];
   instructions: string;
-  img: string;
   notes: string;
   active: boolean;
 };
 
+// A recipe as the backend answers it: the level and the occasions come as the sheet's text («2», «everyday, sharing»),
+// so a tab of the app of before version 20 still reads them. The store turns it into a Recipe.
+export type RecipeRow = Omit<Recipe, 'difficulty' | 'occasion' | 'flavor'> & {
+  difficulty: string | number | null;
+  occasion: string | string[];
+  flavor?: string[];
+};
+
+// The amount is in the food's own unit: since version 20 the row carries none.
 export type RecipeItem = {
   recipeId: string;
   itemId: string;
   quantity: number | null;
-  unit: string;
   requirement: RecipeRequirement;
   groupId: string;
   groupRule: RecipeItemGroupRule | '';
@@ -191,7 +203,7 @@ export type BootstrapResponseData = {
   items: Item[];
   inventory: InventoryItem[];
   itemPrices: ItemPrice[];
-  recipes: Recipe[];
+  recipes: RecipeRow[];
   recipeItems: RecipeItem[];
 };
 
@@ -216,7 +228,7 @@ export type AddItemResponseData = {
 
 // The recipe as the reads give it, and its rows when the save sent them (null when it did not touch them).
 export type SaveRecipeResponseData = {
-  recipe: Recipe | null;
+  recipe: RecipeRow | null;
   recipeItems: RecipeItem[] | null;
 };
 
@@ -242,12 +254,9 @@ export type AddItemPayload = {
   kind: ItemKind;
   cat: string;
   unit: string;
-  img?: string;
   market?: string[];
   storage?: string;
   diet?: string[];
-  taste?: string[];
-  base?: boolean;
   low?: number;
   notes?: string;
   active?: boolean;
@@ -267,11 +276,11 @@ export type RecipeFields = {
   description?: string;
   servings?: number | null;
   time?: number | null;
-  difficulty?: string;
+  difficulty?: DifficultyLevel | null;
   meal?: string[];
-  occasion?: string;
+  occasion?: string[];
+  flavor?: string[];
   instructions?: string;
-  img?: string;
   notes?: string;
   active?: boolean;
 };
@@ -280,7 +289,6 @@ export type RecipeFields = {
 export type RecipeRowPayload = {
   itemId: string;
   quantity?: number | null;
-  unit?: string;
   requirement?: 'required' | 'optional';
   groupId?: string;
   groupRule?: RecipeItemGroupRule | '';
@@ -298,7 +306,6 @@ export type UpsertItemPricePayload = {
   itemId: string;
   market: string;
   price: number;
-  currency?: string;
   quantity?: number;
   unit?: string;
   notes?: string;
@@ -311,7 +318,6 @@ export type UpdateInventoryItemPayload = {
   quantity?: number;
   state?: StockState;
   dueDate?: string;
-  notes?: string;
   active?: boolean;
 };
 

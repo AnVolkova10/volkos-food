@@ -1,13 +1,14 @@
-import { useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import atlasUrl from '@/assets/food-atlas.webp';
-import { ARTWORK_PREFIX, ATLAS_COLUMNS, ATLAS_ROWS, fallbackSymbol, isImageSource, resolveArtwork } from '@/utils/foodArtwork';
+import { artworkByKey, artworkFor, ATLAS_COLUMNS, ATLAS_ROWS, fallbackSymbol } from '@/utils/foodArtwork';
 import type { Artwork, FallbackSymbol } from '@/utils/foodArtwork';
 import styles from './FoodVisual.module.css';
 
 type FoodVisualProps = {
-  name?: string;
-  img?: string;
+  // The food: its drawing comes from its id. Without one, or before it is drawn, its category's symbol.
+  id?: string;
+  // A drawing of the atlas by name, for what is not a food (the icons of the menu).
+  art?: string;
   category?: string;
   kind?: string;
   // Share of the object that is left (0–1). A started one keeps its whole shape, in grey.
@@ -16,17 +17,13 @@ type FoodVisualProps = {
   className?: string;
 };
 
-export function FoodVisual({ name = '', img = '', category = '', kind = 'ingredient', fill = 1, ghost = false, className }: FoodVisualProps) {
-  const [failedSource, setFailedSource] = useState('');
-  const artwork = resolveArtwork(name, img);
-  const showImage = !img.startsWith(ARTWORK_PREFIX) && isImageSource(img) && failedSource !== img;
-  const height = showImage || !artwork ? 84 : artwork.height;
+export function FoodVisual({ id = '', art = '', category = '', kind = 'ingredient', fill = 1, ghost = false, className }: FoodVisualProps) {
+  const artwork = art ? artworkByKey(art) : artworkFor(id);
+  const height = artwork ? artwork.height : 84;
 
-  const content: ReactNode = showImage
-    ? <img className={styles.image} src={img} alt="" loading="lazy" onError={() => setFailedSource(img)} />
-    : artwork
-      ? <span className={styles.sprite} style={spriteStyle(artwork)} />
-      : <Symbol name={fallbackSymbol(category, kind)} />;
+  const content: ReactNode = artwork
+    ? <span className={styles.sprite} style={spriteStyle(artwork)} />
+    : <Symbol name={fallbackSymbol(category, kind)} />;
 
   const partial = !ghost && fill < 1;
   // 'grey' draws a started object whole and grey. 'level' keeps colour up to what is left.

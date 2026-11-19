@@ -129,7 +129,7 @@ export function getAlternativeGroupLabel(
 
 export function formatRecipeItemQuantity(recipeItem: RecipeItem, item: Item | null) {
   const quantity = recipeItem.quantity ?? 1;
-  const unit = recipeItem.unit || item?.unit || '';
+  const unit = item?.unit || '';
 
   return `${quantity} ${displayLabel(unit)}`.trim();
 }

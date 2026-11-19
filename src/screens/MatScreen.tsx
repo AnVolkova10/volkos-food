@@ -288,7 +288,7 @@ function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect
             <FoodVisual
               key={index}
               className={styles.copy}
-              name={item.name} img={item.img} category={item.cat} kind={item.kind}
+              id={item.id} category={item.cat} kind={item.kind}
               ghost={out}
               fill={index === copies - 1 ? stack.fill : 1}
             />

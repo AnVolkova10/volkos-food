@@ -41,7 +41,7 @@ function isDeducted({ item }: CookReviewItem) {
 }
 
 function canBeTaken(entry: CookReviewItem) {
-  return Boolean(entry.inventoryItem && entry.unit === entry.item.unit && entry.inventoryItem.quantity >= entry.quantity);
+  return Boolean(entry.inventoryItem && entry.inventoryItem.quantity >= entry.quantity);
 }
 
 // Amounts typed in the panel: a decimal comma is fine; empty, negative or not a number is null.
@@ -61,7 +61,8 @@ const editableItems = (model: CookReviewModel) => [
 const chosenOption = (group: CookReviewGroup, selection: Record<string, string>) =>
   group.options.find(entry => entry.item.id === (selection[group.groupId] ?? ''));
 
-export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, data: Kitchen): CookReviewModel {
+// `factor` scales every amount: cooking N portions of a recipe that makes M takes N / M of each.
+export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, data: Kitchen, factor = 1): CookReviewModel {
   const itemById = new Map(data.items.map(item => [item.id, item]));
   const stockByItemId = new Map(data.inventory.filter(row => row.active).map(row => [row.itemId, row]));
   // A food the recipe repeats is one row with the total: the panel keys amounts by food.
@@ -69,7 +70,7 @@ export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, da
     .flatMap((recipeItem): CookReviewItem[] => {
       const item = itemById.get(recipeItem.itemId);
       if (!item || !item.active) return [];
-      return [{ recipeItem, item, inventoryItem: stockByItemId.get(item.id) ?? null, quantity: recipeItem.quantity ?? 1, unit: recipeItem.unit || item.unit }];
+      return [{ recipeItem, item, inventoryItem: stockByItemId.get(item.id) ?? null, quantity: roundQuantity((recipeItem.quantity ?? 1) * factor), unit: item.unit }];
     });
   const ungrouped = rows.filter(entry => !entry.recipeItem.groupId && isDeducted(entry));
   const groups = new Map<string, CookReviewItem[]>();
@@ -115,7 +116,6 @@ function checkTaken(entry: CookReviewItem, quantityByItemId: Record<string, stri
   const quantity = parseTyped(quantityByItemId[entry.item.id] ?? '');
   if (quantity === null || quantity <= 0) errors.push(`${entry.item.name}: la cantidad debe ser mayor a 0.`);
   else if (!entry.inventoryItem) errors.push(`${entry.item.name}: no hay stock activo.`);
-  else if (entry.unit !== entry.item.unit) errors.push(`${entry.item.name}: la unidad no coincide con inventario.`);
   else if (quantity > entry.inventoryItem.quantity) errors.push(`${entry.item.name}: no hay cantidad suficiente.`);
 }
 

@@ -43,27 +43,29 @@ test('getBootstrap keeps the shape and types of every tab', () => {
   const bootstrap = backend.get('getBootstrap');
   envelope(bootstrap, 'getBootstrap');
   assert.equal(bootstrap.ok, true);
+  // img, taste and base are no columns since version 20: neutral values, for tabs of the app opened before it.
   const egg = bootstrap.data.items.find(item => item.id === 'egg');
   assert.deepEqual(egg, {
-    id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', unit: 'unit', img: 'art:huevo', market: ['coto', 'mayorista'],
-    storage: 'fridge', diet: ['vegetarian'], taste: ['salty'], base: false, low: 5, notes: 'Nº 2', active: true,
-    track: '', container: '', content: null,
+    id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', track: '', unit: 'unit', container: '', content: null, low: 5,
+    market: ['coto', 'mayorista'], storage: 'fridge', diet: ['vegetarian'], notes: 'Nº 2', active: true, img: '', taste: [], base: false,
   });
   assert.equal(bootstrap.data.inventory.find(row => row.itemId === 'egg').state, '', 'counted foods carry no state');
 
   const soy = bootstrap.data.inventory.find(row => row.itemId === 'soy_sauce');
   assert.equal(soy.dueDate, new Date(2028, 3, 1).toISOString(), 'a date cell comes out as an ISO instant');
-  assert.equal(soy.notes, 'abierta');
+  assert.equal(soy.notes, '', 'the stock keeps no notes: they live with the food');
 
-  assert.deepEqual(bootstrap.data.itemPrices[0], { itemId: 'egg', market: 'coto', price: 1000, currency: 'ARS', quantity: 12, unit: 'unit', updatedAt: '', notes: '', active: true });
+  assert.deepEqual(bootstrap.data.itemPrices[0], { itemId: 'egg', market: 'coto', price: 1000, quantity: 12, unit: 'unit', updatedAt: '', notes: '', active: true, currency: 'ARS' });
 
   const creamy = bootstrap.data.recipes.find(recipe => recipe.id === 'creamy_pasta');
   assert.deepEqual(creamy.meal, ['lunch', 'dinner']);
   assert.equal(creamy.servings, null);
+  assert.deepEqual([creamy.difficulty, creamy.occasion, creamy.flavor, creamy.img], ['easy', 'quick', [], '']);
 
   const tool = bootstrap.data.recipeItems.find(row => row.itemId === 'pan');
   assert.equal(tool.quantity, null);
   assert.equal(tool.requirement, 'required');
+  assert.equal(tool.unit, '', 'an amount is in its food\'s unit: the rows carry none');
 });
 
 test('updateInventoryItem answers with the saved row', () => {
@@ -131,7 +133,7 @@ test('items, prices and recipes are created and edited with the same answers', (
   assert.equal(recipe.ok, true);
   assert.deepEqual(Object.keys(recipe.data).sort(), ['recipe', 'recipeItems']);
   assert.equal(recipe.data.recipe.servings, 1);
-  assert.deepEqual(recipe.data.recipeItems.map(row => [row.recipeId, row.itemId, row.quantity, row.unit]), [['omelette', 'egg', 2, 'unit']]);
+  assert.deepEqual(recipe.data.recipeItems.map(row => [row.recipeId, row.itemId, row.quantity]), [['omelette', 'egg', 2]]);
   const refused = backend.post('saveRecipe', { recipe: { id: 'tortilla', name: 'Tortilla' }, recipeItems: [{ itemId: 'nope', quantity: 1 }] });
   envelope(refused, 'saveRecipe');
   assert.deepEqual([refused.ok, refused.data], [false, { recipe: null, recipeItems: null }]);

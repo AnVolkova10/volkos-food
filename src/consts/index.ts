@@ -1,5 +1,6 @@
 import type {
   AvailabilityState,
+  DifficultyLevel,
   FieldOption,
   ItemKind,
   ItemTrack,
@@ -64,6 +65,8 @@ export const COUNT_UNIT_OPTIONS: FieldOption[] = [
   { value: 'roll', label: 'Rollos' },
   { value: 'portion', label: 'Porciones' },
   { value: 'bag', label: 'Bolsas' },
+  { value: 'bunch', label: 'Atados' },
+  { value: 'bottle', label: 'Botellas' },
 ]
 
 // What a measured food is measured in: what recipes ask for and what the sheet stores.
@@ -107,25 +110,24 @@ export const ITEM_KIND_OPTIONS: FieldOption<ItemKind>[] = [
 // Kinds que pueden tener stock, pero no entran en compras por low stock.
 export const NON_PURCHASABLE_ITEM_KINDS: ItemKind[] = ['prep']
 
-// Opciones editables para el alta de items. La UI también suma valores ya
-// existentes en Sheets para no perder datos cargados manualmente.
+// The categories, by aisle (docs/AUDITORIA_PLANILLA.md): a food's category also says its tray on the table
+// (src/utils/foodArtwork.ts), in this order.
 export const ITEM_CATEGORY_OPTIONS_BY_KIND: Record<ItemKind, FieldOption[]> = {
   ingredient: [
-    { value: 'protein', label: 'Proteínas' },
     { value: 'vegetable', label: 'Verduras' },
-    { value: 'carbohydrates', label: 'Cereales' },
-    { value: 'dressing', label: 'Aderezos' },
-    { value: 'fat', label: 'Grasas' },
-    { value: 'seasoning', label: 'Condimentos' },
     { value: 'fruit', label: 'Frutas' },
+    { value: 'protein', label: 'Proteínas' },
     { value: 'dairy', label: 'Lácteos' },
-    { value: 'pasta', label: 'Pastas' },
+    { value: 'carbohydrates', label: 'Cereales y pastas' },
     { value: 'legume', label: 'Legumbres' },
-    { value: 'bakery', label: 'Panificados' },
-    { value: 'dough', label: 'Masas' },
+    { value: 'bakery', label: 'Panes y masas' },
+    { value: 'nuts', label: 'Frutos secos' },
+    { value: 'seasoning', label: 'Condimentos' },
+    { value: 'dressing', label: 'Aderezos y salsas' },
+    { value: 'preserves', label: 'Conservas' },
     { value: 'oil', label: 'Aceites' },
     { value: 'sweet', label: 'Dulces' },
-    { value: 'drink', label: 'Bebidas' },
+    { value: 'drink', label: 'Infusiones y bebidas' },
     { value: 'other', label: 'Otros' },
   ],
   tool: [
@@ -178,18 +180,22 @@ export const ITEM_UNIT_OPTIONS: FieldOption[] = [
   { value: 'roll', label: 'Rollo' },
   { value: 'portion', label: 'Porción' },
   { value: 'clove', label: 'Diente' },
+  { value: 'bunch', label: 'Atado' },
+  { value: 'bottle', label: 'Botella' },
 ]
 
+// The places of the kitchen, in Ángela's order (19/11): the form and the table's «Lugar» follow it.
 export const ITEM_STORAGE_OPTIONS: FieldOption[] = [
   { value: 'top of the fridge', label: 'Sobre la heladera' },
-  { value: 'fridge', label: 'Heladera' },
   { value: 'freezer', label: 'Freezer' },
+  { value: 'fridge', label: 'Heladera' },
+  { value: 'top right counter', label: 'Alacena superior derecha' },
+  { value: 'top left counter', label: 'Alacena superior izquierda' },
+  { value: 'above the stove', label: 'Arriba de la cocina' },
   { value: 'stove', label: 'Cocina' },
   { value: 'counter', label: 'Mesada' },
-  { value: 'top left counter', label: 'Alacena superior izquierda' },
-  { value: 'top right counter', label: 'Alacena superior derecha' },
-  { value: 'bottom counter', label: 'Bajo mesada' },
   { value: 'drawers', label: 'Cajones' },
+  { value: 'bottom counter', label: 'Bajo mesada' },
   { value: 'bathroom', label: 'Baño' },
 ]
 
@@ -212,13 +218,6 @@ export const ITEM_DIET_OPTIONS: FieldOption[] = [
   { value: 'omnivorous', label: 'Omnívoro' },
 ]
 
-export const ITEM_TASTE_OPTIONS: FieldOption[] = [
-  { value: 'salty', label: 'Salado' },
-  { value: 'sweet', label: 'Dulces' },
-  { value: 'sour', label: 'Ácido' },
-  { value: 'spicy', label: 'Picante' },
-  { value: 'neutral', label: 'Neutro' },
-]
 
 export const RECIPE_MEAL_OPTIONS: FieldOption[] = [
   { value: 'breakfast', label: 'Desayuno' },
@@ -229,19 +228,32 @@ export const RECIPE_MEAL_OPTIONS: FieldOption[] = [
   { value: 'dessert', label: 'Postres' },
 ]
 
-export const RECIPE_DIFFICULTY_OPTIONS: FieldOption[] = [
-  { value: 'easy', label: 'Fácil' },
-  { value: 'medium', label: 'Media' },
-  { value: 'hard', label: 'Difícil' },
-  { value: 'new', label: 'Por probar' },
+// From 1 to 5 (19/11). Stored as the number, so recipes can be sorted by it.
+export const DIFFICULTY_LABELS: Record<DifficultyLevel, string> = {
+  1: 'Muy fácil',
+  2: 'Fácil',
+  3: 'Media',
+  4: 'Difícil',
+  5: 'Desafiante',
+}
+
+// Several at once. «Rápida» is not one: the minutes say it.
+export const RECIPE_OCCASION_OPTIONS: FieldOption[] = [
+  { value: 'everyday', label: 'Cotidiana' },
+  { value: 'sharing', label: 'Para compartir' },
+  { value: 'meal_prep', label: 'Para la semana' },
+  { value: 'craving', label: 'Antojo' },
+  { value: 'to_go', label: 'Para llevar' },
+  { value: 'special', label: 'Ocasión especial' },
 ]
 
-export const RECIPE_OCCASION_OPTIONS: FieldOption[] = [
-  { value: 'quick', label: 'Rápida' },
-  { value: 'regular', label: 'Cotidiana' },
-  { value: 'meal_prep', label: 'Preparación semanal' },
-  { value: 'comfort', label: 'Reconfortante' },
-  { value: 'guests', label: 'Para compartir' },
+// What a recipe tastes like, to choose what to eat. Several at once.
+export const RECIPE_FLAVOR_OPTIONS: FieldOption[] = [
+  { value: 'salty', label: 'Salado' },
+  { value: 'sweet', label: 'Dulce' },
+  { value: 'sour', label: 'Ácido' },
+  { value: 'spicy', label: 'Picante' },
+  { value: 'umami', label: 'Umami' },
 ]
 
 export const RECIPE_REQUIREMENT_OPTIONS: FieldOption<RecipeRequirement>[] = [

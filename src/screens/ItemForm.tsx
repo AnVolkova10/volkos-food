@@ -8,13 +8,13 @@ import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
 import {
   CONTAINER_OPTIONS, COUNT_UNIT_OPTIONS, ITEM_CATEGORY_OPTIONS_BY_KIND, ITEM_DIET_OPTIONS, ITEM_KIND_OPTIONS, ITEM_MARKET_OPTIONS,
-  ITEM_STORAGE_OPTIONS, ITEM_TASTE_OPTIONS, ITEM_TRACK_OPTIONS, ITEM_UNIT_OPTIONS, JAR_OPTIONS, MEASURE_UNIT_OPTIONS,
+  ITEM_STORAGE_OPTIONS, ITEM_TRACK_OPTIONS, ITEM_UNIT_OPTIONS, JAR_OPTIONS, MEASURE_UNIT_OPTIONS,
 } from '@/consts';
 import { formatStock } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, ItemKind, ItemTrack } from '@/types';
 import { toDateInput } from '@/utils/dates';
-import { allArtwork, ARTWORK_PREFIX, resolveArtwork } from '@/utils/foodArtwork';
+import { guessArtwork } from '@/utils/foodArtwork';
 import type { FoodFamily } from '@/utils/foodArtwork';
 import { formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
 import { capitalize, normalizeText } from '@/utils/text';
@@ -22,7 +22,7 @@ import {
   buildAddItemPayload, buildEditFormValues, buildInventoryPayload, buildItemPricePayloads, buildPricesByMarket, buildUpdateItemPayload,
   createInitialPriceFormValue, createOptionsFromValues, DEFAULT_UNIT_BY_TRACK, effectiveTrack, getExistingListOptions,
   getExistingSingleValueOptions, INITIAL_FORM_VALUES, isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf,
-  storedAmount, suggestItemId, toggleMultiValue, updateDefaultPriceUnits, validateItemForm,
+  storedAmount, toggleMultiValue, updateDefaultPriceUnits, validateItemForm,
 } from './itemFormModel';
 import type { ItemFormValues, ItemPriceFormValue } from './itemFormModel';
 import forms from './forms.module.css';
@@ -56,6 +56,8 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
   const items = useStore(state => state.items);
   const inventory = useStore(state => state.inventory);
   const itemPrices = useStore(state => state.itemPrices);
+  const recipes = useStore(state => state.recipes);
+  const recipeItems = useStore(state => state.recipeItems);
   const itemsLoaded = useStore(state => state.status.items.loaded);
   const inventoryStatus = useStore(state => state.status.inventory);
   const pricesStatus = useStore(state => state.status.itemPrices);
@@ -75,8 +77,6 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
   const [justSaved, setJustSaved] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const idWasEdited = useRef(isEdit);
   const categoryWasChosen = useRef(isEdit);
   const submitting = useRef(false);
   const summary = useRef<HTMLDivElement>(null);
@@ -98,12 +98,12 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
 
   const applyName = (name: string) => {
     setForm(current => {
-      const guess = !isEdit && !categoryWasChosen.current ? resolveArtwork(name, current.img) : null;
+      // A known name suggests the kind, category and way of following; the id is never made up from it (19/11).
+      const guess = !isEdit && !categoryWasChosen.current ? guessArtwork(name) : null;
       const defaults = guess ? FAMILY_DEFAULTS[guess.family] : null;
       return {
         ...current,
         name,
-        id: !idWasEdited.current && !savedCatalogItemId ? suggestItemId(name, items) : current.id,
         ...(defaults ? { kind: defaults.kind, cat: defaults.cat, ...trackFields(current, defaults.track) } : {}),
       };
     });
@@ -128,7 +128,6 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
   const storageOptions = mergeOptions(ITEM_STORAGE_OPTIONS, getExistingSingleValueOptions(items, 'storage'), createOptionsFromValues([form.storage]));
   const marketOptions = mergeOptions(ITEM_MARKET_OPTIONS, getExistingListOptions(items, 'market'), createOptionsFromValues(form.market));
   const dietOptions = mergeOptions(ITEM_DIET_OPTIONS, getExistingListOptions(items, 'diet'), createOptionsFromValues(form.diet));
-  const tasteOptions = mergeOptions(ITEM_TASTE_OPTIONS, getExistingListOptions(items, 'taste'), createOptionsFromValues(form.taste));
   const disabled = isSubmitting || !initialized || !itemsLoaded;
   // Something measured is typed in its containers: «paquetes», a quarter at a time.
   const amountUnit = track === 'measure' ? form.container || 'container' : form.unit;
@@ -172,8 +171,6 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
     setHasTriedSubmit(false);
     setProblem(null);
     setDetailsOpen(false);
-    setPickerOpen(false);
-    idWasEdited.current = false;
     categoryWasChosen.current = false;
   };
 
@@ -247,7 +244,9 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
     );
   }
 
-  const usesArtwork = form.img.startsWith(ARTWORK_PREFIX);
+  // The recipes ask for this food in its unit: changing the unit leaves their amounts in the old one.
+  const usedIn = itemToEdit ? recipes.filter(recipe => recipeItems.some(row => row.recipeId === recipe.id && row.itemId === itemToEdit.id)) : [];
+  const unitChanged = Boolean(itemToEdit) && track !== 'state' && form.kind !== 'tool' && form.unit.trim() !== itemToEdit?.unit;
   const quantityInvalid = hasTriedSubmit && form.addInitialStock && parseDecimal(form.inventoryQuantity) === null;
   const storedStock = track === 'measure' && content !== null && form.addInitialStock ? storedAmount(form.inventoryQuantity, form) : null;
 
@@ -262,37 +261,24 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
         ) : null}
 
         <div className={forms.hero}>
-          <button type="button" className={forms.preview} onClick={() => setPickerOpen(open => !open)} aria-expanded={pickerOpen} aria-label="Elegir ilustración">
-            <FoodVisual name={form.name} img={form.img} category={form.cat} kind={form.kind} />
-            <span><Icon name="image" size={14} /></span>
-          </button>
+          {/* Its drawing comes from its id: a new food shows its category's until it is drawn. */}
+          <span className={forms.preview}><FoodVisual id={form.id} category={form.cat} kind={form.kind} /></span>
           <label className={forms.nameField}>
             <span className={ui.visuallyHidden}>Nombre</span>
             <input ref={nameInput} name="item-name" value={form.name} onChange={event => applyName(event.target.value)} placeholder={isEdit ? 'Nombre' : '¿Qué es?'} autoComplete="off" data-autofocus={isEdit ? undefined : true} enterKeyHint="done" required />
           </label>
         </div>
 
+        <label className={ui.field}>
+          <span className={ui.label}>Identificador, en inglés</span>
+          <input className={ui.input} value={form.id} onChange={event => update('id', event.target.value)} placeholder="carrot" autoComplete="off" spellCheck={false} aria-invalid={hasTriedSubmit && !form.id.trim()} />
+          <span className={ui.hint}>{isEdit ? 'Cambiarlo actualiza las referencias en recetas, stock y precios.' : 'Minúsculas, sin tildes, con las palabras unidas por _. De él sale su dibujo.'}</span>
+        </label>
+
         {twin ? (
           <div className={ui.warning} role="status">
             Ya tenés {twin.name}{twinStock ? ` (${formatStock(twin, twinStock)})` : ''}.
             <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => openPanel('alimento', twin.id)}>Abrirlo</button>
-          </div>
-        ) : null}
-
-        {pickerOpen ? (
-          <div className={forms.picker}>
-            <div className={forms.pickerGrid} role="listbox" aria-label="Ilustraciones">
-              <button type="button" role="option" aria-selected={!usesArtwork} className={forms.pickerAuto} onClick={() => update('img', '')}>Auto</button>
-              {allArtwork().map(artwork => (
-                <button key={artwork.key} type="button" role="option" aria-selected={form.img === ARTWORK_PREFIX + artwork.key} title={capitalize(artwork.key)} aria-label={capitalize(artwork.key)} onClick={() => update('img', ARTWORK_PREFIX + artwork.key)}>
-                  <FoodVisual img={ARTWORK_PREFIX + artwork.key} />
-                </button>
-              ))}
-            </div>
-            <label className={ui.field}>
-              <span className={ui.label}>O el enlace de una imagen</span>
-              <input className={ui.input} value={usesArtwork ? '' : form.img} onChange={event => update('img', event.target.value)} placeholder="https://…" inputMode="url" />
-            </label>
           </div>
         ) : null}
 
@@ -367,6 +353,12 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
           )}
         </div>
 
+        {unitChanged && usedIn.length > 0 ? (
+          <div className={ui.warning} role="status">
+            {usedIn.length === 1 ? 'La receta' : 'Las recetas'} {usedIn.map(recipe => `«${recipe.name}»`).join(', ')} {usedIn.length === 1 ? 'lo pide' : 'lo piden'} en {unitLabel(itemToEdit?.unit ?? '', 2)}. Después de guardar, revisá sus cantidades: quedan en la unidad de antes.
+          </div>
+        ) : null}
+
         <label className={ui.field}>
           <span className={ui.label}>Dónde se guarda</span>
           <select className={ui.select} value={form.storage} onChange={event => update('storage', event.target.value)}>
@@ -381,10 +373,7 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
           </button>
           <div className={forms.moreBody} id={`${formId}-more`} hidden={!detailsOpen}>
             {form.addInitialStock ? (
-              <div className={forms.pair}>
-                <label className={ui.field}><span className={ui.label}>Vence el</span><input className={ui.input} type="date" value={form.inventoryDueDate} onChange={event => update('inventoryDueDate', event.target.value)} /></label>
-                <label className={ui.field}><span className={ui.label}>Nota de esta tanda</span><input className={ui.input} value={form.inventoryNotes} onChange={event => update('inventoryNotes', event.target.value)} placeholder="Paquete abierto" /></label>
-              </div>
+              <label className={ui.field}><span className={ui.label}>Vence el</span><input className={ui.input} type="date" value={form.inventoryDueDate} onChange={event => update('inventoryDueDate', event.target.value)} /></label>
             ) : null}
             {!isNonPurchasable && track !== 'state' ? (
               <label className={ui.field}>
@@ -409,13 +398,7 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
             })}
             <label className={ui.field}><span className={ui.label}>Notas</span><textarea className={ui.textarea} value={form.notes} onChange={event => update('notes', event.target.value)} /></label>
             <ChipsField label="Alimentación" values={form.diet} options={dietOptions} onChange={values => update('diet', values)} />
-            <ChipsField label="Sabor" values={form.taste} options={tasteOptions} onChange={values => update('taste', values)} />
             <label className={ui.check}><input type="checkbox" checked={form.active} onChange={event => update('active', event.target.checked)} />Activo en mi cocina</label>
-            <label className={ui.field}>
-              <span className={ui.label}>Identificador</span>
-              <input className={ui.input} value={form.id} onChange={event => { idWasEdited.current = true; update('id', event.target.value); }} placeholder="Sale del nombre" />
-              <span className={ui.hint}>{isEdit ? 'Cambiarlo actualiza las referencias en recetas, stock y precios.' : 'Se arma solo con el nombre.'}</span>
-            </label>
           </div>
         </section>
       </fieldset>

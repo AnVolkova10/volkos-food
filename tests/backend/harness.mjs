@@ -121,6 +121,24 @@ export function table(tab, rows, headers = SCHEMA[tab]) {
   return [headers, ...rows.map(row => headers.map(header => (header in row ? row[header] : '')))];
 }
 
+// One row for a tab that already exists, in that tab's own column order: tests never depend on positions.
+export function row(values, cells) {
+  return values[0].map(header => (header in cells ? cells[header] : ''));
+}
+
+// Changes cells of the first row whose cells match `where`, by column name.
+export function edit(values, where, cells) {
+  const [headers] = values;
+  const found = values.slice(1).find(candidate => Object.entries(where).every(([column, value]) => candidate[headers.indexOf(column)] === value));
+  if (!found) throw new Error(`No row matches ${JSON.stringify(where)}`);
+  for (const [column, value] of Object.entries(cells)) {
+    const at = headers.indexOf(column);
+    if (at === -1) throw new Error(`No column ${column}`);
+    found[at] = value;
+  }
+  return found;
+}
+
 export function loadBackend({ tabs, properties = { SPREADSHEET_ID: 'sheet-under-test' }, lockFree = true } = {}) {
   const spreadsheet = new FakeSpreadsheet(tabs);
   const lock = { attempts: 0, held: false, acquired: 0, released: 0, writesWhileHeld: 0, writesWithoutLock: 0 };

@@ -199,7 +199,7 @@ async function reads(target = 'test') {
 
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
 const firstError = response => response.errors?.[0]?.code;
-// The write actions on zz_ rows, in an order where each call builds on the last; six calls are refusals on purpose.
+// The write actions on zz_ rows, in an order where each call builds on the last; seven calls are refusals on purpose.
 // ZZ_RECIPE only names the recipe consumeInventory answers with: it is never created.
 export const WRITES = [
   // Version 19 removed the recipe actions of one row at a time: they answer «unknown action» and write nothing.
@@ -222,9 +222,13 @@ export const WRITES = [
   // rewritten, one added), shrink (one rewritten, one removed: deleting rows only Google can prove) and archive.
   ['addItem', { id: ZZ_ITEM_2, name: 'ZZ prueba 2', kind: 'ingredient', cat: 'other', unit: 'g', low: 0 }, r => r.ok],
   ['saveRecipe', { recipe: { id: ZZ_RECIPE_2, name: 'ZZ receta' }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10 }, { itemId: ZZ_ITEM_2, quantity: 5 }] }, r => !r.ok && firstError(r) === 'duplicate_relation'],
-  ['saveRecipe', { recipe: { id: ZZ_RECIPE_2, name: 'ZZ receta', servings: 1 }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10 }] }, r => r.ok && r.data.recipe.servings === 1 && r.data.recipeItems.length === 1 && r.data.recipeItems[0].unit === 'g'],
+  ['saveRecipe', { recipe: { id: ZZ_RECIPE_2, name: 'ZZ receta', servings: 1 }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10 }] }, r => r.ok && r.data.recipe.servings === 1 && r.data.recipeItems.length === 1 && r.data.recipeItems[0].quantity === 10],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { name: 'ZZ receta 2' }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 20 }, { itemId: ZZ_ITEM, requirement: 'optional' }] }, r => r.ok && r.data.recipe.name === 'ZZ receta 2' && r.data.recipe.servings === 1 && r.data.recipeItems.length === 2],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM }] }, r => r.ok && r.data.recipeItems.length === 1 && r.data.recipeItems[0].quantity === null],
+  // The fields of version 20: a level from 1 to 5 and the occasions read back as text, the flavours as a list; an
+  // occasion of before (quick) is dropped and an unknown flavour refused.
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { flavor: ['bitter'] } }, r => !r.ok && firstError(r) === 'invalid_enum'],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { difficulty: 3, occasion: ['everyday', 'quick'], flavor: ['umami'] } }, r => r.ok && r.data.recipe.difficulty === '3' && r.data.recipe.occasion === 'everyday' && r.data.recipe.flavor.join() === 'umami'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { active: false } }, r => r.ok && r.data.recipe.active === false && r.data.recipe.name === 'ZZ receta 2'],
 ];
 

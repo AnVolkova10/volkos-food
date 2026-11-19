@@ -43,12 +43,9 @@ function addItem(spreadsheet, payload, action) {
     kind: parseString(payload.kind),
     cat: parseString(payload.cat),
     unit: parseString(payload.unit),
-    img: parseString(payload.img),
     market: parseList(payload.market),
     storage: parseString(payload.storage),
     diet: parseList(payload.diet),
-    taste: parseList(payload.taste),
-    base: typeof payload.base === 'boolean' ? payload.base : false,
     low: parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors),
     notes: parseString(payload.notes),
     active: typeof payload.active === 'boolean' ? payload.active : true,
@@ -95,12 +92,9 @@ function addItem(spreadsheet, payload, action) {
   if (hasBlockingErrors(errors)) return jsonResponse(false, { item: null }, errors, { action });
 
   const context = getSheetContext(spreadsheet, ITEMS_SHEET_NAME, ITEMS_HEADERS);
-  appendObjectRow(context.sheet, context.headerMap, Object.assign({}, item, {
-    diet: item.diet.join(', '),
-    taste: item.taste.join(', '),
-  }));
+  appendObjectRow(context.sheet, context.headerMap, item);
 
-  return jsonResponse(true, { item: item }, [], { action });
+  return jsonResponse(true, { item: withOldItemFields(item) }, [], { action });
 }
 
 function updateItem(spreadsheet, payload, action) {
@@ -118,12 +112,9 @@ function updateItem(spreadsheet, payload, action) {
     kind: pick('kind', parseString),
     cat: pick('cat', parseString),
     unit: pick('unit', parseString),
-    img: pick('img', parseString),
     market: pick('market', parseList),
     storage: pick('storage', parseString),
     diet: pick('diet', parseList),
-    taste: pick('taste', parseList),
-    base: hasOwn(payload, 'base') ? parseBoolean(payload.base, false, ITEMS_SHEET_NAME, null, 'base', errors) : current.base,
     low: hasOwn(payload, 'low') ? parseNumber(payload.low, 0, ITEMS_SHEET_NAME, null, 'low', errors) : current.low,
     notes: pick('notes', parseString),
     active: hasOwn(payload, 'active') ? parseBoolean(payload.active, true, ITEMS_SHEET_NAME, null, 'active', errors) : current.active,
@@ -214,7 +205,7 @@ function updateItem(spreadsheet, payload, action) {
   }
 
   return jsonResponse(true, {
-    item: item,
+    item: withOldItemFields(item),
     previousItemId: originalId,
   }, [], { action });
 }
@@ -297,7 +288,6 @@ function upsertItemPrice(spreadsheet, payload, action) {
     itemId: itemId,
     market: market,
     price: price,
-    currency: parseString(payload.currency) || 'ARS',
     quantity: quantity,
     unit: parseString(payload.unit) || item.unit,
     updatedAt: new Date().toISOString(),
@@ -311,5 +301,5 @@ function upsertItemPrice(spreadsheet, payload, action) {
     appendObjectRow(context.sheet, context.headerMap, itemPrice);
   }
 
-  return jsonResponse(true, { itemPrice: itemPrice }, [], { action });
+  return jsonResponse(true, { itemPrice: withOldPriceFields(itemPrice) }, [], { action });
 }

@@ -43,3 +43,9 @@
   .columns { grid-template-columns: 1fr; }
   .cta button { flex: 1; }
 }
+/* For how many portions: the amounts below follow it. */
+.meta .portions { gap: 2px; padding: 0 4px; }
+.portions span { display: inline-flex; align-items: center; gap: 6px; padding: 0 4px; }
+.portions button { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; color: var(--ink-soft); }
+.portions button:hover:not(:disabled) { background: rgb(74 43 24 / .1); color: var(--ink); }
+.portions button:disabled { opacity: .35; }

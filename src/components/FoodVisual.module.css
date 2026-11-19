@@ -2,9 +2,8 @@
 :where(.root) { width: 100%; }
 .root { position: relative; display: block; aspect-ratio: 1; flex: none; }
 .layer { position: absolute; inset: 0; display: block; }
-.sprite, .image { display: block; width: 100%; height: 100%; }
+.sprite { display: block; width: 100%; height: 100%; }
 .sprite { background-repeat: no-repeat; }
-.image { object-fit: contain; }
 /* A started object stays solid but loses its colour; one that ran out fades to a trace. */
 .drained { filter: grayscale(1) brightness(1.14) contrast(.9); opacity: .8; }
 .ghost { filter: grayscale(1) brightness(1.12); opacity: .34; }

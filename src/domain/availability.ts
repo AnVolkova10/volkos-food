@@ -36,7 +36,8 @@ const DEFAULT_QUANTITY = 1;
 // What the greengrocer's sells: what sits in the «Frutas y verduras» tray of the table.
 export const isProduce = (item: Item) => item.kind !== 'tool' && familyOf(item) === 'produce';
 
-export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }: Kitchen): AvailableRecipe[] {
+// `factorOf` scales what each recipe takes: for N portions it is N over the portions the recipe makes.
+export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }: Kitchen, factorOf: (recipe: Recipe) => number = () => 1): AvailableRecipe[] {
   // The last row wins when an id repeats.
   const itemById = new Map(items.map(item => [item.id, item]));
   const stockByItemId = new Map(inventory.filter(row => row.active).map(row => [row.itemId, row]));
@@ -52,15 +53,15 @@ export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }
     const groups = new Map<string, RecipeItem[]>();
     rows.forEach(row => {
       if (row.groupId) groups.set(row.groupId, [...(groups.get(row.groupId) ?? []), row]);
-      else applyRow(row, itemById, stockByItemId, result);
+      else applyRow(row, itemById, stockByItemId, result, factorOf(recipe));
     });
-    groups.forEach((options, groupId) => applyGroup(groupId, options, itemById, stockByItemId, result));
+    groups.forEach((options, groupId) => applyGroup(groupId, options, itemById, stockByItemId, result, factorOf(recipe)));
     result.availabilityState = resolveState(result);
     return result;
   });
 }
 
-function evaluate(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>): Evaluation {
+function evaluate(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, factor: number): Evaluation {
   const item = itemById.get(row.itemId);
   if (!item || !item.active) {
     return { dataError: issue('itemId', 'broken_reference', `La receta usa un alimento que no existe o está archivado: ${row.itemId}.`, row) };
@@ -70,8 +71,9 @@ function evaluate(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: M
   const stock = stockByItemId.get(item.id) ?? null;
   const status = stockStatus(item, stock);
   const carriesAmount = track !== 'state' && item.kind !== 'tool';
-  const requiredQuantity = carriesAmount ? (row.quantity === null ? DEFAULT_QUANTITY : row.quantity) : null;
-  const unit = carriesAmount ? row.unit || item.unit : '';
+  const requiredQuantity = carriesAmount ? roundQuantity((row.quantity === null ? DEFAULT_QUANTITY : row.quantity) * factor) : null;
+  // A recipe takes a food in its own unit: the row carries no other.
+  const unit = carriesAmount ? item.unit : '';
   const availabilityItem: AvailabilityItem = {
     itemId: item.id,
     name: item.name,
@@ -84,11 +86,6 @@ function evaluate(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: M
     greengrocer: isProduce(item),
   };
 
-  // Recipes take a food in its own unit: grams for what is measured in grams.
-  if ((item.kind === 'ingredient' || item.kind === 'prep') && carriesAmount && unit !== item.unit) {
-    return { availabilityItem, dataError: issue('unit', 'unit_mismatch', `La receta pide ${item.name} en otra unidad que la del alimento.`, row) };
-  }
-
   // Preparations are never bought, so they never run low; tools are there or not.
   const lowStockWarning = stock && item.kind !== 'prep' && item.kind !== 'tool' && status !== 'ok' ? availabilityItem : null;
   const isAvailable = item.kind === 'tool'
@@ -99,8 +96,8 @@ function evaluate(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: M
   return { availabilityItem, lowStockWarning, isAvailable };
 }
 
-function applyRow(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, result: AvailableRecipe) {
-  const evaluation = evaluate(row, itemById, stockByItemId);
+function applyRow(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, result: AvailableRecipe, factor: number) {
+  const evaluation = evaluate(row, itemById, stockByItemId, factor);
   if (evaluation.dataError) {
     result.dataErrors.push(evaluation.dataError);
     return;
@@ -116,10 +113,10 @@ function applyRow(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: M
   else result.missingRequiredItems.push(availabilityItem);
 }
 
-function applyGroup(groupId: string, rows: RecipeItem[], itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, result: AvailableRecipe) {
+function applyGroup(groupId: string, rows: RecipeItem[], itemById: Map<string, Item>, stockByItemId: Map<string, InventoryItem>, result: AvailableRecipe, factor: number) {
   const group: AvailabilityAlternativeGroup = { groupId, groupRule: 'one_of', requirement: 'required', availableOptions: [], missingOptions: [], greengrocer: false };
   rows.forEach(row => {
-    const evaluation = evaluate(row, itemById, stockByItemId);
+    const evaluation = evaluate(row, itemById, stockByItemId, factor);
     if (evaluation.dataError) {
       result.dataErrors.push(evaluation.dataError);
       return;

@@ -34,15 +34,15 @@ Con `npm run backend:release` (`scripts/release-backend.mjs`), desde la raíz de
 2. `npm run backend:release -- push`: reemplaza los archivos del proyecto remoto; la app todavía no cambia. Falla si clasp saltea la subida, que es lo que hace sin avisar cuando `appsscript.json` difiere del remoto (también por el fin de línea) y no puede preguntar. Si el del repo es el correcto: `push --force`.
 3. `npm run backend:release -- version "descripción"`: crea una versión inmutable y dice su número.
 4. `npm run backend:release -- test-deploy <n>`: una implementación temporal en esa versión, con otra URL y la misma planilla. Primero corre `migrateSchema`, que agrega al final las columnas o pestañas que la versión lee y todavía no están (una versión no encuentra filas si le falta una columna; la que usa la app lee las suyas por nombre, así que las nuevas no la molestan). Después, la lectura de la app (`getBootstrap`): con la clave tiene que leer, y sin ella, rechazarse. Para mover una temporal que ya existe: `test-redeploy <n>`; `migrate [test|live]` corre solo `migrateSchema`.
-5. `npm run backend:release -- write-check` y `date-check`: las acciones de escritura sobre filas `zz_`, cada una con lo que tiene que responder (seis llamadas son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. La clave (la propiedad `WRITE_KEY`) sale de `BACKEND_WRITE_KEY`, en la terminal o en `.env.release`, ignorado por git: el script la manda y nunca la muestra.
+5. `npm run backend:release -- write-check` y `date-check`: las acciones de escritura sobre filas `zz_`, cada una con lo que tiene que responder (siete llamadas son rechazos a propósito), y volver a guardar una fila con vencimiento, que tiene que seguir siendo fecha. El candado solo corre en las escrituras: una prueba de solo lecturas no lo ejercita. La clave (la propiedad `WRITE_KEY`) sale de `BACKEND_WRITE_KEY`, en la terminal o en `.env.release`, ignorado por git: el script la manda y nunca la muestra.
 6. `npm run backend:release -- backup` y `diff`: solo pueden aparecer las filas `zz_`, el `updatedAt` de la fila con vencimiento y, si la versión suma columnas, una línea `headers:` por pestaña.
 7. `npm run backend:release -- cleanup`, otro `backup` y `diff <backup del paso 1> <el último>`: solo queda ese `updatedAt`.
 8. `npm run backend:release -- promote <n> "descripción"`: la app pasa a esa versión, juzgado por la respuesta del comando y no por el listado, que tarda en actualizarse; después lee en vivo. La URL `/exec` no cambia, así que ni `.env` ni Vercel se tocan.
 9. `npm run backend:release -- undeploy-test`.
 
-Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. Volver de la 16 a la 15 no rompe nada: la lectura vuelve a quedar abierta. Volver de la 17 a la 16, antes de migrar las medidas, tampoco: las columnas nuevas quedan y la 16 no las lee. Después de migrarlas, la 16 y la app de antes leerían 1200 g de fideos como 1200 paquetes: primero se aplica el rollback de la migración (`npm run sheets -- patch .sheets-backups/<fecha>-measures-rollback.json`, que devuelve cada celda que cambió, unidades y cantidades incluidas), después `promote 16` y el frontend anterior. Ese rollback tiene las cantidades del 19/11: es exacto hasta el primer cambio de stock; después pisaría lo nuevo, así que hay que revisar las cantidades a mano. Volver de la 18 a la 17 no toca la planilla: no suma columnas, y las recetas que guardó se leen igual. Pero la app que usa `saveRecipe` no podría guardar recetas («acción no soportada»): también hay que volver atrás el frontend. Volver de la 19 a la 18 no rompe nada: la app no usa lo que la 19 quita. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
+Volver atrás: `npm run backend:release -- promote <versión anterior> "volver a …"`. La app publicada necesita la 14 o una más nueva (`getBootstrap`, `consumeInventory`): volver más atrás obliga a volver atrás también el frontend en Vercel. Volver de la 16 a la 15 no rompe nada: la lectura vuelve a quedar abierta. Volver de la 17 a la 16, antes de migrar las medidas, tampoco: las columnas nuevas quedan y la 16 no las lee. Después de migrarlas, la 16 y la app de antes leerían 1200 g de fideos como 1200 paquetes: primero se aplica el rollback de la migración (`npm run sheets -- patch .sheets-backups/<fecha>-measures-rollback.json`, que devuelve cada celda que cambió, unidades y cantidades incluidas), después `promote 16` y el frontend anterior. Ese rollback tiene las cantidades del 19/11: es exacto hasta el primer cambio de stock; después pisaría lo nuevo, así que hay que revisar las cantidades a mano. Volver de la 18 a la 17 no toca la planilla: no suma columnas, y las recetas que guardó se leen igual. Pero la app que usa `saveRecipe` no podría guardar recetas («acción no soportada»): también hay que volver atrás el frontend. Volver de la 19 a la 18 no rompe nada: la app no usa lo que la 19 quita. Volver de la 20 a la 19 sirve mientras la planilla tenga sus columnas viejas; después de `npm run sheets -- layout`, que las borra, la 19 no encuentra filas: primero hay que restaurar las columnas desde el backup. La app de la 20 también lee la 19. `npx @google/clasp list-deployments` y `npx @google/clasp list-versions` listan lo que hay. Nunca `clasp deploy` para la app: crea otra URL.
 
-La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, la 15 quita lo que la app ya no usa (las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`), la 16 pide la clave también para leer y la 17 suma cómo se lleva cada alimento (`track`, `container`, `content`) y el estado del stock (`state`), sin cambiar nada de lo anterior. La 18 suma `saveRecipe`: crear, editar y archivar una receta con todos sus ingredientes en un pedido. Las filas de una receta archivada dejan de generar avisos. La 19 quita `addRecipe` y `addRecipeItem`, que guardaban una fila por pedido: responden «acción no soportada».
+La versión 12 quedó igual a la 11: clasp salteó la subida sin avisar (los archivos exportados tenían fin de línea de Windows) y la versión se creó igual. Nunca se publicó. Desde entonces `push` falla en ese caso y `.gitattributes` deja esta carpeta en LF. La 13 es la separación en archivos, la 14 suma `getBootstrap`, `consumeInventory` y la clave, la 15 quita lo que la app ya no usa (las lecturas por pestaña, `getAvailableRecipes`, `getShoppingListCandidates` y `cookRecipe`), la 16 pide la clave también para leer y la 17 suma cómo se lleva cada alimento (`track`, `container`, `content`) y el estado del stock (`state`), sin cambiar nada de lo anterior. La 18 suma `saveRecipe`: crear, editar y archivar una receta con todos sus ingredientes en un pedido. Las filas de una receta archivada dejan de generar avisos. La 19 quita `addRecipe` y `addRecipeItem`, que guardaban una fila por pedido: responden «acción no soportada». La 20 es la de la auditoría de la planilla (`docs/AUDITORIA_PLANILLA.md`): deja de pedir `img`, `taste` y `base` de `Items`, `notes` de `Inventory`, `currency` de `ItemPrices`, `img` de `Recipes` y `unit` de `RecipeItems`, y suma `flavor` en `Recipes`. Lee la planilla con y sin esas columnas, y las sigue mandando con valores neutros (`''`, `[]`, `false`, `ARS`) para las pestañas de la app abiertas antes: la próxima versión deja de mandarlas.
 
 ## Configuración del web app
 
@@ -124,7 +124,6 @@ Body esperado:
     "itemId": "egg",
     "market": "mayorista",
     "price": 10000,
-    "currency": "ARS",
     "quantity": 12,
     "unit": "unit",
     "notes": "pack"
@@ -156,12 +155,9 @@ Body esperado:
     "kind": "ingredient",
     "cat": "protein",
     "unit": "unit",
-    "img": "🥚",
     "market": ["mayorista"],
     "storage": "fridge",
     "diet": ["vegetarian"],
-    "taste": ["salty"],
-    "base": false,
     "low": 5,
     "notes": "",
     "active": true
@@ -233,13 +229,13 @@ Esperado:
   - sin nombre, o sin ingredientes (`missing_required_field`);
   - un alimento repetido (`duplicate_relation`);
   - un alimento inexistente (`broken_reference`);
-  - una unidad distinta a la del alimento (`unit_mismatch`);
+  - una unidad distinta a la del alimento, si la manda una pestaña de antes de la 20 (`unit_mismatch`);
   - un ingrediente o preparación sin cantidad (`missing_required_field`);
   - una cantidad que no es número, es negativa o es 0 (`invalid_number`);
   - `requirement` que no es `required` ni `optional` (`invalid_enum`: `base` ya no se escribe);
   - un grupo «uno de» opcional (`invalid_group_requirement`).
 - Cada fila queda como la devuelven las lecturas:
-  - la unidad vacía toma la del alimento;
+  - la cantidad queda en la unidad del alimento: la fila no guarda unidad;
   - lo que va por estado y los utensilios quedan sin cantidad ni unidad;
   - un `groupId` sin `groupRule` es `one_of`.
 - Las filas de la receta se buscan por la celda `recipeId`, así que también se reemplaza una fila que las lecturas saltean, por ejemplo una con un número roto. Las que ya tiene se reescriben donde están, en una escritura por tramo seguido. Las nuevas van al final en una sola escritura, y las que sobran se borran de abajo hacia arriba. Las filas de otras recetas no se escriben.
@@ -287,43 +283,55 @@ Reglas:
 
 ## Schema MVP
 
+Las columnas se leen por nombre: el orden no importa, y una columna de más se ignora. `npm run sheets -- layout` las deja en este orden y ordena las filas.
+
 ### Items
 
 ```txt
-id, name, kind, cat, unit, img, market, storage, diet, taste, base, low, notes, active, track, container, content
+id, name, kind, cat, track, unit, container, content, low, market, storage, diet, notes, active
 ```
 
-`track` dice cómo se lleva (`docs/MEDIDAS.md`): `count` (cuántos hay, en `unit`), `measure` (cuánto hay, guardado en su medida: `unit` es `g`, `ml`, `portion` o `clove`, y la app lo muestra en envases de `content` cada uno) o `state` (solo si hay: lo dice `Inventory.state`). Vacío es `count`. `container` es el envase de lo que se mide, o el frasco de lo que va por estado. `addItem` y `updateItem` rechazan `measure` sin `content` mayor a 0; leyendo, un valor raro no esconde el alimento: se cuenta, con un aviso. `base` ya no se usa.
+`id` en inglés, escrito a mano. El dibujo de cada alimento sale de su `id` y su bandeja en la mesa, de `cat`. `diet` es la dieta más estricta que puede comerlo: `vegan`, `vegetarian` u `omnivorous`; la de una receta la calcula la app.
+
+`track` dice cómo se lleva (`docs/MEDIDAS.md`): `count` (cuántos hay, en `unit`), `measure` (cuánto hay, guardado en su medida: `unit` es `g`, `ml`, `portion` o `clove`, y la app lo muestra en envases de `content` cada uno) o `state` (solo si hay: lo dice `Inventory.state`). Vacío es `count`. `container` es el envase de lo que se mide, o el frasco de lo que va por estado. `addItem` y `updateItem` rechazan `measure` sin `content` mayor a 0; leyendo, un valor raro no esconde el alimento: se cuenta, con un aviso.
 
 ### Inventory
 
 ```txt
-itemId, quantity, dueDate, notes, updatedAt, active, state
+itemId, quantity, state, dueDate, updatedAt, active
 ```
 
 `state` es `ok`, `low` u `out` (hay, queda poco, no hay) para lo que va por estado, y vacío para lo demás. Lo que se mide guarda `quantity` en su medida: 1200 g de fideos, no 2,4 paquetes.
 
-`Inventory` ya no guarda `unit` ni `storage`: esos defaults se leen desde `Items.unit` y `Items.storage`. Si la planilla todavía tiene columnas viejas `unit`/`storage`, Apps Script las preserva como columnas extra, pero no las usa.
+Las notas de un alimento viven en `Items.notes`: el stock no guarda notas desde la versión 20.
 
 ### ItemPrices
 
 ```txt
-itemId, market, price, currency, quantity, unit, updatedAt, notes, active
+itemId, market, price, quantity, unit, updatedAt, notes, active
 ```
+
+Todos los precios son en pesos.
 
 ### Recipes
 
 ```txt
-id, name, description, servings, time, difficulty, meal, occasion, instructions, img, notes, active
+id, name, description, servings, time, difficulty, meal, occasion, flavor, instructions, notes, active
 ```
 
-`meal` acepta lista comma-separated, por ejemplo `breakfast, snack`. `occasion` queda como texto simple en el MVP.
+- `difficulty`: un número del 1 (muy fácil) al 5 (desafiante), o vacío. Una palabra de antes (`easy`) se lee como su nivel.
+- `meal`, `occasion` y `flavor`: listas separadas por coma.
+  - `occasion`: `everyday`, `sharing`, `meal_prep`, `craving`, `to_go` o `special`.
+  - `flavor`: `salty`, `sweet`, `sour`, `spicy` o `umami`.
+- Las lecturas mandan `difficulty` y `occasion` como el texto de la celda (`"2"`, `"everyday, sharing"`), como antes de la 20; la app los convierte.
 
 ### RecipeItems
 
 ```txt
-recipeId, itemId, quantity, unit, requirement, groupId, groupRule, notes
+recipeId, itemId, quantity, requirement, groupId, groupRule, notes
 ```
+
+`quantity` va en la unidad del alimento: la fila no guarda otra.
 
 `groupId` y `groupRule` son opcionales. Para alternativas locales dentro de una receta, usar el mismo `groupId` en varias filas y `groupRule=one_of`.
 

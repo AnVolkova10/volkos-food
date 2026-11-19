@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { daysUntil, toDateInput } from '../src/utils/dates.ts';
-import { ARTWORK_PREFIX, familyOf, resolveArtwork } from '../src/utils/foodArtwork.ts';
+import { artworkByKey, artworkFor, familyOf, guessArtwork, ITEM_ARTWORK } from '../src/utils/foodArtwork.ts';
 import { editableQuantity, formatQuantity, parseQuantity, quantityBadge, roundQuantity, stackOf } from '../src/utils/quantity.ts';
 import { badgeFor, formatMeasure, formatStock, splitRunningOut, stackFor, stockStatus, stockView, storedFromShown, toShown, toStored, trackOf } from '../src/domain/measures.ts';
 import { buildEntries, buildTable, OUT_GROUP } from '../src/utils/tableModel.ts';
@@ -78,42 +78,35 @@ test('what goes by state is drawn whole, a little when it runs low, and with no 
   assert.equal(badgeFor(old, amount(1300)), '1,3 kg');
 });
 
-test('every food in the real kitchen has its own illustration', () => {
-  const names = ['Nueces', 'Pan en rodajas', 'Papa', 'Cereales', 'Cereales de chocolate', 'Arroz', 'Fideos', 'Queso Crema', 'Leche', 'Queso Rayado',
-    'Crema de leche', 'Tapas de empanada', 'Tapa de tarta', 'Mayonesa', 'Limón', 'Mostaza', 'Ketchup', 'Salsa de soja', 'Salsa de tomate', 'Café', 'Palta',
-    'Manteca', 'Aceitunas', 'Aceite', 'Aceite de oliva', 'Maíz para pochoclo', 'Lentejas', 'Lata de lentejas', 'Huevo', 'Pechuga', 'Milanesa de pollo',
-    'Milanesas de pescado', 'Milanesa de soja', 'Orégano', 'Sal', 'Pimienta', 'Jengibre', 'Esencia de vainilla', 'Yerba', 'Ají molido', 'Provenzal', 'Laurel',
-    'Pimentón ahumado', 'Postre de vainilla', 'Miel', 'Azúcar', 'Cebolla', 'Cebolla Morada', 'Ajo', 'Zapallito verde', 'Repollo colorado', 'Morrón', 'Alcaparras',
-    'Pañuelitos', 'Papel de cocina', 'Sartén', 'Sartén grill', 'Wok', 'Olla'];
-  names.forEach(name => assert.ok(resolveArtwork(name), name));
+test('a food\'s drawing comes from its id, never from its name', () => {
+  assert.equal(artworkFor('egg').key, 'huevo');
+  assert.equal(artworkFor('red_onion').key, 'cebolla morada');
+  assert.equal(artworkFor('canned_lentils').key, 'atun', 'a can, whatever it says');
+  assert.equal(artworkFor('carrot'), null, 'a new food shows its category\'s symbol until it is drawn');
+  // Every drawing of the map exists in the atlas.
+  for (const [id, key] of Object.entries(ITEM_ARTWORK)) assert.ok(artworkByKey(key), `${id} → ${key}`);
+  assert.equal(artworkByKey('palta').key, 'palta', 'the icons of the menu ask by name');
 });
 
-test('names match by what the thing is, not by what it mentions', () => {
-  assert.equal(resolveArtwork('Lata de lentejas').key, 'atun');
-  assert.equal(resolveArtwork('Cebolla Morada').key, 'cebolla morada');
-  assert.equal(resolveArtwork('Cebollas').key, 'cebolla');
-  assert.equal(resolveArtwork('Salsa de soja').key, 'salsa de soja');
-  assert.equal(resolveArtwork('Milanesa de soja').key, 'milanesa de soja');
-  assert.equal(resolveArtwork('Aceite de oliva extra virgen').key, 'aceite');
-  assert.equal(resolveArtwork('Salsa picante'), null);
+test('typing a known name suggests its tray: the head noun wins', () => {
+  assert.equal(guessArtwork('Lata de lentejas').key, 'atun');
+  assert.equal(guessArtwork('Cebolla Morada').key, 'cebolla morada');
+  assert.equal(guessArtwork('Cebollas').key, 'cebolla');
+  assert.equal(guessArtwork('Aceite de oliva extra virgen').family, 'sauces');
+  assert.equal(guessArtwork('Salsa picante'), null);
 });
 
-test('a chosen illustration wins over the name, and old emoji still work', () => {
-  assert.equal(resolveArtwork('Cosa rara', `${ARTWORK_PREFIX}tomate`).key, 'tomate');
-  assert.equal(resolveArtwork('Huevo', `${ARTWORK_PREFIX}wok`).key, 'wok');
-  assert.equal(resolveArtwork('Cosa rara', '🧀').key, 'queso');
-  assert.equal(resolveArtwork('Cosa rara', ''), null);
-});
-
-test('objects go to the tray of what they are', () => {
-  const item = (name, cat, kind = 'ingredient') => ({ name, cat, kind, img: '' });
-  assert.equal(familyOf(item('Palta', 'fat')), 'produce');
-  assert.equal(familyOf(item('Limón', 'dressing')), 'produce');
-  assert.equal(familyOf(item('Manteca', 'fat')), 'dairy');
-  assert.equal(familyOf(item('Algo nuevo', 'fruit')), 'produce');
-  assert.equal(familyOf(item('Algo nuevo', 'desconocida')), 'pantry');
-  assert.equal(familyOf(item('Sartén', 'cookware', 'tool')), 'tools');
-  assert.equal(familyOf(item('Lentejas cocidas', 'batch', 'prep')), 'prep');
+test('a food sits in the tray of its category', () => {
+  const item = (cat, kind = 'ingredient') => ({ cat, kind });
+  assert.equal(familyOf(item('fruit')), 'produce');
+  assert.equal(familyOf(item('vegetable')), 'produce');
+  assert.equal(familyOf(item('dairy')), 'dairy');
+  assert.equal(familyOf(item('preserves')), 'sauces');
+  assert.equal(familyOf(item('nuts')), 'pantry');
+  assert.equal(familyOf(item('drink')), 'sweet');
+  assert.equal(familyOf(item('desconocida')), 'pantry');
+  assert.equal(familyOf(item('cookware', 'tool')), 'tools');
+  assert.equal(familyOf(item('batch', 'prep')), 'prep');
 });
 
 test('amounts are drawn as up to three copies; the last one knows how much of it is left', () => {
@@ -156,11 +149,11 @@ test('dates from the sheet show as the same calendar day', () => {
 });
 
 test('the table shows what there is, and keeps what ran out apart', () => {
-  const base = { img: '', unit: 'unit', storage: 'fridge', market: [], diet: [], taste: [], base: false, notes: '', active: true };
+  const base = { unit: 'unit', storage: 'fridge', market: [], diet: [], notes: '', active: true };
   const items = [
     { ...base, id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', low: 5 },
     { ...base, id: 'onion', name: 'Cebolla', kind: 'ingredient', cat: 'vegetable', low: 1 },
-    { ...base, id: 'lemon', name: 'Limón', kind: 'ingredient', cat: 'dressing', low: 1, storage: '' },
+    { ...base, id: 'lemon', name: 'Limón', kind: 'ingredient', cat: 'fruit', low: 1, storage: '' },
     { ...base, id: 'never', name: 'Lata de lentejas', kind: 'ingredient', cat: 'legume', low: 0 },
     { ...base, id: 'old', name: 'Archivado', kind: 'ingredient', cat: 'other', low: 0, active: false },
     { ...base, id: 'prep', name: 'Lentejas cocidas', kind: 'prep', cat: 'batch', low: 3 },

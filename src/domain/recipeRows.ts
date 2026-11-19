@@ -22,7 +22,6 @@ function combine(rows: RecipeItem[]): RecipeItem {
   return {
     ...first,
     quantity: amounts.every(amount => amount === null) ? null : roundQuantity(amounts.reduce<number>((sum, amount) => sum + (amount ?? 1), 0)),
-    unit: rows.find(row => row.unit)?.unit ?? '',
     requirement: rows.every(row => row.requirement === 'optional') ? 'optional' : 'required',
     groupId,
     groupRule: groupId ? 'one_of' : '',

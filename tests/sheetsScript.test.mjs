@@ -284,7 +284,7 @@ test('patch changes many rows of several tabs with one preview, one backup and o
   const changes = [
     { tab: 'Items', key: { id: 'egg' }, set: { low: 6, name: 'Huevo' } },
     { tab: 'Items', key: { id: 'butter' }, set: { unit: 'unit' } },
-    { tab: 'RecipeItems', key: { recipeId: 'toast', itemId: 'butter' }, set: { quantity: '', unit: '' } },
+    { tab: 'RecipeItems', key: { recipeId: 'toast', itemId: 'butter' }, set: { quantity: '', notes: 'a gusto' } },
     { tab: 'Inventory', key: { itemId: 'egg' }, set: { quantity: 30 } },
   ];
   writeFileSync(file, JSON.stringify({ changes }));
@@ -298,7 +298,7 @@ test('patch changes many rows of several tabs with one preview, one backup and o
   const applied = await sheets('patch', file, '--yes', '--expect', codeOf(preview.out));
   assert.ok(applied.ok, applied.out);
   assert.match(applied.out, /Saved 5 cell\(s\)/);
-  assert.deepEqual([cell('Items', 2, 'low'), cell('Items', 3, 'unit'), cell('RecipeItems', 3, 'quantity'), cell('RecipeItems', 3, 'unit'), cell('Inventory', 2, 'quantity')], [6, 'unit', '', '', 30]);
+  assert.deepEqual([cell('Items', 2, 'low'), cell('Items', 3, 'unit'), cell('RecipeItems', 3, 'quantity'), cell('RecipeItems', 3, 'notes'), cell('Inventory', 2, 'quantity')], [6, 'unit', '', 'a gusto', 30]);
   const writes = posts();
   assert.equal(writes.length, 1, 'every cell in one call');
   assert.equal(writes[0].body.data.length, 5);
@@ -332,4 +332,47 @@ test('patch refuses a change that cannot find exactly one row, and then writes n
   assert.match(moved.out, /differ from the preview/);
   assert.equal(posts().length, 0);
   assert.equal(cell('Items', 2, 'low'), 5);
+});
+
+test('patch renames an id together with every row that points to it, in the same write', async () => {
+  const file = join(work, 'rename.json');
+  writeFileSync(file, JSON.stringify({
+    changes: [{ tab: 'Items', key: { id: 'butter' }, set: { cat: 'dairy' } }],
+    renames: [{ tab: 'Items', from: 'butter', to: 'ghee' }, { tab: 'Recipes', from: 'pasta', to: 'noodles' }],
+  }));
+  const preview = await sheets('patch', file);
+  assert.ok(preview.ok, preview.out);
+  assert.match(preview.out, /Rename Items butter → ghee/);
+  assert.match(preview.out, /6 cell\(s\) in 4 row\(s\)/, 'the food, its two recipe rows and the recipe');
+  assert.equal(posts().length, 0);
+
+  const applied = await sheets('patch', file, '--yes', '--expect', codeOf(preview.out));
+  assert.ok(applied.ok, applied.out);
+  assert.equal(posts().length, 1, 'ids and references in one call');
+  assert.deepEqual([cell('Items', 3, 'id'), cell('Items', 3, 'cat')], ['ghee', 'dairy']);
+  assert.deepEqual(tabs.RecipeItems.values.slice(1).map(cells => [cells[0], cells[1]]), [['toast', 'egg'], ['toast', 'ghee'], ['noodles', 'ghee']]);
+  assert.equal(cell('Recipes', 3, 'id'), 'noodles');
+
+  // The same file again finds no butter to rename: a stale plan stops instead of writing.
+  const again = await sheets('patch', file);
+  assert.equal(again.ok, false);
+  assert.match(again.out, /exactly one row to rename/);
+});
+
+test('patch refuses a rename onto an id that exists, or of a tab without ids to rename', async () => {
+  const file = join(work, 'bad-rename.json');
+  const cases = [
+    [[{ tab: 'Items', from: 'butter', to: 'egg' }], /already exists/],
+    [[{ tab: 'Items', from: 'ghost', to: 'spirit' }], /exactly one row to rename/],
+    [[{ tab: 'Inventory', from: 'egg', to: 'eggs' }], /Only these ids can be renamed/],
+    [[{ tab: 'Items', from: 'egg', to: 'egg' }], /two different ids/],
+    [[{ tab: 'Items', from: 'egg', to: 'yolk' }, { tab: 'Items', from: 'butter', to: 'yolk' }], /renamed twice/],
+  ];
+  for (const [renames, message] of cases) {
+    writeFileSync(file, JSON.stringify({ renames }));
+    const result = await sheets('patch', file);
+    assert.equal(result.ok, false, JSON.stringify(renames));
+    assert.match(result.out, message);
+  }
+  assert.equal(posts().length, 0);
 });

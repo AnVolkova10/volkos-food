@@ -102,7 +102,7 @@ function ShoppingRow({ entry, open, onToggle }: { entry: LowStockShoppingItem; o
   return (
     <li className={styles.row}>
       <button type="button" className={styles.itemButton} onClick={() => openPanel('alimento', item.id)} aria-label={`Editar ${item.name}`}>
-        <FoodVisual className={styles.art} name={item.name} img={item.img} category={item.cat} kind={item.kind} ghost={out} />
+        <FoodVisual className={styles.art} id={item.id} category={item.cat} kind={item.kind} ghost={out} />
       </button>
       <div className={styles.text}>
         <strong>{item.name}</strong>

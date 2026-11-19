@@ -70,9 +70,9 @@ function saveRecipe(spreadsheet, payload, action) {
     writeObjectToRow(recipes.sheet, recipes.headerMap, recipeRows[0], changes);
   }
 
-  // An edit answers with the recipe as the reads will give it: the columns sent and the ones it already had.
-  const saved = creating ? changes : indexBy(readRecipes(spreadsheet).rows, 'id')[recipeId] || null;
-  return jsonResponse(true, { recipe: saved, recipeItems: rows }, [], { action });
+  // The answer is the recipe as the reads give it: the columns sent and the ones it already had.
+  const saved = indexBy(readRecipes(spreadsheet).rows, 'id')[recipeId] || null;
+  return jsonResponse(true, { recipe: saved, recipeItems: rows && rows.map(withOldRecipeRowFields) }, [], { action });
 }
 
 // The recipe columns a save writes: creating, all of them with their defaults; editing, only the ones sent. The id
@@ -85,9 +85,34 @@ function readRecipeChanges(fields, creating, errors) {
 
   if (creating) changes.id = parseString(fields.id);
 
-  ['name', 'description', 'difficulty', 'occasion', 'instructions', 'img', 'notes'].forEach(function (field) {
+  ['name', 'description', 'instructions', 'notes'].forEach(function (field) {
     if (sent(field)) changes[field] = parseString(fields[field]);
   });
+
+  if (sent('difficulty')) changes.difficulty = readDifficulty(fields.difficulty, errors);
+
+  // Occasions and flavours come as lists. An occasion of before version 20 («quick») is dropped; an unknown flavour
+  // is refused, since nothing older ever sent one.
+  if (sent('occasion')) {
+    changes.occasion = parseList(fields.occasion).filter(function (occasion) {
+      return RECIPE_OCCASIONS.indexOf(occasion) !== -1;
+    });
+  }
+
+  if (sent('flavor')) {
+    changes.flavor = parseList(fields.flavor);
+    changes.flavor.forEach(function (flavor) {
+      if (RECIPE_FLAVORS.indexOf(flavor) === -1) {
+        errors.push(createIssue({
+          tab: RECIPES_SHEET_NAME,
+          field: 'flavor',
+          severity: 'error',
+          code: 'invalid_enum',
+          message: 'flavor debe ser salty, sweet, sour, spicy o umami.',
+        }));
+      }
+    });
+  }
 
   ['servings', 'time'].forEach(function (field) {
     if (!sent(field)) return;
@@ -114,6 +139,25 @@ function readRecipeChanges(fields, creating, errors) {
   }
 
   return changes;
+}
+
+// A level from 1 to 5, empty for none. A word of before version 20 is read as its level.
+function readDifficulty(value, errors) {
+  const text = parseString(value);
+  if (!text) return '';
+  if (hasOwn(OLD_DIFFICULTIES, text)) return OLD_DIFFICULTIES[text];
+  const level = Number(text);
+  if (DIFFICULTY_LEVELS.indexOf(level) === -1) {
+    errors.push(createIssue({
+      tab: RECIPES_SHEET_NAME,
+      field: 'difficulty',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'difficulty debe ser un número del 1 al 5.',
+    }));
+    return '';
+  }
+  return level;
 }
 
 // The ingredients of a save, checked and shaped the way the reads give them back: each food once, its amount in
@@ -147,7 +191,6 @@ function checkRecipeRows(recipeId, list, itemById, errors) {
       recipeId: recipeId,
       itemId: itemId,
       quantity: parseOptionalNumber(raw.quantity, RECIPE_ITEMS_SHEET_NAME, 'quantity', quantityIssues),
-      unit: parseString(raw.unit),
       requirement: parseString(raw.requirement) || 'required',
       groupId: parseString(raw.groupId),
       groupRule: parseString(raw.groupRule),
@@ -179,14 +222,15 @@ function checkRecipeRows(recipeId, list, itemById, errors) {
     // A tool is there or not, and what goes by state is not counted: neither carries an amount.
     if (item.kind === 'tool' || item.track === 'state') {
       row.quantity = null;
-      row.unit = '';
       return row;
     }
 
-    if (!row.unit) row.unit = item.unit;
+    // The amount is in the food's unit: there is no other. A tab opened before version 20 still sends the unit, and
+    // it has to be the food's.
+    const sentUnit = parseString(raw.unit);
 
     if (item.kind === 'ingredient' || item.kind === 'prep') {
-      if (row.unit !== item.unit) reject('unit', 'unit_mismatch', 'La unidad de ' + name + ' tiene que ser la del alimento (' + item.unit + ').');
+      if (sentUnit && sentUnit !== item.unit) reject('unit', 'unit_mismatch', 'La unidad de ' + name + ' tiene que ser la del alimento (' + item.unit + ').');
       if (row.quantity === null && quantityIssues.length === 0) reject('quantity', 'missing_required_field', 'Falta cuánto lleva de ' + name + '.');
       else if (row.quantity === 0) reject('quantity', 'invalid_number', 'La cantidad de ' + name + ' tiene que ser mayor a 0.');
     }

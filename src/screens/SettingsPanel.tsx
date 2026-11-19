@@ -123,7 +123,7 @@ export function SettingsPanel() {
           <ul className={styles.list}>
             {archivedRecipes.map(recipe => (
               <li key={`recipe:${recipe.id}`}>
-                <RecipePlate className={styles.art} items={plateItems(recipe.id)} img={recipe.img} muted />
+                <RecipePlate className={styles.art} items={plateItems(recipe.id)} muted />
                 <span className={styles.grow}><strong>{recipe.name}</strong><small>Receta</small></span>
                 <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => navigate(`/receta/${encodeURIComponent(recipe.id)}`)}>Ver</button>
                 <button type="button" className={`${ui.quiet} ${ui.small}`} disabled={restoring !== null} onClick={() => void restore(recipe.id, recipe.name)}>
@@ -133,7 +133,7 @@ export function SettingsPanel() {
             ))}
             {archived.map(item => (
               <li key={item.id}>
-                <FoodVisual className={styles.art} name={item.name} img={item.img} category={item.cat} kind={item.kind} ghost />
+                <FoodVisual className={styles.art} id={item.id} category={item.cat} kind={item.kind} ghost />
                 <span className={styles.grow}><strong>{item.name}</strong></span>
                 <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => openPanel('alimento', item.id)}>Editar</button>
               </li>
