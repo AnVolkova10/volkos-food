@@ -99,6 +99,7 @@ Pasan a medirse en frascos grandes, en porciones: 10 mates y 50 tazas por frasco
 2. Backend 20: deja de pedir las columnas que se van (lee la planilla con y sin ellas) y suma `flavor`. Después, la app. **Publicados el 19/11.**
 3. `npm run sheets -- layout`: borra las columnas que se van, las ordena y ordena las filas. Con Ángela sin guardar durante ese minuto. **Pendiente:** el comando está probado y su vista previa sobre la planilla real no encontró problemas (las cuatro notas que quedan en el stock ya están en sus alimentos). Falta el minuto de Ángela.
 4. Reglas de grupo nuevas, en el backend 21. **Publicadas el 19/11:** «dos de estos» y «tres de estos» (`two_of`, `three_of`) y grupos opcionales («uno de estos, o ninguno»).
+5. «Uno o más de estos» (`one_or_more`), en el backend 22: una de las opciones o varias, hasta todas. Lo pidió Ángela después de la auditoría, para la milanesa con rúcula, con puré o con las dos. **Publicado el 19/11.**
 
 ## Los 67 alimentos, como estaban el 19/11
 

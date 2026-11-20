@@ -135,6 +135,7 @@ Objetivo: la planilla perfecta antes de cargar lo real. Decidido con Ángela el 
 - [x] Cocinar para N porciones: se elige al cocinar y las cantidades se multiplican (M12, sale del backlog).
 - [ ] `npm run sheets -- layout`: borra las columnas que se van, ordena las columnas y las filas. El comando está hecho y probado, y su vista previa sobre la planilla real no encontró problemas. Falta aplicarlo: Ángela avisa un minuto en que no guarda nada desde la app.
 - [x] Reglas de grupo en las recetas: «dos de estos», «tres de estos» y grupos opcionales (backend 21).
+- [x] «Uno o más de estos»: el grupo lleva una de sus opciones o varias, hasta todas (backend 22). Pedido de Ángela para una milanesa con rúcula, con puré o con las dos, en una sola receta.
 - [ ] Empezar el stock de cero, cuando Ángela lo diga.
 
 ## Sprint 7 - Cargar todo
