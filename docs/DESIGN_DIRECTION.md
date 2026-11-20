@@ -41,3 +41,34 @@ Para que un dibujo nuevo combine con los demás, se genera igual, con esta indic
 > Create one square production sprite atlas for Volkos Food inventory. EXACTLY 4 columns and 4 rows, each equal square cell, on transparent alpha background. 16 photorealistic cutout objects. NO typography, NO borders, NO background, NO labels, NO extra objects. IMPORTANT: object including shadow fits within central 65% of each cell leaving 17.5% EMPTY TRANSPARENT padding on every side. Objects never overlap cell boundaries. Consistent top-down to slight overhead food product photography, natural light. Exact objects in row-major order: Row1: …; Row2: …; Row3: …; Row4: …. High-quality realistic textures, coherent lighting, objects cleanly isolated on transparent background. One object per cell. Strict alignment and empty gutters are more important than object size.
 
 Después, cada objeto se recorta por su silueta (canal alfa, con su sombra) y se suma al atlas, que es una grilla de 9 columnas con celdas de 224 px en WebP.
+
+### Con fotos de lo que hay en casa (19/11)
+
+Para que un dibujo nuevo se parezca al producto de verdad (la leche, la mayonesa, el frasco de yerba), Ángela le pasa a Astra, en este orden:
+
+1. `docs/ilustraciones/referencia-estilo.png`: 12 dibujos del atlas, como referencia de estilo.
+2. Las fotos de un lugar de la casa.
+3. Esta indicación:
+
+> Image 1 is the style reference: drawings from my kitchen app. The other images are photos of my fridge.
+>
+> Make a sprite sheet of the products you see in my photos, in exactly the style of image 1: photorealistic cutout objects, soft natural light, the same camera angle (front, slightly from above), a soft contact shadow and no background. Do not include the objects of image 1.
+>
+> Each object must look like MY product in the photos: the same package shape, material, colors and label layout. But no readable text, no logos and no brands: simplify the label into plain areas of color, like in image 1. If a food is kept in a jar or container, draw that container with the food inside, as in the photo.
+>
+> What to draw:
+> - Every packaged product: cartons, bottles, jars, tubs, packs, bags, cups.
+> - Fresh food only if it is not one of these, which I already have: tomato, egg, onion, red onion, carrot, potato, zucchini, round zucchini, apple, orange, banana, avocado, lemon, lime, bell pepper, broccoli, lettuce, garlic, mushroom, corn, sweet potato, red cabbage, ginger.
+> - One single unit per object (one carton, one jar, one stick of butter), whole and closed, never a group.
+>
+> First write the numbered list of what you will draw, in Spanish, 16 at most. Then generate the sheet with them in that order, row by row.
+>
+> The sheet:
+> - One square image, EXACTLY 4 columns × 4 rows of equal square cells, as large as you can make it.
+> - One object per cell, centered. The object with its shadow fits inside the central 65% of its cell, leaving the rest empty. Objects never touch or cross the cell edges.
+> - Real transparent background (alpha channel), not a drawn checkerboard. If you can't make it transparent, use one flat light gray (#D9D9D9), with no gradient.
+> - No text, numbers, labels, borders or extra objects anywhere in the image.
+> - Fewer than 16 objects: leave the remaining cells empty. More than 16: make a second sheet with the rest.
+> - Strict alignment and empty margins matter more than the size of the objects.
+
+Para otro lugar se cambia «my fridge» por ese lugar. La plancha que vuelve se guarda en `docs/ilustraciones/`: el PNG original, no una captura, junto con la lista que escribió Astra. Después se recorta como las anteriores.
