@@ -27,6 +27,7 @@ Hoy muestran el símbolo de su tipo.
 | Hamburguesas | `hamburgers` | Freezer | solo la carne, el medallón |
 | Matambre de cerdo | `pork_flank` | Freezer | |
 | Carne para la parrilla | `grilling_beef` | Freezer | |
+| Sorrentinos | `sorrentinos` | Freezer | |
 | Berenjena | `eggplant` | Heladera | |
 | Zapallo | `pumpkin` | Sobre la heladera | |
 | Curry | `curry` | Mesada | en especiero |
