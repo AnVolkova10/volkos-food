@@ -152,7 +152,7 @@ De lo que ya está, se corrige el stock y el lugar.
 
 - [ ] Sobre la heladera
 - [ ] Freezer
-- [ ] Heladera
+- [ ] Heladera. Cargado el 19/11: naranjas y rapiditas (nuevas), leche en 2500 ml y queso rallado en 35 g; lo demás ya estaba como lo contó Ángela. Faltan las dudas (manteca en gramos, crema y alcaparras) y decidir qué más va en la heladera.
 - [ ] Alacena superior derecha
 - [ ] Alacena superior izquierda
 - [ ] Arriba de la cocina
@@ -169,7 +169,7 @@ De lo que ya está, se corrige el stock y el lugar.
 Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 - [ ] Pasar al repo los scripts de recorte y armado del atlas (hoy están en una carpeta temporal).
-- [ ] Listar los alimentos sin ilustración propia.
+- [ ] Listar los alimentos sin ilustración propia: `docs/ilustraciones/PENDIENTES.md`, que se completa lugar por lugar en el Sprint 7.
 - [ ] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco.
 - [x] Armar el prompt para Astra (pedido de Ángela, 19/11). Cada alimento con su dibujo, realista, sin repetir ninguno; lo que va en frasco, dibujado en su frasco. Hecho el 19/11: Ángela pasa las fotos de un lugar, Astra dibuja los productos como son en la foto, en el estilo de los dibujos que ya están. La indicación y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`. Empieza por la heladera.
 - [ ] Recortar la plancha, sumarla al atlas y asignar cada dibujo.

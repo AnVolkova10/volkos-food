@@ -1,0 +1,32 @@
+# Dibujos pendientes
+
+La lista para Astra. Se completa lugar por lugar en el Sprint 7, y cuando estén todos los lugares se le pide a Astra exactamente qué dibujar: la lista en orden y, para cada envase, la foto del producto. Así lo acordamos con Ángela el 19/11. La indicación base y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`.
+
+## Sin dibujo propio
+
+Hoy muestran el símbolo de su tipo.
+
+| Alimento | Identificador | Lugar | Cómo es |
+| --- | --- | --- | --- |
+| Rúcula | `arugula` | Heladera | un paquete |
+| Rapiditas | `tortillas` | Heladera | paquete de 8 |
+| Berenjena | `eggplant` | Heladera | |
+| Zapallo | `pumpkin` | Sobre la heladera | |
+| Curry | `curry` | Mesada | en especiero |
+| Nuez moscada | `nutmeg` | Mesada | |
+
+## Comparten dibujo con otro
+
+| Alimento | Usa el dibujo de |
+| --- | --- |
+| Milanesa de carne | la milanesa de pescado |
+| Lentejas cocidas | las lentejas en frasco |
+| Lata de lentejas | la lata de atún |
+| Tajín | el pimentón ahumado |
+| Aceite de oliva | la botella de aceite |
+
+## Con dibujo genérico, para que se parezcan a los de casa
+
+Esto es opcional y lo decide Ángela.
+
+- **Heladera:** leche (cartón de 1 l), manteca, queso crema (pote), mayonesa, mostaza, ketchup (sobrecitos), salsa de soja, esencia de vainilla (botellita), queso rallado (bolsa de 175 g), crema de leche (cajita).

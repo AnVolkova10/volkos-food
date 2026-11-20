@@ -109,7 +109,7 @@ export const ITEM_ARTWORK: Record<string, string> = {
   breaded_soy: 'milanesa de soja', empanada_wrappers: 'tapas de empanada', pie_crust: 'tapa de tarta', pot: 'olla',
   paper_towels: 'rollo de cocina', lentils: 'lentejas', cooked_lentils: 'lentejas', canned_lentils: 'atun',
   tomato_sauce: 'salsa de tomate', breaded_beef: 'milanesa de pescado', tomato: 'tomate', tajin: 'pimenton ahumado',
-  lettuce: 'lechuga',
+  lettuce: 'lechuga', orange: 'naranja',
 };
 
 export type Artwork = { index: number; key: string; family: FoodFamily; height: number };
