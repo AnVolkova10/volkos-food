@@ -24,7 +24,7 @@ La planilla revisada con Ángela, pestaña por pestaña y columna por columna, a
 - [x] Backend en la versión 22: «uno o más de estos», a pedido de Ángela, para una milanesa con rúcula, con puré o con las dos en una sola receta. Al cocinar se marca una o varias; una opción que va por estado no se marca, porque no se descuenta.
 - [x] `npm run sheets -- layout`, el comando que borra las columnas retiradas y ordena columnas y filas. Antes de mover cada pestaña la vuelve a leer, y si alguien guardó la deja como está. Aplicado el 19/11, con Ángela sin guardar: las cinco pestañas tienen las mismas filas con el mismo contenido.
 - [x] 160 tests, lint y build. Antes de cada versión, la app publicada contra el backend nuevo, sin errores; y la app nueva de punta a punta contra la cocina real en un backend local.
-- Queda en el TODO: empezar el stock de cero cuando Ángela lo diga.
+- [x] El stock no se pone en cero: Ángela ya carga el real y lo deja como está.
 
 ## Sprint 5 · Recetas (19/11/2026)
 

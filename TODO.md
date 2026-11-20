@@ -136,14 +136,32 @@ Objetivo: la planilla perfecta antes de cargar lo real. Decidido con Ángela el 
 - [x] `npm run sheets -- layout`: borra las columnas que se van, ordena las columnas y las filas. Aplicado el 19/11, con Ángela sin guardar: las cinco pestañas tienen las mismas filas con el mismo contenido.
 - [x] Reglas de grupo en las recetas: «dos de estos», «tres de estos» y grupos opcionales (backend 21).
 - [x] «Uno o más de estos»: el grupo lleva una de sus opciones o varias, hasta todas (backend 22). Pedido de Ángela para una milanesa con rúcula, con puré o con las dos, en una sola receta.
-- [ ] Empezar el stock de cero, cuando Ángela lo diga.
+- [x] El stock no se pone en cero: Ángela ya carga el real y lo deja como está (19/11).
 
 ## Sprint 7 - Cargar todo
 
 Objetivo: la planilla con todo lo que hay en casa y las recetas que querés.
 
-- [ ] Revisar los 67 alimentos con la lista de la auditoría: nombre, tipo, lugar, mínimo y mercados.
-- [ ] Cargar los alimentos que faltan: Ángela pasa listas o fotos, Claude propone y ella aprueba.
+Cómo, acordado el 19/11:
+
+1. Ángela va lugar por lugar y trae la lista de cada lugar, con lo que hay y cuánto.
+2. La charlamos. De lo nuevo, Claude propone el resto: identificador en inglés, tipo, categoría, cómo se lleva, mínimo y mercados. Ángela lo aprueba o lo corrige.
+3. Claude lo carga directo en la planilla por la API de la app, con un backup antes y una comparación después. Usa el mismo candado que la app, así que se puede seguir usando mientras tanto.
+
+De lo que ya está, se corrige el stock y el lugar.
+
+- [ ] Sobre la heladera
+- [ ] Freezer
+- [ ] Heladera
+- [ ] Alacena superior derecha
+- [ ] Alacena superior izquierda
+- [ ] Arriba de la cocina
+- [ ] Cocina
+- [ ] Mesada
+- [ ] Cajones
+- [ ] Bajo mesada
+- [ ] Baño
+- [ ] Lo que estaba en la planilla y no apareció en ningún lugar: ¿se archiva o queda en 0?
 - [ ] Cargar las recetas, una por una, con aprobación antes de guardar.
 
 ## Sprint 8 - Ilustraciones
