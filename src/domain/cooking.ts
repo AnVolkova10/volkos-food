@@ -131,14 +131,13 @@ export function buildInitialOptionalSelectionState(model: CookReviewModel): Reco
   return Object.fromEntries(model.optionalItems.map(entry => [entry.item.id, canBeTaken(entry)]));
 }
 
-// A required group starts on the options that can be taken when they are just as many as it takes («uno de estos»
-// with only one on hand), and «uno o más» when only its least can be taken: then there is nothing to choose. With
-// more, the person chooses. An optional group starts with none.
+// A required group starts on the options that can be taken only when there is nothing to choose: just as many on
+// hand as it has to take («uno de estos» with only one on hand). With more, or when an option that goes by state can
+// stand in (the cream cheese instead of the butter on toast), the person chooses. An optional group starts with none.
 export function buildInitialAlternativeSelectionState(model: CookReviewModel): Record<string, string[]> {
   return Object.fromEntries(model.alternativeGroups.map(group => {
     const available = group.options.filter(canBeTaken);
-    const onlyChoice = takesMore(group.rule) ? group.min : group.max;
-    return [group.groupId, !group.optional && available.length === onlyChoice ? available.map(entry => entry.item.id) : []];
+    return [group.groupId, !group.optional && group.min > 0 && available.length === group.min ? available.map(entry => entry.item.id) : []];
   }));
 }
 

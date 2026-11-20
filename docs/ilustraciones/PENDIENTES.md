@@ -17,6 +17,12 @@ Hoy muestran el símbolo de su tipo.
 | Jamón cocido | `ham` | Heladera | en fetas |
 | Queso en fetas | `sliced_cheese` | Heladera | |
 | Dulce de leche | `dulce_de_leche` | Heladera | un pote |
+| Bocaditos de calabaza | `pumpkin_bites` | Freezer | bandeja de 20 |
+| Bocaditos de verdura | `veggie_bites` | Freezer | bandeja de 20 |
+| Pan de pancho | `hot_dog_buns` | Freezer | |
+| Salchichas | `sausages` | Freezer | |
+| Albahaca | `basil` | Freezer | congelada |
+| Ajo y perejil | `garlic_parsley` | Freezer | congelado |
 | Berenjena | `eggplant` | Heladera | |
 | Zapallo | `pumpkin` | Sobre la heladera | |
 | Curry | `curry` | Mesada | en especiero |
@@ -33,6 +39,8 @@ Archivados, para cuando se activen: Uvas (`grapes`).
 | Lata de lentejas | la lata de atún |
 | Tajín | el pimentón ahumado |
 | Aceite de oliva | la botella de aceite |
+| Milanesa de soja rellena | la milanesa de soja |
+| Queso cremoso | el queso duro (el triángulo) |
 
 ## Con dibujo genérico, para que se parezcan a los de casa
 

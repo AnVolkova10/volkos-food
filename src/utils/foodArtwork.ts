@@ -110,7 +110,7 @@ export const ITEM_ARTWORK: Record<string, string> = {
   paper_towels: 'rollo de cocina', lentils: 'lentejas', cooked_lentils: 'lentejas', canned_lentils: 'atun',
   tomato_sauce: 'salsa de tomate', breaded_beef: 'milanesa de pescado', tomato: 'tomate', tajin: 'pimenton ahumado',
   lettuce: 'lechuga', orange: 'naranja', carrot: 'zanahoria', broccoli: 'brocoli', mushrooms: 'champinon',
-  red_apple: 'manzana', lime: 'lima', corn: 'choclo',
+  red_apple: 'manzana', lime: 'lima', corn: 'choclo', soft_cheese: 'queso', stuffed_breaded_soy: 'milanesa de soja',
 };
 
 export type Artwork = { index: number; key: string; family: FoodFamily; height: number };

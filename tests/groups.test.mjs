@@ -120,6 +120,30 @@ test('a group whose options partly go by state can be left with fewer ticks: tho
   assert.deepEqual(errors, [], 'the carrot was the other one');
 });
 
+test('a group where an option goes by state starts with nothing ticked: on toast, the cream cheese can stand in for the butter', () => {
+  const tabs = kitchen();
+  tabs.Items.push(...table('Items', [
+    { id: 'cream_cheese', name: 'Queso crema', kind: 'ingredient', cat: 'dairy', unit: 'unit', track: 'state', diet: 'vegetarian', low: 0, active: true },
+    { id: 'bread', name: 'Pan', kind: 'ingredient', cat: 'bakery', unit: 'slice', low: 0, active: true },
+  ]).slice(1));
+  tabs.Inventory.push(...table('Inventory', [
+    { itemId: 'cream_cheese', quantity: 0, state: 'ok', active: true },
+    { itemId: 'bread', quantity: 10, active: true },
+  ]).slice(1));
+  tabs.Recipes.push(...table('Recipes', [{ id: 'toast', name: 'Tostadas', active: true }]).slice(1));
+  tabs.RecipeItems.push(...table('RecipeItems', [
+    { recipeId: 'toast', itemId: 'bread', quantity: 2, requirement: 'required' },
+    { recipeId: 'toast', itemId: 'cream_cheese', requirement: 'required', groupId: 'spread', groupRule: 'one_of' },
+    { recipeId: 'toast', itemId: 'butter', quantity: 10, requirement: 'required', groupId: 'spread', groupRule: 'one_of' },
+  ]).slice(1));
+  const data = appData(tabs);
+  const { model, initial, errors, sent } = panel(data, 'toast');
+  const [spread] = model.alternativeGroups;
+  assert.deepEqual([spread.options.map(entry => entry.item.id), spread.min, spread.max, cookGroupHeading(spread)], [['butter'], 0, 1, 'Elegí hasta uno']);
+  assert.deepEqual([initial, errors, sent], [{ spread: [] }, [], [['bread', 2]]], 'with the cream cheese, nothing else leaves the stock');
+  assert.deepEqual(panel(data, 'toast', { spread: ['butter'] }).sent, [['bread', 2], ['butter', 10]]);
+});
+
 test('the diet counts the options that can be chosen; an optional group only says «sin» when none of its options fits', () => {
   const data = appData(stirFry());
   const itemById = new Map(data.items.map(item => [item.id, item]));
