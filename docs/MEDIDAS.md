@@ -15,7 +15,7 @@ Un alimento lleva número solo si la app lo puede mantener sola (se descuenta al
 
 - Lo que va en frasco y no tiene gramos (arroz, cereales, maíz) se mide en **porciones**: cuántas veces alcanza un frasco lleno.
 - Lo que se mide se ve y se carga en envases, de a ¼. La planilla lo guarda en su medida: 1200 g de fideos, 5,6 porciones de arroz. Así cocinar descuenta exacto, sin redondeos que se acumulen, y corregir cuánto trae un envase no cambia cuánto hay.
-- `base` deja de usarse: lo que no se descuenta lo dice el estado. La columna queda en la planilla.
+- `base` deja de usarse: lo que no se descuenta lo dice el estado. La columna se borró de la planilla el 19/11 (`docs/AUDITORIA_PLANILLA.md`).
 - Van al backlog: convertir precios a la medida del alimento (M5) y migrar recetas y stock al cambiar la medida de un alimento (M7).
 
 ## Columnas

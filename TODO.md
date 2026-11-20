@@ -133,7 +133,7 @@ Objetivo: la planilla perfecta antes de cargar lo real. Decidido con Ángela el 
 - [x] Backend 20: deja de pedir `img`, `taste`, `base`, las notas del stock, `currency` y la unidad de los ingredientes de una receta; suma `flavor` en las recetas.
 - [x] La app: la bandeja sale de la categoría y el dibujo del identificador; el identificador se escribe a mano; lugares en el orden de Ángela, con «arriba de la cocina»; atados y botellas; dificultad del 1 al 5, ocasiones y sabores en las recetas; la dieta de cada receta, calculada; aviso al cambiar la medida de un alimento que está en recetas.
 - [x] Cocinar para N porciones: se elige al cocinar y las cantidades se multiplican (M12, sale del backlog).
-- [ ] `npm run sheets -- layout`: borra las columnas que se van, ordena las columnas y las filas. El comando está hecho y probado, y su vista previa sobre la planilla real no encontró problemas. Falta aplicarlo: Ángela avisa un minuto en que no guarda nada desde la app.
+- [x] `npm run sheets -- layout`: borra las columnas que se van, ordena las columnas y las filas. Aplicado el 19/11, con Ángela sin guardar: las cinco pestañas tienen las mismas filas con el mismo contenido.
 - [x] Reglas de grupo en las recetas: «dos de estos», «tres de estos» y grupos opcionales (backend 21).
 - [x] «Uno o más de estos»: el grupo lleva una de sus opciones o varias, hasta todas (backend 22). Pedido de Ángela para una milanesa con rúcula, con puré o con las dos, en una sola receta.
 - [ ] Empezar el stock de cero, cuando Ángela lo diga.

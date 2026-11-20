@@ -97,7 +97,7 @@ Pasan a medirse en frascos grandes, en porciones: 10 mates y 50 tazas por frasco
 
 1. Limpieza de datos con `npm run sheets -- patch`, con la versión actual del backend: categorías, identificadores, restos viejos, notas, yerba y café, y los campos de las recetas. **Aplicado el 19/11** con el backend 19: 127 celdas en 86 filas y 7 identificadores.
 2. Backend 20: deja de pedir las columnas que se van (lee la planilla con y sin ellas) y suma `flavor`. Después, la app. **Publicados el 19/11.**
-3. `npm run sheets -- layout`: borra las columnas que se van, las ordena y ordena las filas. Con Ángela sin guardar durante ese minuto. **Pendiente:** el comando está probado y su vista previa sobre la planilla real no encontró problemas (las cuatro notas que quedan en el stock ya están en sus alimentos). Falta el minuto de Ángela.
+3. `npm run sheets -- layout`: borra las columnas que se van, las ordena y ordena las filas. Con Ángela sin guardar durante ese minuto. **Aplicado el 19/11.** Las cuatro notas que quedaban en el stock ya estaban en sus alimentos. Después, las cinco pestañas tienen las mismas filas con el mismo contenido, comparadas una por una con el backup de antes (`.sheets-backups/2026-11-20T00-25-02-580Z-before-layout.json`, que todavía tiene las columnas borradas). Las lecturas del backend en vivo, sin errores.
 4. Reglas de grupo nuevas, en el backend 21. **Publicadas el 19/11:** «dos de estos» y «tres de estos» (`two_of`, `three_of`) y grupos opcionales («uno de estos, o ninguno»).
 5. «Uno o más de estos» (`one_or_more`), en el backend 22: una de las opciones o varias, hasta todas. Lo pidió Ángela después de la auditoría, para la milanesa con rúcula, con puré o con las dos. **Publicado el 19/11.**
 
