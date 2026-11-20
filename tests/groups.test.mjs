@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { buildAvailableRecipes } from '../src/domain/availability.ts';
 import {
   buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
-  buildInitialQuantityState, consumptionsToSend, cookGroupHeading, toggleGroupOption, validateCookReview,
+  buildInitialQuantityState, consumptionsToSend, cookGroupHeading, stateItemsToMark, toggleGroupOption, validateCookReview,
 } from '../src/domain/cooking.ts';
 import { dietLabel, recipeDiet } from '../src/domain/diet.ts';
 import { groupHeading } from '../src/domain/groups.ts';
@@ -11,8 +11,8 @@ import { combineRepeatedRows } from '../src/domain/recipeRows.ts';
 import { buildEditFormValues, buildSaveRecipePayload, moveRowToGroup, updateGroupSettings, validateRecipeForm } from '../src/screens/recipeFormModel.ts';
 import { kitchen, loadBackend, row as cells, table } from './backend/harness.mjs';
 
-// Version 21: «dos de estos» and optional groups, from the sheet to the cook panel. The kitchen goes through the
-// backend's reads, as the app gets it.
+// Version 21: «dos de estos» and optional groups, and version 22: «uno o más de estos», from the sheet to the cook
+// panel. The kitchen goes through the backend's reads, as the app gets it.
 
 // A stir-fry: pasta, two of three to sauté, and something on top if there is (an optional group).
 function stirFry({ stock = {} } = {}) {
@@ -86,7 +86,7 @@ test('the cook panel asks for two, starts on them when there are just two, and a
   const [verduras, arriba] = undecided.model.alternativeGroups;
   assert.deepEqual([verduras.min, verduras.max, verduras.optional, cookGroupHeading(verduras)], [2, 2, false, 'Elegí dos']);
   assert.deepEqual([arriba.min, arriba.max, arriba.optional, cookGroupHeading(arriba)], [0, 1, true, 'Opcional: uno de estos']);
-  assert.deepEqual(undecided.initial, { verduras: [], arriba: [] }, 'three on hand: she chooses');
+  assert.deepEqual(undecided.initial, { verduras: [], arriba: [] }, 'three on hand: the person chooses');
   assert.deepEqual(undecided.errors, ['Elegí dos opciones: Zucchini, Zanahoria o Tofu.']);
 
   const chosen = panel(data, 'stir_fry', { verduras: ['zucchini', 'tofu'] });
@@ -190,4 +190,109 @@ test('a group typed by hand that disagrees goes by its first row, in the form an
   const row = (itemId, quantity) => ({ recipeId: 'r', itemId, quantity, requirement: 'required', groupId: 'g', groupRule: 'two_of', notes: '' });
   assert.deepEqual(combineRepeatedRows([row('egg', 1), row('egg', 2)]).map(entry => [entry.quantity, entry.groupRule]), [[3, 'two_of']]);
   assert.deepEqual([groupHeading({ count: 2, optional: false }), groupHeading({ count: 1, optional: true }), groupHeading({ count: 3, optional: true })], ['Dos de estos', 'Opcional: uno de estos', 'Opcional: hasta tres de estos']);
+});
+
+// Version 22: «uno o más de estos». Ángela's example: a milanesa with arugula, mash or both, instead of two recipes.
+function milanesa({ stock = {}, requirement = 'required', arugulaByState = false } = {}) {
+  const tabs = kitchen();
+  tabs.Items.push(...table('Items', [
+    { id: 'breaded_soy', name: 'Milanesa de soja', kind: 'ingredient', cat: 'protein', unit: 'unit', diet: 'vegan', low: 0, active: true },
+    { id: 'arugula', name: 'Rúcula', kind: 'ingredient', cat: 'vegetable', unit: 'unit', diet: 'vegan', low: 0, active: true, track: arugulaByState ? 'state' : '' },
+    { id: 'mash', name: 'Puré', kind: 'prep', cat: 'batch', unit: 'unit', diet: 'vegetarian', low: 0, active: true },
+  ]).slice(1));
+  const amounts = { breaded_soy: 2, arugula: 1, mash: 2, ...stock };
+  // Arugula that goes by state has no amount: 1 reads as «hay», 0 as «no hay».
+  const byState = itemId => arugulaByState && itemId === 'arugula';
+  tabs.Inventory.push(...table('Inventory', Object.entries(amounts).map(([itemId, quantity]) => ({
+    itemId, quantity: byState(itemId) ? 0 : quantity, state: byState(itemId) ? (quantity ? 'ok' : 'out') : '', active: true,
+  }))).slice(1));
+  tabs.Recipes.push(...table('Recipes', [{ id: 'milanesa', name: 'Milanesa con rúcula o puré', active: true }]).slice(1));
+  tabs.RecipeItems.push(...table('RecipeItems', [
+    { recipeId: 'milanesa', itemId: 'breaded_soy', quantity: 1, requirement: 'required' },
+    { recipeId: 'milanesa', itemId: 'arugula', quantity: 0.5, requirement, groupId: 'al_lado', groupRule: 'one_or_more' },
+    { recipeId: 'milanesa', itemId: 'mash', quantity: 1, requirement, groupId: 'al_lado', groupRule: 'one_or_more' },
+  ]).slice(1));
+  return tabs;
+}
+
+test('«uno o más de estos» is there with one option on hand, and with none the arugula sends you across the street', () => {
+  const both = availability(milanesa(), 'milanesa');
+  assert.equal(both.availabilityState, 'available');
+  assert.deepEqual(both.alternativeGroups.map(group => [group.groupId, group.groupRule, group.count, group.availableOptions.length]), [['al_lado', 'one_or_more', 1, 2]]);
+  assert.equal(availability(milanesa({ stock: { arugula: 0 } }), 'milanesa').availabilityState, 'available', 'the mash is enough');
+  const none = availability(milanesa({ stock: { arugula: 0, mash: 0 } }), 'milanesa');
+  assert.equal(none.availabilityState, 'greengrocer');
+  assert.deepEqual(none.missingAlternativeGroups.map(group => [group.shortfall, group.greengrocer]), [[1, true]]);
+});
+
+test('the cook panel takes one or both, never none, and starts on the one on hand when it is the only one', () => {
+  const data = appData(milanesa());
+  const undecided = panel(data, 'milanesa');
+  const [side] = undecided.model.alternativeGroups;
+  assert.deepEqual([side.rule, side.min, side.max, side.optional, cookGroupHeading(side)], ['one_or_more', 1, 2, false, 'Elegí uno o más']);
+  assert.deepEqual(undecided.initial, { al_lado: [] }, 'both on hand: the person chooses');
+  assert.deepEqual(undecided.errors, ['Elegí al menos una opción: Rúcula o Puré.']);
+
+  const both = panel(data, 'milanesa', { al_lado: ['arugula', 'mash'] });
+  assert.deepEqual(both.errors, []);
+  assert.deepEqual(both.sent, [['breaded_soy', 1], ['arugula', 0.5], ['mash', 1]]);
+  assert.deepEqual(panel(data, 'milanesa', { al_lado: ['mash'] }).sent, [['breaded_soy', 1], ['mash', 1]]);
+  // A second tick adds to the first: nothing makes room.
+  assert.deepEqual(toggleGroupOption(side, ['arugula'], 'mash', true), ['arugula', 'mash']);
+  assert.deepEqual(toggleGroupOption(side, ['arugula', 'mash'], 'arugula', false), ['mash']);
+
+  const onlyMash = panel(appData(milanesa({ stock: { arugula: 0 } })), 'milanesa');
+  assert.deepEqual(onlyMash.initial, { al_lado: ['mash'] });
+  assert.deepEqual(onlyMash.errors, []);
+
+  // The rule is part of what resets the panel.
+  const tabs = milanesa();
+  tabs.RecipeItems.filter(cells => cells[0] === 'milanesa' && cells.includes('al_lado')).forEach(cells => { cells[cells.indexOf('one_or_more')] = 'one_of'; });
+  assert.notEqual(buildCookReviewModel('milanesa', null, appData(tabs)).signature, undecided.model.signature);
+});
+
+test('«uno o más» with arugula that goes by state: the mash can be ticked or not, and the arugula is marked after cooking', () => {
+  const data = appData(milanesa({ arugulaByState: true }));
+  const { model, initial, errors, sent } = panel(data, 'milanesa');
+  const [side] = model.alternativeGroups;
+  assert.deepEqual(side.options.map(entry => entry.item.id), ['mash']);
+  assert.deepEqual([side.min, side.max, cookGroupHeading(side)], [0, 1, 'Elegí hasta uno']);
+  assert.deepEqual([initial, errors, sent], [{ al_lado: [] }, [], [['breaded_soy', 1]]], 'only the arugula: nothing more leaves the stock');
+  assert.deepEqual(stateItemsToMark(model).map(entry => entry.item.id), ['arugula']);
+  assert.deepEqual(panel(data, 'milanesa', { al_lado: ['mash'] }).sent, [['breaded_soy', 1], ['mash', 1]]);
+});
+
+test('an optional «uno o más» goes from none to all of them', () => {
+  const { model, initial, errors, sent } = panel(appData(milanesa({ requirement: 'optional' })), 'milanesa');
+  const [side] = model.alternativeGroups;
+  assert.deepEqual([side.min, side.max, side.optional, cookGroupHeading(side)], [0, 2, true, 'Opcional: hasta dos de estos']);
+  assert.deepEqual([initial, errors, sent], [{ al_lado: [] }, [], [['breaded_soy', 1]]]);
+  assert.deepEqual(toggleGroupOption(side, ['arugula'], 'mash', true), ['arugula', 'mash']);
+  assert.equal(availability(milanesa({ requirement: 'optional', stock: { arugula: 0, mash: 0 } }), 'milanesa').availabilityState, 'missing_optional_only');
+});
+
+test('«uno o más» reads like «uno de estos» for the diet, and the form saves it again as it is', () => {
+  const tabs = milanesa();
+  const backend = loadBackend({ tabs });
+  const data = backend.get('getBootstrap').data;
+  const itemById = new Map(data.items.map(item => [item.id, item]));
+  assert.equal(dietLabel(recipeDiet('milanesa', data.recipeItems, itemById)), 'Vegana', 'the arugula alone can be chosen');
+
+  const recipe = data.recipes.find(entry => entry.id === 'milanesa');
+  const form = { ...buildEditFormValues(recipe, data.recipeItems), name: 'Milanesa con rúcula y puré' };
+  assert.deepEqual(form.recipeItems.map(row => [row.itemId, row.groupRule, row.requirement]), [
+    ['breaded_soy', '', 'required'], ['arugula', 'one_or_more', 'required'], ['mash', 'one_or_more', 'required'],
+  ]);
+  assert.deepEqual(validateRecipeForm(form, data.recipes, itemById, 'milanesa'), []);
+  const saved = backend.post('saveRecipe', buildSaveRecipePayload(form, itemById, 'milanesa'));
+  assert.equal(saved.ok, true, JSON.stringify(saved.errors));
+  assert.deepEqual(backend.rows('RecipeItems').filter(row => row.recipeId === 'milanesa').map(row => row.groupRule), ['', 'one_or_more', 'one_or_more']);
+
+  // A row that joins the group takes the rule; the rule changes for the whole group.
+  assert.equal(moveRowToGroup(form.recipeItems, 'breaded_soy', 'al_lado').find(row => row.itemId === 'breaded_soy').groupRule, 'one_or_more');
+  assert.deepEqual(updateGroupSettings(form.recipeItems, 'al_lado', { groupRule: 'one_of' }).map(row => row.groupRule), ['', 'one_of', 'one_of']);
+  assert.deepEqual(
+    [groupHeading({ count: 1, optional: false, orMore: true }), groupHeading({ count: 1, optional: true, orMore: true })],
+    ['Uno o más de estos', 'Opcional: uno o más de estos'],
+  );
 });

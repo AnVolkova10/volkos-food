@@ -7,7 +7,7 @@ import ui from '@/components/ui.module.css';
 import {
   DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS, RECIPE_GROUP_RULE_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS, RECIPE_REQUIREMENT_OPTIONS,
 } from '@/consts';
-import { GROUP_RULE_COUNT, countWord, groupHeading } from '@/domain/groups';
+import { GROUP_RULE_COUNT, countWord, groupHeading, takesMore } from '@/domain/groups';
 import { unitLabel } from '@/utils/quantity';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeItemGroupRule, RecipeRequirement } from '@/types';
@@ -308,15 +308,16 @@ function IngredientRow({ row, item, groupOptions, groupSize, open, onToggle, onU
   const amount = !item || carriesAmount(item);
   const rule = row.groupRule || 'one_of';
   const count = GROUP_RULE_COUNT[rule];
+  const orMore = takesMore(rule);
   const optional = row.requirement === 'optional';
   // In a group, what is optional is the whole group: «uno de estos, o ninguno».
   const setOptional = (value: boolean) => (alternative
     ? onUpdateGroupRule(row.groupId, { requirement: value ? 'optional' : 'required' })
     : onUpdate(row.localId, 'requirement', value ? 'optional' : 'required'));
-  const role = alternative ? groupHeading({ count, optional }) : optional ? 'Opcional' : item?.kind === 'tool' ? 'Utensilio' : item?.kind === 'supply' ? 'Insumo' : 'Necesario';
+  const role = alternative ? groupHeading({ count, optional, orMore }) : optional ? 'Opcional' : item?.kind === 'tool' ? 'Utensilio' : item?.kind === 'supply' ? 'Insumo' : 'Necesario';
   const groupHint = optional
-    ? `Usás ${count === 1 ? 'uno' : `hasta ${countWord(count)}`} de los elementos del grupo, o ninguno: no frena la receta.`
-    : `Con ${countWord(count)} de los elementos del grupo alcanza${groupSize < count ? `, y tiene ${groupSize}: sumale más` : ''}.`;
+    ? `Usás ${orMore ? 'los que quieras' : count === 1 ? 'uno' : `hasta ${countWord(count)}`} de los elementos del grupo, o ninguno: no frena la receta.`
+    : `Con ${countWord(count)} de los elementos del grupo alcanza${orMore ? ', y podés usar más' : ''}${groupSize < count ? `, y tiene ${groupSize}: sumale más` : ''}.`;
   return (
     <article className={forms.row}>
       <div className={forms.rowMain}>

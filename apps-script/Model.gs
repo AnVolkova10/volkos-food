@@ -344,7 +344,7 @@ function readRecipeItems(spreadsheet) {
         field: 'groupRule',
         severity: 'error',
         code: 'invalid_enum',
-        message: 'groupRule debe ser one_of, two_of o three_of.',
+        message: 'groupRule debe ser one_of, one_or_more, two_of o three_of.',
       }));
     }
 

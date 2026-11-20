@@ -212,7 +212,7 @@ function checkRecipeRows(recipeId, list, itemById, errors) {
 
     // «base» is an old value: the reads take it as required, a save no longer writes it.
     if (['required', 'optional'].indexOf(row.requirement) === -1) reject('requirement', 'invalid_enum', 'requirement debe ser required u optional.');
-    if (row.groupRule && GROUP_RULES.indexOf(row.groupRule) === -1) reject('groupRule', 'invalid_enum', 'groupRule debe ser one_of, two_of o three_of.');
+    if (row.groupRule && GROUP_RULES.indexOf(row.groupRule) === -1) reject('groupRule', 'invalid_enum', 'groupRule debe ser one_of, one_or_more, two_of o three_of.');
     if (!row.groupId && row.groupRule) reject('groupId', 'missing_required_field', 'groupId es requerido cuando groupRule tiene valor.');
     if (typeof row.quantity === 'number' && row.quantity < 0) reject('quantity', 'invalid_number', 'La cantidad de ' + name + ' no puede ser negativa.');
 
@@ -241,8 +241,9 @@ function checkRecipeRows(recipeId, list, itemById, errors) {
   return rows;
 }
 
-// A group takes N of its options (GROUP_RULE_COUNTS): all its rows say the same rule and the same requirement, and it
-// has at least N options. With exactly N there is nothing to choose, but the recipe can be cooked: the reads warn.
+// A group takes N of its options (GROUP_RULE_COUNTS; one_or_more, N or more): all its rows say the same rule and the
+// same requirement, and it has at least N options. With exactly N there is nothing to choose, but the recipe can be
+// cooked: the reads warn.
 function checkRecipeGroups(recipeId, rows, itemById, errors) {
   const groups = {};
   const order = [];

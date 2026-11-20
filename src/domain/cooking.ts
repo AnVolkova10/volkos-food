@@ -3,7 +3,7 @@
 // food's own unit (grams for what is measured in grams), the same the sheet stores, so nothing is converted.
 import type { AvailabilityItem, CookRecipeConsumptionOverride, InventoryItem, Item, Recipe, RecipeItem, RecipeItemGroupRule } from '@/types';
 import { roundQuantity } from '../utils/quantity.ts';
-import { countWord, groupHeading, groupSettings } from './groups.ts';
+import { countWord, groupHeading, groupSettings, takesMore } from './groups.ts';
 import { isByState, isDeductible, stockStatus } from './measures.ts';
 import { combineRepeatedRows } from './recipeRows.ts';
 
@@ -16,8 +16,8 @@ export type CookReviewItem = {
 };
 
 // A group the panel asks about: its options that leave the stock, and how many of them to choose. A required group
-// takes exactly its count when every option is deducted; when some go by state, choosing one of those deducts nothing,
-// so fewer can be ticked. An optional group goes from none.
+// takes exactly its count when every option is deducted, and «uno o más» up to every option; when some go by state,
+// choosing one of those deducts nothing, so fewer can be ticked. An optional group goes from none.
 export type CookReviewGroup = { groupId: string; rule: RecipeItemGroupRule; optional: boolean; options: CookReviewItem[]; min: number; max: number };
 
 export type CookReviewModel = {
@@ -90,9 +90,9 @@ export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, da
     // A group whose options all go by state asks for nothing: none of them leaves the stock.
     alternativeGroups: [...groups]
       .map(([groupId, entries]): CookReviewGroup => {
-        const { rule, count, optional } = groupSettings(entries.map(entry => entry.recipeItem));
+        const { rule, count, orMore, optional } = groupSettings(entries.map(entry => entry.recipeItem));
         const options = entries.filter(isDeducted);
-        const max = Math.min(count, options.length);
+        const max = orMore ? options.length : Math.min(count, options.length);
         const min = optional ? 0 : Math.min(max, Math.max(0, count - (entries.length - options.length)));
         return { groupId, rule, optional, options, min, max };
       })
@@ -107,10 +107,12 @@ export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, da
   };
 }
 
-// «Elegí uno», «Elegí dos», «Opcional: hasta dos de estos».
+// «Elegí uno», «Elegí dos», «Elegí uno o más», «Elegí hasta dos», «Opcional: hasta dos de estos». A required group
+// that can take fewer than its top is «uno o más», which never takes none, or has options that go by state.
 export function cookGroupHeading(group: CookReviewGroup) {
   if (group.optional) return groupHeading({ count: group.max, optional: true });
-  return group.min === group.max ? `Elegí ${countWord(group.max)}` : `Elegí hasta ${countWord(group.max)}`;
+  if (group.min === group.max) return `Elegí ${countWord(group.max)}`;
+  return takesMore(group.rule) && group.min > 0 ? `Elegí ${countWord(group.min)} o más` : `Elegí hasta ${countWord(group.max)}`;
 }
 
 // Ticking an option: when the group already has as many as it takes, the first one chosen makes room.
@@ -130,11 +132,13 @@ export function buildInitialOptionalSelectionState(model: CookReviewModel): Reco
 }
 
 // A required group starts on the options that can be taken when they are just as many as it takes («uno de estos»
-// with only one on hand); with more, the person chooses. An optional group starts with none.
+// with only one on hand), and «uno o más» when only its least can be taken: then there is nothing to choose. With
+// more, the person chooses. An optional group starts with none.
 export function buildInitialAlternativeSelectionState(model: CookReviewModel): Record<string, string[]> {
   return Object.fromEntries(model.alternativeGroups.map(group => {
     const available = group.options.filter(canBeTaken);
-    return [group.groupId, !group.optional && available.length === group.max ? available.map(entry => entry.item.id) : []];
+    const onlyChoice = takesMore(group.rule) ? group.min : group.max;
+    return [group.groupId, !group.optional && available.length === onlyChoice ? available.map(entry => entry.item.id) : []];
   }));
 }
 

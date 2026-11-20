@@ -8,7 +8,7 @@ import { artworkFor, familyOf } from '../src/utils/foodArtwork.ts';
 import { loadBackend } from './backend/harness.mjs';
 
 // The audit of 19/11 on the real kitchen of that day (tests/fixtures/kitchen-before-audit.json), whose `before` says
-// how the app showed it then. The cleanup changes data, never what she sees: every food in the same tray with the
+// how the app showed it then. The cleanup changes data, never what the app shows: every food in the same tray with the
 // same drawing, every recipe in the same group.
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/kitchen-before-audit.json', import.meta.url), 'utf8'));
@@ -44,7 +44,7 @@ test('the ids go to English, each with every row that points to it', () => {
   assert.deepEqual(answer.errors, [], 'no broken reference, nothing to review');
 });
 
-test('nothing she sees moves: same tray, same drawing, same group for every recipe', () => {
+test('nothing on screen moves: same tray, same drawing, same group for every recipe', () => {
   const data = read(migrated).data;
   const trays = Object.fromEntries(Object.entries(fixture.before.trays).map(([id, tray]) => [itemId(id), tray]));
   assert.deepEqual(Object.fromEntries(data.items.map(item => [item.id, familyOf(item)])), trays, 'the tray now comes from the category');

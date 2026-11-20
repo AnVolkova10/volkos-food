@@ -257,9 +257,10 @@ export const RECIPE_FLAVOR_OPTIONS: FieldOption[] = [
   { value: 'umami', label: 'Umami' },
 ]
 
-// How many options of a group the recipe takes (version 21).
+// How many options of a group the recipe takes (versions 21 and 22).
 export const RECIPE_GROUP_RULE_OPTIONS: FieldOption<RecipeItemGroupRule>[] = [
   { value: 'one_of', label: 'Uno de estos' },
+  { value: 'one_or_more', label: 'Uno o más de estos' },
   { value: 'two_of', label: 'Dos de estos' },
   { value: 'three_of', label: 'Tres de estos' },
 ];

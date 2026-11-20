@@ -63,8 +63,9 @@ export type ItemPrice = {
 // Tipos de recetas y relación técnica receta-item.
 // 'base' is an old value: it reads as 'required' (docs/MEDIDAS.md).
 export type RecipeRequirement = 'required' | 'optional' | 'base';
-// How many options a group of rows takes: «uno de estos», «dos de estos», «tres de estos» (version 21).
-export type RecipeItemGroupRule = 'one_of' | 'two_of' | 'three_of';
+// How many options a group of rows takes: «uno de estos», «dos de estos», «tres de estos» (version 21), «uno o más de
+// estos» (version 22).
+export type RecipeItemGroupRule = 'one_of' | 'one_or_more' | 'two_of' | 'three_of';
 
 // From 1 (very easy) to 5 (a challenge).
 export type DifficultyLevel = 1 | 2 | 3 | 4 | 5;

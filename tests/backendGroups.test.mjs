@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { kitchen, loadBackend, table } from './backend/harness.mjs';
 
 // Version 21: a group takes one, two or three of its options (one_of, two_of, three_of), and a whole group can be
-// optional: «uno de estos, o ninguno». saveRecipe checks that a group's rows agree and that it has enough options;
+// optional: «uno de estos, o ninguno». Version 22 adds one_or_more: «uno o más de estos». saveRecipe checks that a group's rows agree and that it has enough options;
 // the reads keep what a hand-typed sheet says and warn about it, and the app goes by the group's first row.
 
 const codes = response => response.errors.map(issue => issue.code);
@@ -42,6 +42,34 @@ test('saveRecipe keeps a «two of» group and an optional group, and the reads g
   const renamed = backend.post('saveRecipe', { originalId: 'stir_fry', recipe: { name: 'Salteado de verduras' } });
   assert.equal(renamed.ok, true);
   assert.deepEqual(backend.rows('RecipeItems').filter(row => row.recipeId === 'stir_fry').map(row => row.groupRule), ['', 'two_of', 'two_of', 'two_of', 'one_of', 'one_of']);
+});
+
+test('version 22: saveRecipe keeps «uno o más de estos», the reads give it back, and it does not mix with another rule', () => {
+  const side = (rule = 'one_or_more') => [
+    { itemId: 'onion', quantity: 1, groupId: 'al_lado', groupRule: 'one_or_more' },
+    { itemId: 'cream', quantity: 1, groupId: 'al_lado', groupRule: rule },
+  ];
+  const create = recipeItems => ({ recipe: { id: 'milanesa', name: 'Milanesa con algo al lado' }, recipeItems: [{ itemId: 'egg', quantity: 1 }, ...recipeItems] });
+  const backend = loadBackend({ tabs: kitchen() });
+  const saved = backend.post('saveRecipe', create(side()));
+  assert.equal(saved.ok, true, JSON.stringify(saved.errors));
+  assert.deepEqual(saved.data.recipeItems.map(row => [row.itemId, row.groupRule, row.requirement]), [
+    ['egg', '', 'required'], ['onion', 'one_or_more', 'required'], ['cream', 'one_or_more', 'required'],
+  ]);
+  const read = backend.get('getBootstrap');
+  assert.deepEqual(read.data.recipeItems.filter(row => row.recipeId === 'milanesa').map(row => row.groupRule), ['', 'one_or_more', 'one_or_more']);
+  assert.deepEqual(read.errors.filter(issue => String(issue.id).startsWith('milanesa')), [], 'two options: something to choose');
+
+  // One option is no choice: saved, and the reads warn, as with «uno de estos».
+  const single = loadBackend({ tabs: kitchen() });
+  assert.equal(single.post('saveRecipe', create(side().slice(0, 1))).ok, true);
+  assert.ok(single.get('getBootstrap').errors.some(issue => issue.code === 'group_without_choice' && issue.id === 'milanesa::al_lado'));
+
+  const mixed = loadBackend({ tabs: kitchen() });
+  const refused = mixed.post('saveRecipe', create(side('one_of')));
+  assert.equal(refused.ok, false);
+  assert.ok(codes(refused).includes('invalid_group_rule'), JSON.stringify(refused.errors));
+  assert.deepEqual(mixed.writes(), []);
 });
 
 test('saveRecipe refuses a group whose rows disagree or that has fewer options than it takes, and writes nothing', () => {

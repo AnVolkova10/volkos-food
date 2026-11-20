@@ -235,6 +235,8 @@ export const WRITES = [
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'two_of' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'one_of' }] }, r => !r.ok && firstError(r) === 'invalid_group_rule'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'two_of' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'two_of' }] }, r => r.ok && r.data.recipeItems.map(row => `${row.groupRule}/${row.requirement}`).join() === 'two_of/required,two_of/required'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'one_of', requirement: 'optional' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'one_of', requirement: 'optional' }] }, r => r.ok && r.data.recipeItems.map(row => `${row.groupRule}/${row.requirement}`).join() === 'one_of/optional,one_of/optional'],
+  // Version 22: «uno o más de estos», which 21 refuses.
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'one_or_more' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'one_or_more' }] }, r => r.ok && r.data.recipeItems.map(row => `${row.groupRule}/${row.requirement}`).join() === 'one_or_more/required,one_or_more/required'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { active: false } }, r => r.ok && r.data.recipe.active === false && r.data.recipe.name === 'ZZ receta 2'],
 ];
 

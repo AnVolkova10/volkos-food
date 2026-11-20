@@ -187,7 +187,7 @@ export const CATEGORY_FAMILY: Record<string, FoodFamily> = {
   fat: 'sauces', dough: 'pantry', pasta: 'pantry',
 };
 
-// Where a food sits on the table: its category says it, so it is the same tray she chose in the form.
+// Where a food sits on the table: its category says it, so it is the same tray chosen in the form.
 export function familyOf(item: { kind: string; cat: string }): FoodFamily {
   if (item.kind === 'tool') return 'tools';
   if (item.kind === 'supply') return 'supply';
