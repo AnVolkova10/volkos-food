@@ -15,6 +15,9 @@ Hoy muestran el símbolo de su tipo.
 | Hinojo | `fennel` | Heladera | |
 | Apio | `celery` | Heladera | un atado |
 | Dulce de leche | `dulce_de_leche` | Heladera | un pote |
+| Sandía | `watermelon` | Heladera | |
+| Frutillas | `strawberries` | Heladera | una bandeja |
+| Ciruelas | `plums` | Heladera | |
 | Bocaditos de calabaza | `pumpkin_bites` | Freezer | empanados, bandeja de 20 |
 | Bocaditos de verdura | `veggie_bites` | Freezer | empanados, bandeja de 20 |
 | Pan de pancho | `hot_dog_buns` | Freezer | |
@@ -42,6 +45,7 @@ Archivados, para cuando se activen: Uvas (`grapes`), Jamón cocido (`ham`) y Que
 | Aceite de oliva | la botella de aceite |
 | Milanesa de soja rellena | la milanesa de soja |
 | Queso cremoso | el queso duro (el triángulo) |
+| Mandarina | la naranja |
 
 ## Con dibujo genérico, para que se parezcan a los de casa
 
