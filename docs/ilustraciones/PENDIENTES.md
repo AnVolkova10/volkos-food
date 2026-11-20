@@ -10,10 +10,19 @@ Hoy muestran el símbolo de su tipo.
 | --- | --- | --- | --- |
 | Rúcula | `arugula` | Heladera | un paquete |
 | Rapiditas | `tortillas` | Heladera | paquete de 8 |
+| Manzana verde | `green_apple` | Heladera | la del atlas es roja: se puede recolorear, como se hizo con la lima |
+| Cebolla de verdeo | `scallion` | Heladera | un atado |
+| Hinojo | `fennel` | Heladera | |
+| Apio | `celery` | Heladera | un atado |
+| Jamón cocido | `ham` | Heladera | en fetas |
+| Queso en fetas | `sliced_cheese` | Heladera | |
+| Dulce de leche | `dulce_de_leche` | Heladera | un pote |
 | Berenjena | `eggplant` | Heladera | |
 | Zapallo | `pumpkin` | Sobre la heladera | |
 | Curry | `curry` | Mesada | en especiero |
 | Nuez moscada | `nutmeg` | Mesada | |
+
+Archivados, para cuando se activen: Uvas (`grapes`).
 
 ## Comparten dibujo con otro
 

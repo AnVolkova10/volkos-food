@@ -82,7 +82,8 @@ test('a food\'s drawing comes from its id, never from its name', () => {
   assert.equal(artworkFor('egg').key, 'huevo');
   assert.equal(artworkFor('red_onion').key, 'cebolla morada');
   assert.equal(artworkFor('canned_lentils').key, 'atun', 'a can, whatever it says');
-  assert.equal(artworkFor('carrot'), null, 'a new food shows its category\'s symbol until it is drawn');
+  assert.equal(artworkFor('fennel'), null, 'a new food shows its category\'s symbol until it is drawn');
+  assert.equal(artworkFor('carrot').key, 'zanahoria', 'a food added later takes a drawing the atlas already had');
   // Every drawing of the map exists in the atlas.
   for (const [id, key] of Object.entries(ITEM_ARTWORK)) assert.ok(artworkByKey(key), `${id} → ${key}`);
   assert.equal(artworkByKey('palta').key, 'palta', 'the icons of the menu ask by name');

@@ -152,7 +152,7 @@ De lo que ya está, se corrige el stock y el lugar.
 
 - [ ] Sobre la heladera
 - [ ] Freezer
-- [ ] Heladera. Cargado el 19/11: naranjas y rapiditas (nuevas), leche en 2500 ml y queso rallado en 35 g; lo demás ya estaba como lo contó Ángela. Faltan las dudas (manteca en gramos, crema y alcaparras) y decidir qué más va en la heladera.
+- [ ] Heladera. Cargado el 19/11. Nuevos: naranjas y rapiditas (de Coto y Mayorista). Stock: leche 2500 ml, queso rallado 35 g, crema de leche en 0, alcaparras en poco; lo demás ya estaba como lo contó Ángela. En 0, como faltantes: berenjena, lechuga, tomate y los nuevos zanahoria, brócoli, champiñones, manzana verde, cebolla de verdeo, hinojo, apio, jamón cocido, queso en fetas y dulce de leche. Archivados: lima, choclo, manzana roja y uvas. Falta decidir si la manteca pasa a gramos.
 - [ ] Alacena superior derecha
 - [ ] Alacena superior izquierda
 - [ ] Arriba de la cocina
