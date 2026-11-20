@@ -21,7 +21,7 @@ La planilla revisada con Ángela, pestaña por pestaña y columna por columna, a
   - cocinar para N porciones;
   - aviso al cambiar la medida de un alimento que está en recetas.
 - [x] Backend en la versión 21: «dos de estos», «tres de estos» y grupos opcionales («uno de estos, o ninguno»), en el formulario, la ficha, el panel de cocinar y lo que se puede cocinar.
-- [x] Backend en la versión 22: «uno o más de estos», a pedido de Ángela, para una milanesa con rúcula, con puré o con las dos en una sola receta. Al cocinar se marca una o varias, nunca ninguna.
+- [x] Backend en la versión 22: «uno o más de estos», a pedido de Ángela, para una milanesa con rúcula, con puré o con las dos en una sola receta. Al cocinar se marca una o varias; una opción que va por estado no se marca, porque no se descuenta.
 - [x] `npm run sheets -- layout`, el comando que borra las columnas retiradas y ordena columnas y filas, hecho y probado. Antes de mover cada pestaña la vuelve a leer, y si alguien guardó la deja como está.
 - [x] 160 tests, lint y build. Antes de cada versión, la app publicada contra el backend nuevo, sin errores; y la app nueva de punta a punta contra la cocina real en un backend local.
 - Quedan en el TODO: aplicar `layout` (con un minuto de Ángela sin guardar) y empezar el stock de cero cuando Ángela lo diga.
