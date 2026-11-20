@@ -24,7 +24,7 @@ Hoy muestran el símbolo de su tipo.
 | Salchichas | `sausages` | Freezer | |
 | Albahaca | `basil` | Freezer | congelada |
 | Ajo y perejil | `garlic_parsley` | Freezer | congelado, en pote de plástico |
-| Hamburguesas | `hamburgers` | Freezer | |
+| Hamburguesas | `hamburgers` | Freezer | solo la carne, el medallón |
 | Matambre de cerdo | `pork_flank` | Freezer | |
 | Carne para la parrilla | `grilling_beef` | Freezer | |
 | Berenjena | `eggplant` | Heladera | |
