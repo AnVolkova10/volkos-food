@@ -14,21 +14,22 @@ Hoy muestran el símbolo de su tipo.
 | Cebolla de verdeo | `scallion` | Heladera | un atado |
 | Hinojo | `fennel` | Heladera | |
 | Apio | `celery` | Heladera | un atado |
-| Jamón cocido | `ham` | Heladera | en fetas |
-| Queso en fetas | `sliced_cheese` | Heladera | |
 | Dulce de leche | `dulce_de_leche` | Heladera | un pote |
-| Bocaditos de calabaza | `pumpkin_bites` | Freezer | bandeja de 20 |
-| Bocaditos de verdura | `veggie_bites` | Freezer | bandeja de 20 |
+| Bocaditos de calabaza | `pumpkin_bites` | Freezer | empanados, bandeja de 20 |
+| Bocaditos de verdura | `veggie_bites` | Freezer | empanados, bandeja de 20 |
 | Pan de pancho | `hot_dog_buns` | Freezer | |
 | Salchichas | `sausages` | Freezer | |
 | Albahaca | `basil` | Freezer | congelada |
-| Ajo y perejil | `garlic_parsley` | Freezer | congelado |
+| Ajo y perejil | `garlic_parsley` | Freezer | congelado, en pote de plástico |
+| Hamburguesas | `hamburgers` | Freezer | |
+| Matambre de cerdo | `pork_flank` | Freezer | |
+| Carne para la parrilla | `grilling_beef` | Freezer | |
 | Berenjena | `eggplant` | Heladera | |
 | Zapallo | `pumpkin` | Sobre la heladera | |
 | Curry | `curry` | Mesada | en especiero |
 | Nuez moscada | `nutmeg` | Mesada | |
 
-Archivados, para cuando se activen: Uvas (`grapes`).
+Archivados, para cuando se activen: Uvas (`grapes`), Jamón cocido (`ham`) y Queso en fetas (`sliced_cheese`).
 
 ## Comparten dibujo con otro
 
