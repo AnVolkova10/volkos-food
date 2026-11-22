@@ -48,8 +48,11 @@ test('nothing on screen moves: same tray, same drawing, same group for every rec
   const data = read(migrated).data;
   const trays = Object.fromEntries(Object.entries(fixture.before.trays).map(([id, tray]) => [itemId(id), tray]));
   assert.deepEqual(Object.fromEntries(data.items.map(item => [item.id, familyOf(item)])), trays, 'the tray now comes from the category');
-  for (const [id, drawing] of Object.entries(fixture.before.drawings)) assert.equal(artworkFor(itemId(id))?.key, drawing, `${id} keeps its drawing`);
-  for (const id of ['eggplant', 'pumpkin', 'curry']) assert.equal(artworkFor(id), null, `${id} has no drawing yet`);
+  for (const [id, drawing] of Object.entries(fixture.before.drawings)) {
+    const sprite = artworkFor(itemId(id));
+    assert.equal(sprite?.key, sprite?.household ? itemId(id) : drawing, `${id} keeps its own or legacy drawing`);
+  }
+  for (const id of ['eggplant', 'pumpkin', 'curry']) assert.equal(artworkFor(id)?.key, id);
   const states = Object.fromEntries(Object.entries(fixture.before.states).map(([id, state]) => [recipeId(id), state]));
   assert.deepEqual(Object.fromEntries(buildAvailableRecipes(data).map(entry => [entry.recipe.id, entry.availabilityState])), states);
 });

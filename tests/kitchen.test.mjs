@@ -81,8 +81,10 @@ test('what goes by state is drawn whole, a little when it runs low, and with no 
 test('a food\'s drawing comes from its id, never from its name', () => {
   assert.equal(artworkFor('egg').key, 'huevo');
   assert.equal(artworkFor('red_onion').key, 'cebolla morada');
-  assert.equal(artworkFor('canned_lentils').key, 'atun', 'a can, whatever it says');
-  assert.equal(artworkFor('fennel'), null, 'a new food shows its category\'s symbol until it is drawn');
+  assert.equal(artworkFor('canned_lentils').key, 'canned_lentils');
+  assert.equal(artworkFor('fennel').key, 'fennel');
+  assert.notEqual(artworkFor('textured_soy_chunks').index, artworkFor('textured_soy_mince').index);
+  assert.equal(artworkFor('not_drawn_yet'), null);
   assert.equal(artworkFor('carrot').key, 'zanahoria', 'a food added later takes a drawing the atlas already had');
   // Every drawing of the map exists in the atlas.
   for (const [id, key] of Object.entries(ITEM_ARTWORK)) assert.ok(artworkByKey(key), `${id} → ${key}`);

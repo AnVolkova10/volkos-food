@@ -116,6 +116,48 @@ export const ITEM_ARTWORK: Record<string, string> = {
 
 export type Artwork = { index: number; key: string; family: FoodFamily; height: number };
 
+// The second sheet follows the household packaging. Each row records the item id
+// and the measured silhouette height (%) used by the remaining-stock overlay.
+export const HOUSEHOLD_COLUMNS = 8;
+const householdCells: [string, number][] = [
+  ['rice', 88], ['cereals', 88], ['chocolate_cereal', 88],
+  ['popcorn_kernels', 88], ['crushed_red_pepper', 88], ['bay_leaves', 88],
+  ['coffee', 88], ['yerba_mate', 88], ['oregano', 88],
+  ['provencal', 88], ['lemon_and_pepper_seasoning', 88], ['coarse_salt', 88],
+  ['yerba_mate_with_mint', 88], ['raisins', 88], ['cocoa_powder', 88],
+  ['baking_soda', 88], ['cornstarch', 88], ['cappuccino', 88],
+  ['pea_flour', 88], ['cinnamon', 88], ['lentil_flour', 88],
+  ['nut_cream', 88], ['walnuts', 73], ['smoked_paprika', 73],
+  ['black_pepper', 75], ['seeds', 75], ['dissected_tomato', 75],
+  ['white_pepper', 75], ['salad_seasoning', 77], ['saffron', 76],
+  ['chamomile', 76], ['garlic_parsley', 76], ['curry', 88],
+  ['nutmeg', 88], ['tajin', 88], ['rosemary', 88],
+  ['meat_seasoning', 88], ['vegetables_seasoning', 88], ['cumin', 88],
+  ['canned_lentils', 88], ['tuna_in_water', 88], ['tuna_in_oil', 88],
+  ['peas', 88], ['crushed_tomatoes', 88], ['creamy_corn', 88],
+  ['canned_corn', 88], ['black_beans', 77], ['white_beans', 88],
+  ['chickpeas', 88], ['textured_soy_chunks', 88], ['textured_soy_mince', 88],
+  ['lentils', 88], ['white_corn', 88], ['shredded_coconut', 88],
+  ['selfrising_flour', 88], ['0000_flour', 88], ['pizza_flour', 88],
+  ['bread_flour', 88], ['vegetable_broth', 72], ['meat_flavored_broth', 73],
+  ['quick_soup', 88], ['powdered_juice', 88], ['powdered_bouillon', 88],
+  ['powdered_dressing', 88], ['arugula', 88], ['tortillas', 83],
+  ['green_apple', 88], ['scallion', 88], ['fennel', 88],
+  ['celery', 88], ['dulce_de_leche', 83], ['watermelon', 88],
+  ['strawberries', 70], ['plums', 67], ['eggplant', 88],
+  ['pumpkin', 88], ['cauliflower', 77], ['zucchini', 77],
+  ['tangerine', 72], ['mushrooms', 69], ['pumpkin_bites', 67],
+  ['veggie_bites', 67], ['hot_dog_buns', 88], ['sausages', 88],
+  ['basil', 88], ['hamburgers', 75], ['pork_flank', 50],
+  ['grilling_beef', 59], ['sorrentinos', 85], ['stuffed_breaded_soy', 58],
+  ['breaded_beef', 60], ['soft_cheese', 71], ['olive_oil', 88],
+  ['tomato_sauce', 88], ['pasta', 88], ['ketchup', 88],
+];
+export const HOUSEHOLD_ROWS = Math.ceil(householdCells.length / HOUSEHOLD_COLUMNS);
+type HouseholdSprite = Omit<Artwork, 'family'> & { household: true };
+const household = new Map(householdCells.map(([key, height], index) =>
+  [key, { index, key, height, household: true } satisfies HouseholdSprite] as const));
+
 const tokenize = (value: string) => value
   .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .split(/[^a-z0-9]+/).filter(Boolean)
@@ -140,7 +182,9 @@ export function artworkByKey(key: string): Artwork | null {
 }
 
 // The drawing of a food.
-export function artworkFor(itemId: string): Artwork | null {
+export function artworkFor(itemId: string): Artwork | HouseholdSprite | null {
+  const custom = household.get(itemId);
+  if (custom) return custom;
   const key = ITEM_ARTWORK[itemId];
   return key ? artworkByKey(key) : null;
 }

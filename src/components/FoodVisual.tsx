@@ -1,7 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import atlasUrl from '@/assets/food-atlas.webp';
-import { artworkByKey, artworkFor, ATLAS_COLUMNS, ATLAS_ROWS, fallbackSymbol } from '@/utils/foodArtwork';
-import type { Artwork, FallbackSymbol } from '@/utils/foodArtwork';
+import householdUrl from '@/assets/household-atlas.webp';
+import { artworkByKey, artworkFor, ATLAS_COLUMNS, ATLAS_ROWS, HOUSEHOLD_COLUMNS, HOUSEHOLD_ROWS, fallbackSymbol } from '@/utils/foodArtwork';
+import type { FallbackSymbol } from '@/utils/foodArtwork';
 import styles from './FoodVisual.module.css';
 
 type FoodVisualProps = {
@@ -41,13 +42,16 @@ export function FoodVisual({ id = '', art = '', category = '', kind = 'ingredien
 
 const FRACTION_STYLE: 'grey' | 'level' = 'level';
 
-function spriteStyle(artwork: Artwork): CSSProperties {
-  const column = artwork.index % ATLAS_COLUMNS;
-  const row = Math.floor(artwork.index / ATLAS_COLUMNS);
+function spriteStyle(artwork: NonNullable<ReturnType<typeof artworkFor>>): CSSProperties {
+  const custom = 'household' in artwork;
+  const columns = custom ? HOUSEHOLD_COLUMNS : ATLAS_COLUMNS;
+  const rows = custom ? HOUSEHOLD_ROWS : ATLAS_ROWS;
+  const column = artwork.index % columns;
+  const row = Math.floor(artwork.index / columns);
   return {
-    backgroundImage: `url("${atlasUrl}")`,
-    backgroundSize: `${ATLAS_COLUMNS * 100}% ${ATLAS_ROWS * 100}%`,
-    backgroundPosition: `${(column / (ATLAS_COLUMNS - 1)) * 100}% ${(row / (ATLAS_ROWS - 1)) * 100}%`,
+    backgroundImage: `url("${custom ? householdUrl : atlasUrl}")`,
+    backgroundSize: `${columns * 100}% ${rows * 100}%`,
+    backgroundPosition: `${(column / (columns - 1)) * 100}% ${(row / (rows - 1)) * 100}%`,
   };
 }
 
