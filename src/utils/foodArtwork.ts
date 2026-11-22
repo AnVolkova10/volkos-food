@@ -154,9 +154,25 @@ const householdCells: [string, number][] = [
   ['tomato_sauce', 88], ['pasta', 88], ['ketchup', 88],
 ];
 export const HOUSEHOLD_ROWS = Math.ceil(householdCells.length / HOUSEHOLD_COLUMNS);
-type HouseholdSprite = Omit<Artwork, 'family'> & { household: true };
-const household = new Map(householdCells.map(([key, height], index) =>
-  [key, { index, key, height, household: true } satisfies HouseholdSprite] as const));
+// Display packaging can differ from the unit used to track an item in inventory.
+const packagingCells: [string, number][] = [
+  ['grated_cheese', 83], ['capers', 88], ['saffron', 75], ['oregano', 88],
+  ['smoked_paprika', 88], ['black_pepper', 88], ['provencal', 88], ['lentil_flour', 88],
+  ['chickpea_flour', 88], ['pea_flour', 88], ['0000_flour', 88], ['nuts', 78],
+  ['shredded_coconut', 88], ['nut_cream', 88], ['sugar', 95], ['tomato_sauce', 88],
+  ['canned_lentils', 79], ['peas', 79], ['crushed_tomatoes', 79], ['creamy_corn', 79],
+  ['canned_corn', 79], ['black_beans', 79], ['white_beans', 79], ['chickpeas', 79],
+  ['pasta', 88], ['paper_towels', 88], ['oil', 88], ['pocket_tissues', 59],
+  ['cooked_lentils', 60], ['bell_pepper', 59], ['arugula', 81], ['butternut_squash', 54],
+];
+export const PACKAGING_ROWS = Math.ceil(packagingCells.length / HOUSEHOLD_COLUMNS);
+type HouseholdSprite = Omit<Artwork, 'family'> & { household: 'original' | 'packaging' };
+const household = new Map<string, HouseholdSprite>();
+function registerCells(cells: [string, number][], sheet: HouseholdSprite['household']) {
+  cells.forEach(([key, height], index) => household.set(key, { key, height, index, household: sheet }));
+}
+registerCells(householdCells, 'original');
+registerCells(packagingCells, 'packaging');
 
 const tokenize = (value: string) => value
   .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
