@@ -185,7 +185,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
 Lo que Ángela anotó en Notion para la V3, del 18/11 al 24/11, más lo que salió de la revisión de la carga, ordenado por importancia y por tipo de trabajo. Ángela pidió empezar por las recetas. Antes de arrancar, lo revisa.
 
-- Los identificadores quedan en inglés (decidido el 19/11), y las fotos de los frascos ya se usaron en el Sprint 8.
+- Los identificadores quedan en inglés (decidido el 19/11 y confirmado por Ángela el 24/11), y las fotos de los frascos ya se usaron en el Sprint 8.
 - Cada pantalla que se toca se prueba en el ancho de un celular antes de cerrar su sprint, porque desde el celular se va a descontar y cocinar.
 - El tamaño de cada sprint es relativo a los otros: chico, mediano o grande.
 - Lo que espera dibujos de Astra o una decisión de Ángela está en «Cosas por cerrar», no dentro de un sprint.
@@ -209,7 +209,7 @@ Trabajo: casi todo solo en la app; «amargo» pide una versión chica del backen
 
 Objetivo: que lo de todos los días ande sin trabas.
 
-Trabajo: solo en la app, salvo el guardado de un alimento, que pide una versión nueva del backend. Tamaño: chico (seis arreglos chicos y uno mediano). Va antes del Sprint 11, porque crear un alimento desde la receta usa ese mismo guardado.
+Trabajo: solo en la app, salvo el guardado de un alimento, que pide una versión nueva del backend. Tamaño: chico (siete arreglos chicos y uno mediano). Va antes del Sprint 11, porque crear un alimento desde la receta usa ese mismo guardado.
 
 - [ ] Al guardar un alimento editado, que no se trabe la cocina. La causa (revisión del 24/11): se guardan en fila el alimento, el stock y cada precio, unos 3 a 4 segundos por pedido, con el formulario bloqueado, y los demás cambios esperan su turno. Propuesta: un solo pedido, como `saveRecipe`.
 - [ ] Al tocar afuera del panel de un alimento, a veces no se cierra.
@@ -218,6 +218,7 @@ Trabajo: solo en la app, salvo el guardado de un alimento, que pide una versión
 - [ ] La bandeja que se inclina con el mouse tapa cosas: los dibujos tapan el título «Frutas y verduras» y la esquina de arriba (captura en Notion).
 - [ ] Buscar también por identificador: «soy» encuentra la soja.
 - [ ] En el identificador, un espacio se vuelve guion bajo.
+- [ ] En la ficha, que el − y el + vayan de a una porción en lo que se mide en porciones: pan de pancho, salchichas, arroz, cereales, yerba, café… (Ángela, 24/11). Hoy van de a ¼ de envase y caen en múltiplos de ¼: el pan de pancho pasa de 0,67 a 0,5 paquetes. Con el paso de una porción, el stock guarda porciones enteras y queda exacto. Compras, el formulario y Cocinar tienen su propio paso, y no cambian. Lo que se mide en gramos va en el Sprint 13.
 
 ## Sprint 11 - Recetas: el formulario y cocinar
 
@@ -227,9 +228,10 @@ Trabajo: app, y una versión del backend para las preparaciones que se producen.
 
 - [ ] Crear un alimento sin salir del formulario de la receta. Usa el guardado del Sprint 10.
 - [ ] Al buscar un alimento para la receta, poder dividirlos por tipo o por lugar.
-- [ ] Que la cantidad de un ingrediente nuevo arranque en 1, y se cambia si no es (hoy arranca vacía). Así entendí la nota; se confirma en «Cosas por cerrar».
+- [ ] Que la cantidad de un ingrediente nuevo arranque en una porción, y no vacía como hoy (Ángela, 24/11). Si el alimento ya está en otras recetas, arranca en la cantidad que más se usa ahí, como media palta; si no, en 1. Cuando exista la porción de cada alimento (Sprint 13), arranca en esa.
+- [ ] Básicos a mano en el formulario de la receta: la sal y los que se elijan, en chico, para sumarlos con un clic sin buscarlos (Ángela, 24/11, por la sal que va en casi todas las recetas).
 - [ ] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11; estaba en el backlog).
-- [ ] Preparaciones que se producen al cocinar y suman al stock (Notion, 24/11; estaba en el backlog). Por ejemplo, al terminar el hummus se marca cuántas porciones salieron y se suman al «Hummus de garbanzo», que hoy se carga a mano. Debajo de la nota dice «y + que reste porciones»: se confirma en «Cosas por cerrar».
+- [ ] Preparaciones que se producen al cocinar y suman al stock (Notion, 24/11; estaba en el backlog). Por ejemplo, al terminar el hummus se marca cuántas porciones salieron y se suman al «Hummus de garbanzo», que hoy se carga a mano. La línea «y + que reste porciones» de esa nota es el − y el + de la ficha, que pasó al Sprint 10.
 
 ## Sprint 12 - Diseño de Recetas y Compras
 
@@ -238,7 +240,7 @@ Objetivo: Recetas y Compras con diseño propio, como la mesa.
 Trabajo: diseño a conversar con Ángela antes de construir, y después solo app. Tamaño: grande.
 
 - [ ] El recetario como la hoja de un libro.
-- [ ] Compras: cada lugar de compra como una lista hacia abajo, con casillas, como la página «Compras» de Notion, que tiene una columna por lugar. En el celular las columnas no entran lado a lado: se conversa cómo.
+- [ ] Compras: cada lugar de compra como una lista hacia abajo, con casillas, como la página «Compras» de Notion, que tiene una columna por lugar (Ángela lo confirmó el 24/11). También, filtrar por lugar. En el celular, donde las columnas no entran lado a lado, pesa más el filtro: se conversa cómo.
 - [ ] Compras como una bolsa que se levanta, quizás con manija, con animación fluida.
 
 ## Sprint 13 - La mesa y las medidas
@@ -249,6 +251,7 @@ Trabajo: el modelo de medidas, en la app, en los datos y quizás en el backend. 
 
 - [ ] Que la cantidad sea exacta y no termine en 3. Sigue pasando (24/11): lo que se mide se carga en envases de a ¼, y 4 panes de un paquete de 6 no se pueden escribir exactos. El pan de pancho quedó en 3,996 (0,666 × 6) y se ve «0,67 paquetes».
 - [ ] Lo que se mide, también en unidades y no solo en porciones: el pan de pancho y las salchichas, de a uno dentro de su paquete de 6. Va junto con el anterior.
+- [ ] Cuánto es una porción de lo que se mide en gramos o mililitros, para que el − y el + de la ficha vayan de a una porción también ahí: por ejemplo, 1 kg en 5 porciones de 200 g, que de 0,6 baja a 0,4 (Ángela, 24/11). Es un dato nuevo de cada alimento. También sirve para que un ingrediente nuevo arranque en una porción (Sprint 11).
 - [ ] Envases nuevos, en `docs/MEDIDAS.md`, en la app y en los alimentos que los usan (sus dibujos van en la próxima tanda de Astra):
   - frasco largo: el del condimento de limón y pimienta, las especias y las alcaparras;
   - frasco chico: las pasas de uva;
@@ -283,13 +286,15 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [ ] **Próxima tanda para Astra (24/11):** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan:
   - los alimentos sin dibujo, que `npm run sheets -- check` cuenta: hoy son 3, el hummus de garbanzo, el horno y la minipimer;
   - los envases nuevos del Sprint 13: frasco largo, frasco chico, tupper grande, tupper chico y lata;
-  - los íconos del menú «Agregar»: una naranja en vez de la palta y un libro de recetas en vez de la sartén (la naranja de la mesa podría servir mientras tanto). Al llegar, cambiarlos en el menú es chico.
-- [ ] **«y + que reste porciones» (Notion, 24/11):** está debajo de la nota de las preparaciones que se producen. La ficha de cada alimento ya tiene − y +, también la del hummus. ¿Era eso, o es para marcar al cocinar cuántas porciones salieron? Decide: Ángela. Default: lo segundo, en el Sprint 11.
-- [ ] **La cantidad de un ingrediente nuevo en una receta (18/11):** la nota dice «que por default te ponga una unidad». Las filas de una receta no tienen unidad propia (usan la del alimento), así que lo leí como que la cantidad arranque en 1. Decide: Ángela. Default: arranca en 1.
-- [ ] **Emojis como imágenes (18/11):** hoy la app no muestra ningún emoji. Los alimentos tienen su dibujo y las recetas, un plato con sus ingredientes. ¿Pensabas en otro lugar? Decide: Ángela. Default: está cubierto, y se cierra.
-- [ ] **La sal (18/11):** va en casi todas las recetas. Por ejemplo, podría haber básicos que toda receta da por hechos (sal, ¿aceite?): no se cargan en cada una y van a Compras cuando se terminan. Decide: Ángela. Default: así, en el Sprint 11.
-- [ ] **Compras como la lista de Notion (24/11):** tomé como modelo la página «Compras» de Personal / Listas, la que tiene una columna por lugar. ¿Es esa? La nota también dice que esa lista sirve para completar los alimentos de la app. Pero es de febrero, y tiene cosas de la casa, que esperan a la V4. Decide: Ángela. Default: comparo solo la comida con la cocina y te propongo las que falten, para que las apruebes.
-- [ ] **El atlas nuevo en un celular de verdad (24/11):** desde el Sprint 8, los dibujos son una sola imagen de 2912 × 2688 px. Solo se probó en Chrome de escritorio y en un celular simulado. Hace: Ángela, mirando la mesa en el celular.
+  - los íconos del menú «Agregar»: una naranja en vez de la palta y un libro de recetas en vez de la sartén (la naranja de la mesa podría servir mientras tanto). Al llegar, cambiarlos en el menú es chico;
+  - los especieros, que quedaron distintos entre sí porque salieron de dos tandas (Ángela, 24/11). Según los atlas del 22/11, 4 vienen de los retocados (orégano, pimentón ahumado, pimienta negra y provenzal) y 7 de la plancha de la casa (comino, condimento para carne, condimento para verduras, curry, nuez moscada, romero y tajín).
+- [x] **«y + que reste porciones» (Notion, 24/11):** es el − y el + de la ficha, que tienen que ir de a una porción (Ángela, 24/11). Pasó al Sprint 10; lo que se mide en gramos, al Sprint 13.
+- [x] **La cantidad de un ingrediente nuevo en una receta (18/11):** arranca en una porción, o en 1 si no se sabe (Ángela, 24/11). Pasó al Sprint 11.
+- [x] **Emojis como imágenes (18/11):** ya está, porque la app usa dibujos (Ángela, 24/11).
+- [x] **La sal (18/11):** básicos a mano en el formulario de la receta, para sumarlos con un clic (Ángela, 24/11). Pasó al Sprint 11.
+- [x] **Compras como la lista de Notion (24/11):** es la página «Compras» de Personal / Listas, con una columna por lugar, y en el celular con filtro por lugar (Ángela, 24/11). Pasó al Sprint 12.
+- [ ] **La comida de esa lista que falta en la app (24/11):** la propuesta está en el chat del 24/11. Son 17 alimentos, 3 utensilios y 2 insumos, más algunas dudas (variantes veganas y cosas que pueden ser las que ya están). Se cargan por la API, con backup y comparación, cuando Ángela diga cuáles. Decide: Ángela.
+- [x] **El atlas nuevo en un celular de verdad (24/11):** desde el Sprint 8, los dibujos son una sola imagen de 2912 × 2688 px. Ángela miró la mesa en el celular el 24/11: listo.
 - [x] **Página «Old» de Notion:** leída el 18/11. Lo que sirve está en la sección 7 de la revisión y en el backlog.
 - [x] **Modelo de medidas:** B + C (18/11).
 
