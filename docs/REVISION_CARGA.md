@@ -73,6 +73,42 @@ Contestá por número. Si algo no te importa, vale el default.
     - **i. Pochoclos:** los pasos tienen errores de tipeo («Por el maiz», «mesclar», «azucar»). *Default: los corrijo.*
     - **j. Datos que faltan:** 10 de las 15 recetas no tienen pasos y 3 no tienen porciones. Varias no tienen sabor ni ocasión, que van a servir para filtrar. *Default: los completás cuando las edites.*
 
+## Respuestas (24/11)
+
+Ángela contestó el mismo día. Lo que no contestó quedó con su default. Se aplicó por la API de la app, con backup antes y comparación después, y antes se probó en memoria con el backend real.
+
+- **1. Caldo en polvo:** queda. Lo vencido es un aviso para Ángela, y ella decide qué se tira.
+- **2, 3, 4, 6 y 7:** la soja gruesa, el hummus, la yerba, arriba de la cocina y los mercados quedan como están.
+- **5. Harina de garbanzo:** cargada como las de lentejas y arvejas. Ya tiene su dibujo.
+- **8. Dietas, a criterio de Claude:**
+   - Miel, cappuccino y sorrentinos: vegetarianos.
+   - Caldo sabor carne y caldo en polvo: omnívoros. El caldo en polvo junta el de champiñón y el de carne; si se separan, el de champiñón puede tener su propia dieta.
+   - El hummus queda vegetariano, porque Ángela le pone leche. La leche se sumó a su receta.
+   - Las tapas de empanada y la de tarta quedan como estaban. Falta mirar en el paquete si llevan grasa vacuna.
+- **9. Categorías:** van por lo que es cada alimento o por cómo se usa, y nunca por cómo se conserva. Por eso el atún es proteína y la canela queda en dulces, porque va en preparaciones dulces.
+   - Garbanzos a legumbres.
+   - Manzanilla, cappuccino y yerba de menta a infusiones y bebidas.
+   - Choclo cremoso a verduras, como el choclo en lata.
+   - Sacar «Conservas» de la lista pasa al Sprint 9.
+- **10. Latas:** el atún y la lata de lentejas se cuentan en latas.
+- **11. Notas:** la yerba sin la frase de la menta, el choclo «en lata» y el arroz con «Intentar».
+- **12. Recetas:**
+   - **a.** Avocado toast: sartén y un paso al final, «Cocinar el huevo y ponerlo arriba».
+   - **b.** La olla, en los dos fideos.
+   - **c.** Milanesa:
+     - almuerzo y cena, cotidiana;
+     - sartén u horno, como «uno de estos»;
+     - aceite opcional, para la sartén, y olla opcional, para el puré.
+   - **d.** Arroz con verduras: siguen 2 cebollas o 1 atado. Suma aceite, wok y olla, y el verdeo queda sin la nota.
+   - **e.** Coliflor: el orégano y el condimento para carne, opcionales.
+   - **f.** Hummus: minipimer y 50 ml de leche.
+   - **g.** Pizza: horno y pasos. La harina ya trae levadura.
+   - **h.** Tostadas con huevo: quedan.
+   - **i.** Pochoclos: sin errores de tipeo.
+   - **j.** Claude escribió los pasos de las 10 recetas que no tenían. Empiezan con «(claude)», que la app muestra al lado de «Preparación» y no cuenta como paso.
+
+Al mate se le sumó una etiqueta: ahora dice «Vegana sin miel», porque la miel pasó a vegetariana.
+
 ## Esperan una función
 
 Parecen errores, pero ya los anotaste en Notion y van en el Sprint 9:

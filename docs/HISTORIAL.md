@@ -2,6 +2,22 @@
 
 Registro de lo ya hecho. El plan vivo está en [TODO.md](../TODO.md), en la raíz.
 
+## Sprint 7 · Cargar todo (19/11 al 24/11/2026)
+
+La casa entera en la planilla, lugar por lugar, y una revisión de toda la carga. Detalle en [REVISION_CARGA.md](REVISION_CARGA.md).
+
+- [x] Cada lugar de la cocina y las recetas, cargados: los primeros lugares desde las listas de Ángela (19/11), y el resto Ángela desde la app (20/11 al 23/11). Al cierre hay 153 alimentos (147 activos) y 15 recetas.
+- [x] Revisión de la carga (24/11): cada alimento, cada receta y cada dibujo, leídos con el backend y la lógica de la app. Se corrigieron seis nombres, cuatro dietas, el mercado de los utensilios y los dos avisos de Ajustes.
+- [x] Las respuestas de Ángela a la revisión (24/11):
+  - dietas;
+  - categorías por lo que es cada alimento, nunca por cómo se conserva;
+  - latas y notas;
+  - harina de garbanzo, horno y minipimer;
+  - en las recetas, los utensilios que faltaban y la leche del hummus.
+- [x] Las 10 recetas sin pasos los tienen, escritos por Claude. Empiezan con «(claude)», que la app muestra al lado de «Preparación» y no cuenta como paso.
+- [x] Todo por la API de la app, con backup antes y comparación después; antes, cada cambio se probó en memoria con el backend real. Las lecturas en vivo, sin errores.
+- [x] 162 tests, lint y build.
+
 ## Sprint 6 · Auditoría de la planilla (19/11/2026)
 
 La planilla revisada con Ángela, pestaña por pestaña y columna por columna, antes de cargar lo real. Detalle en [AUDITORIA_PLANILLA.md](AUDITORIA_PLANILLA.md).

@@ -164,7 +164,7 @@ De lo que ya está, se corrige el stock y el lugar.
 - [x] Lo que estaba en la planilla y no apareció en ningún lugar: ¿se archiva o queda en 0?
 - [x] Cargar las recetas, una por una, con aprobación antes de guardar.
 - [x] Revisión de la carga (24/11): cada alimento, cada receta y cada dibujo, con la planilla leída por el backend y la lógica de la app. Corregido por la API, con backup y comparación: seis nombres, la dieta del café (ahora «Café con leche» dice «Vegetariana») y la del choclo en lata, dos dietas repetidas, «hypermercado» en los utensilios y los dos avisos de Ajustes. Detalle en `docs/REVISION_CARGA.md`.
-- [ ] **Ángela:** contestar las 12 preguntas de `docs/REVISION_CARGA.md`. Con las respuestas aplicadas, cierra el sprint.
+- [x] **Ángela:** contestar las 12 preguntas de `docs/REVISION_CARGA.md`. Contestadas y aplicadas el 24/11: dietas, categorías por lo que es cada alimento, latas, notas, harina de garbanzo, horno y minipimer, y en las recetas los utensilios que faltaban, la leche del hummus y los pasos de las 10 que no tenían, escritos por Claude y marcados «(claude)». Detalle en `docs/REVISION_CARGA.md`, sección «Respuestas».
 
 ## Sprint 8 - Ilustraciones
 
@@ -175,9 +175,9 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [x] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco. Lo hizo Codex el 22/11, con la foto de los frascos.
 - [x] Armar el prompt para Astra (pedido de Ángela, 19/11). Cada alimento con su dibujo, realista, sin repetir ninguno; lo que va en frasco, dibujado en su frasco. Hecho el 19/11: Ángela pasa las fotos de un lugar, Astra dibuja los productos como son en la foto, en el estilo de los dibujos que ya están. La indicación y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`. Empieza por la heladera.
 - [x] Recortar la plancha, sumarla al atlas y asignar cada dibujo. Lo hizo Codex el 22/11: `household-atlas.webp` (96 dibujos) y `packaging-atlas.webp` (32 retocados), asignados por identificador en `src/utils/foodArtwork.ts`. Revisados uno por uno el 24/11: cada dibujo cae en su alimento, y 143 de los 144 activos tienen el suyo.
-- [ ] El dibujo del hummus de garbanzo, la única preparación activa sin dibujo propio (muestra el plato).
+- [ ] La próxima tanda para Astra: Ángela la pide cuando haya unos 10 alimentos nuevos sin dibujo, o cuando haga falta cambiar algo, como sumar el frasco chico (24/11). Hoy esperan el hummus de garbanzo, el horno y la minipimer.
 - [ ] Rearmar las planchas con lo que se usa. 22 de las 96 celdas del 22/11 quedaron reemplazadas por las retocadas o sin alimento (`pumpkin`), y del atlas original se usan 38 de sus 74 dibujos (entre ellos, los dos íconos del menú). Hoy son 2,2 MB, y solo se precarga el atlas original: los dibujos nuevos pueden aparecer tarde la primera vez.
-- [ ] Avisar cuando un alimento activo no tiene dibujo, por ejemplo en `npm run sheets -- check`. Los dibujos van por identificador: renombrar uno en la planilla lo deja sin dibujo hasta tocar `src/utils/foodArtwork.ts` (pasó con `pumpkin` → `butternut_squash`).
+- [ ] Avisar cuando un alimento activo no tiene dibujo, por ejemplo en `npm run sheets -- check`. Así se sabe cuándo hay 10 para la próxima tanda. Los dibujos van por identificador: renombrar uno en la planilla lo deja sin dibujo hasta tocar `src/utils/foodArtwork.ts` (pasó con `pumpkin` → `butternut_squash`).
 
 ## Sprint 9 - V3
 
@@ -201,6 +201,7 @@ Anotado después, hasta el 24/11:
 
 - [ ] Que ande muy bien en el celular, donde vas a descontar y cocinar, con una interfaz móvil muy linda. Después Ángela la pasa por Fable 5.2.
 - [ ] «A la verdulería» con su color: violeta.
+- [ ] Sacar «Conservas» de las categorías (24/11): cada alimento va por lo que es, no por cómo se conserva. Hoy solo tiene las aceitunas y las alcaparras. Propuesta: alcaparras a condimentos y aceitunas a verduras. Antes conviene que «A la verdulería» salga del mercado del alimento y no de la bandeja de frutas y verduras: hoy, si se terminan, el choclo en lata, el choclo cremoso y el tomate disecado mandarían a la verdulería.
 - [ ] Al guardar un alimento editado, que no se trabe la cocina. La causa (revisión del 24/11): se guardan en fila el alimento, el stock y cada precio, unos 3 a 4 segundos por pedido, con el formulario bloqueado, y los demás cambios esperan su turno. Propuesta: un solo pedido, como `saveRecipe`.
 - [ ] La mesa por lugar: lo que falta de cada lugar va al final de ese lugar, más chico y resaltado, y no todo junto en «Se terminó».
 - [ ] Buscar también por identificador: «soy» encuentra la soja.
@@ -232,6 +233,8 @@ Anotado después, hasta el 24/11:
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).
 - [x] **Papelera de OneDrive:** no hace falta. OneDrive no corre ni tiene cuenta en esta PC, así que la llave nunca salió de acá (18/11).
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
+- [ ] **Tapas de empanada y tapa de tarta (24/11):** el paquete dice con qué grasa están hechas. Con grasa vacuna son omnívoras; con manteca, vegetarianas; con margarina o aceite, veganas. Hoy figuran vegetarianas las de empanada y vegana la de tarta. Decide: Ángela.
+- [ ] **Minipimer (24/11):** ¿dónde se guarda? Quedó «sin lugar fijo». Decide: Ángela.
 - [x] **Página «Old» de Notion:** leída el 18/11. Lo que sirve está en la sección 7 de la revisión y en el backlog.
 - [x] **Modelo de medidas:** B + C (18/11).
 
