@@ -77,7 +77,7 @@ Contestá por número. Si algo no te importa, vale el default.
 
 Ángela contestó el mismo día. Lo que no contestó quedó con su default. Se aplicó por la API de la app, con backup antes y comparación después, y antes se probó en memoria con el backend real.
 
-- **1. Caldo en polvo:** queda. Lo vencido es un aviso para Ángela, y ella decide qué se tira.
+- **1. Caldo en polvo:** queda. Lo vencido es un aviso para Ángela, que decide qué se tira.
 - **2, 3, 4, 6 y 7:** la soja gruesa, el hummus, la yerba, arriba de la cocina y los mercados quedan como están.
 - **5. Harina de garbanzo:** cargada como las de lentejas y arvejas. Ya tiene su dibujo.
 - **8. Dietas, a criterio de Claude:**
