@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 19 (19/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 22 (19/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -163,32 +163,62 @@ De lo que ya está, se corrige el stock y el lugar.
 - [x] Baño
 - [x] Lo que estaba en la planilla y no apareció en ningún lugar: ¿se archiva o queda en 0?
 - [x] Cargar las recetas, una por una, con aprobación antes de guardar.
+- [x] Revisión de la carga (24/11): cada alimento, cada receta y cada dibujo, con la planilla leída por el backend y la lógica de la app. Corregido por la API, con backup y comparación: seis nombres, la dieta del café (ahora «Café con leche» dice «Vegetariana») y la del choclo en lata, dos dietas repetidas, «hypermercado» en los utensilios y los dos avisos de Ajustes. Detalle en `docs/REVISION_CARGA.md`.
+- [ ] **Ángela:** contestar las 12 preguntas de `docs/REVISION_CARGA.md`. Con las respuestas aplicadas, cierra el sprint.
 
 ## Sprint 8 - Ilustraciones
 
 Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
-- [ ] Pasar al repo los scripts de recorte y armado del atlas (hoy están en una carpeta temporal).
-- [ ] Listar los alimentos sin ilustración propia: `docs/ilustraciones/PENDIENTES.md`, que se completa lugar por lugar en el Sprint 7.
-- [ ] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco.
-- [ ] Armar el prompt para Astra (pedido de Ángela, 19/11). Cada alimento con su dibujo, realista, sin repetir ninguno; lo que va en frasco, dibujado en su frasco. Hecho el 19/11: Ángela pasa las fotos de un lugar, Astra dibuja los productos como son en la foto, en el estilo de los dibujos que ya están. La indicación y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`. Empieza por la heladera.
-- [ ] Recortar la plancha, sumarla al atlas y asignar cada dibujo.
+- [ ] Pasar al repo los scripts de recorte y armado del atlas: los de antes y los de Codex del 22/11 (hoy están en carpetas temporales).
+- [x] Listar los alimentos sin ilustración propia: `docs/ilustraciones/PENDIENTES.md`, que se completó lugar por lugar en el Sprint 7.
+- [x] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco. Lo hizo Codex el 22/11, con la foto de los frascos.
+- [x] Armar el prompt para Astra (pedido de Ángela, 19/11). Cada alimento con su dibujo, realista, sin repetir ninguno; lo que va en frasco, dibujado en su frasco. Hecho el 19/11: Ángela pasa las fotos de un lugar, Astra dibuja los productos como son en la foto, en el estilo de los dibujos que ya están. La indicación y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`. Empieza por la heladera.
+- [x] Recortar la plancha, sumarla al atlas y asignar cada dibujo. Lo hizo Codex el 22/11: `household-atlas.webp` (96 dibujos) y `packaging-atlas.webp` (32 retocados), asignados por identificador en `src/utils/foodArtwork.ts`. Revisados uno por uno el 24/11: cada dibujo cae en su alimento, y 143 de los 144 activos tienen el suyo.
+- [ ] El dibujo del hummus de garbanzo, la única preparación activa sin dibujo propio (muestra el plato).
+- [ ] Rearmar las planchas con lo que se usa. 22 de las 96 celdas del 22/11 quedaron reemplazadas por las retocadas o sin alimento (`pumpkin`), y del atlas original se usan 38 dibujos y los íconos del menú. Hoy son 2,2 MB, y solo se precarga el atlas original: los dibujos nuevos pueden aparecer tarde la primera vez.
+- [ ] Avisar cuando un alimento activo no tiene dibujo, por ejemplo en `npm run sheets -- check`. Los dibujos van por identificador: renombrar uno en la planilla lo deja sin dibujo hasta tocar `src/utils/foodArtwork.ts` (pasó con `pumpkin` → `butternut_squash`).
 
 ## Sprint 9 - V3
 
-Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los identificadores se unifican en el Sprint 6 (en inglés, decidido el 19/11) y las fotos de los frascos van en el Sprint 8.
+Objetivo: lo que Ángela anotó en Notion para la V3, el 18/11 y hasta el 24/11, más lo que salió de la revisión de la carga. Los identificadores quedan en inglés (decidido el 19/11), y las fotos de los frascos ya se usaron en el Sprint 8.
+
+Del 18/11:
 
 - [ ] El panel de agregar o editar entra desde la izquierda aunque está a la derecha, y el rebote es tosco: que entre de su lado y suave.
 - [ ] Al tocar afuera del panel de un alimento, a veces no se cierra.
 - [ ] La animación de la mesa da un salto al final, entre el movimiento y cómo queda.
 - [ ] La bandeja que se inclina con el mouse tapa cosas: el título «Frutas y verduras» y la esquina de arriba.
 - [ ] Un loader animado, lindo y profesional.
-- [ ] Que la cantidad sea exacta y no termine en 3. Desde el Sprint 4, lo que se mide se guarda exacto: revisar si sigue pasando.
+- [ ] Que la cantidad sea exacta y no termine en 3. Sigue pasando (24/11): lo que se mide se carga en envases de a ¼, y 4 panes de un paquete de 6 no se pueden escribir exactos. El pan de pancho quedó en 3,996 (0,666 × 6) y se ve «0,67 paquetes». Va junto con las unidades, más abajo.
 - [ ] Emojis como imágenes: a conversar dónde.
 - [ ] Recetas y Compras con diseño propio, como la mesa: Recetas como la hoja de un libro; Compras como una bolsa que se levanta, quizás con manija, con animación fluida.
 - [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba.
 - [ ] Compras: cada lugar de compra como una lista vertical, como la lista del súper de Notion. Esa lista también sirve para completar alimentos.
 - [ ] Menú «Agregar»: una naranja en vez de la palta y un libro de recetas en vez de la sartén (los dibuja Astra).
+
+Anotado después, hasta el 24/11:
+
+- [ ] Que ande muy bien en el celular, donde vas a descontar y cocinar, con una interfaz móvil muy linda. Después Ángela la pasa por Fable 5.2.
+- [ ] «A la verdulería» con su color: violeta.
+- [ ] Al guardar un alimento editado, que no se trabe la cocina. La causa (revisión del 24/11): se guardan en fila el alimento, el stock y cada precio, unos 3 a 4 segundos por pedido, con el formulario bloqueado, y los demás cambios esperan su turno. Propuesta: un solo pedido, como `saveRecipe`.
+- [ ] La mesa por lugar: lo que falta de cada lugar va al final de ese lugar, más chico y resaltado, y no todo junto en «Se terminó».
+- [ ] Buscar también por identificador: «soy» encuentra la soja.
+- [ ] En el identificador, un espacio se vuelve guion bajo.
+- [ ] Lo que se mide, también en unidades y no solo en porciones: el pan de pancho y las salchichas, de a uno dentro de su paquete de 6.
+- [ ] Envases nuevos:
+  - frasco largo: el del condimento de limón y pimienta, las especias y las alcaparras;
+  - frasco chico: las pasas de uva;
+  - tupper grande y tupper chico;
+  - lata, para lo que va por estado: las harinas de lentejas y de arvejas.
+- [ ] La sal, que va en casi todas las recetas: a conversar. Por ejemplo, básicos que toda receta da por hechos (sal, ¿aceite?), que no se cargan en cada una y van a Compras cuando se terminan.
+- [ ] Sabor «amargo», para el mate (hoy figura umami).
+- [ ] Recetas: crear un alimento sin salir del formulario de la receta.
+- [ ] Recetas: al buscar un alimento, poder dividirlos por tipo o por lugar.
+- [ ] Recetas: que cada ingrediente arranque con una unidad; si no es así, se cambia.
+- [ ] Duplicar una receta para usarla de base.
+- [ ] Recetas según la hora del día (estaba en el backlog, desde la v1).
+- [ ] Una receta al azar entre las que se pueden cocinar, con filtros (estaba en el backlog, desde la v1).
 
 ## Cosas por cerrar
 
@@ -198,7 +228,7 @@ Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los identificadores se 
 - [x] **Lecturas con clave:** sí (18/11), hecho en la versión 16. Cierra que cualquiera vea la cocina; un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva datos.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). Porciones por frasco confirmadas el 19/11: arroz 4, cereales 15; cereales de chocolate 3 y maíz 20 salen de las recetas.
-- [ ] **Lentejas:** quedaron en 3 latas. «Lata de lentejas» tenía 1, cargada el 18/11: si es otra lata, son 4. Decide: Ángela. Default: 3.
+- [x] **Lentejas:** se resolvió en la carga. Ángela cargó lo real el 20/11: 2 bolsas de lentejas secas y 1 lata.
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).
 - [x] **Papelera de OneDrive:** no hace falta. OneDrive no corre ni tiene cuenta en esta PC, así que la llave nunca salió de acá (18/11).
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
@@ -211,14 +241,13 @@ Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los identificadores se 
 - [ ] Recetas: ordenar y filtrar por casi todas las columnas: tiempo, dificultad, momento del día, ocasión, sabor y dieta (pedido de Ángela, 19/11). La auditoría deja las columnas listas.
 - [ ] Historial de lo comprado y lo cocinado, con fecha y «deshacer» (estaba en la v1).
 - [ ] Limitador de comidas, por ejemplo «un helado por mes», sobre el historial (estaba en la v1).
-- [ ] Receta al azar entre las que se pueden cocinar, con filtros (estaba hecha en la v1).
-- [ ] Sugerir recetas según la hora del día y armar el día completo (estaba en la v1).
+- [ ] Armar el día completo de comidas (estaba en la v1). Las recetas según la hora y la receta al azar pasaron al Sprint 9.
 - [ ] Puntaje de recetas y dificultad en estrellas (estaban en la v1).
 - [ ] Marca de saludable (estaba en la v1).
 - [ ] Mesa en modo lista con detalles (estaba en la v1).
 - [ ] Filtro por dieta en la mesa, con el `diet` que ya está cargado (estaba en la v1).
 - [ ] Lista de compras propia: agregar a mano, aunque nunca haya estado en el inventario; cantidades y «compré todo esto» (estaba en la v1).
-- [ ] Preparaciones que se producen al cocinar y suman al stock.
+- [ ] Preparaciones que se producen al cocinar y suman al stock. El hummus ya es una: hoy su stock se carga a mano.
 - [ ] Un vencimiento por compra.
 - [ ] Historial de precios y costo por receta.
 - [ ] Precios en la medida del alimento: un precio por kilo para algo que se cuenta en unidades (M5).
@@ -227,6 +256,8 @@ Objetivo: lo que Ángela anotó en Notion el 18/11 (V3). Los identificadores se 
 - [ ] Español e inglés (estaba en la v1).
 - [ ] Más personas: Ángela, Aldi y su hermana (V4). Pregunta de Ángela: ¿cuánto cuesta? Compartir esta cocina no cuesta nada: alcanza con darles la clave. Cocinas separadas, o saber quién hizo qué, es trabajo nuevo, siempre dentro de lo gratis de Google.
 - [ ] Cosas de la casa (jabón, jabón líquido para la ropa, dentífrico) en otra parte de la app o más abajo (V4).
-- [ ] La app instalable como APK (V4).
+- [x] La app instalable como APK (V4). Ya se instala: tiene manifest e íconos desde la v1, y Chrome lo ofrece solo. En iPhone se instala desde Safari › Compartir › «Agregar a inicio» (24/11).
 - [ ] Que la puerta sea una heladera (V4).
+- [ ] Un anotador de peso (V4).
+- [ ] Recetas tipo infusión (mate, café, té) que se suman al final de otra, como el café con leche después de las tostadas (V4).
 - [ ] Ideas de más adelante: `docs/POST_MVP.md`.
