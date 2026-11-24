@@ -2,6 +2,18 @@
 
 Registro de lo ya hecho. El plan vivo está en [TODO.md](../TODO.md), en la raíz.
 
+## Sprint 8 · Ilustraciones (19/11 al 24/11/2026)
+
+Cada alimento con su dibujo, en el mismo estilo, y todos en un solo atlas. Cómo se suman más: «Ilustraciones» en [DESIGN_DIRECTION.md](DESIGN_DIRECTION.md).
+
+- [x] El prompt para Astra con las fotos de cada lugar de la casa (19/11). Con eso, el 22/11 Codex sumó 96 dibujos y 32 retocados en sus envases.
+- [x] Revisados uno por uno en la revisión de la carga (24/11): cada dibujo cae en su alimento.
+- [x] Un solo atlas de 1,5 MB (eran tres, de 2,2 MB), precargado entero, con los 147 dibujos que se usan. Cada dibujo, sin pérdida y con el id de su alimento, en `docs/ilustraciones/dibujos/`. Comparado alimento por alimento con el de antes: el alfa idéntico y el color a 36 dB en el peor caso.
+- [x] `npm run atlas`: recorta una plancha nueva, saca dibujos de un atlas viejo y arma el atlas. Rehace los scripts del 17/11, que seguían en una carpeta temporal; los de Codex del 22/11 no aparecieron, y este los reemplaza.
+- [x] `npm run sheets -- check` avisa qué alimentos activos no tienen dibujo (hoy 3: hummus de garbanzo, horno y minipimer) y qué dibujo se quedó sin alimento.
+- [x] De la revisión: la minipimer va en bajo mesada.
+- [x] 169 tests, lint y build.
+
 ## Sprint 7 · Cargar todo (19/11 al 24/11/2026)
 
 La casa entera en la planilla, lugar por lugar, y una revisión de toda la carga. Detalle en [REVISION_CARGA.md](REVISION_CARGA.md).

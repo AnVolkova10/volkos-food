@@ -170,14 +170,16 @@ De lo que ya está, se corrige el stock y el lugar.
 
 Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 
-- [ ] Pasar al repo los scripts de recorte y armado del atlas: los de antes y los de Codex del 22/11 (hoy están en carpetas temporales).
+- [x] Pasar al repo los scripts de recorte y armado del atlas. Hecho el 24/11: `npm run atlas` (`scripts/atlas.mjs`) recorta una plancha nueva por la silueta de cada objeto, saca dibujos de un atlas viejo y arma el atlas. Rehace los del 17/11, que seguían en una carpeta temporal. Los de Codex del 22/11 no aparecieron en las carpetas temporales (en el historial de Codex no busqué), y este los reemplaza.
 - [x] Listar los alimentos sin ilustración propia: `docs/ilustraciones/PENDIENTES.md`, que se completó lugar por lugar en el Sprint 7.
 - [x] Dibujar los envases de `docs/MEDIDAS.md` (frasco grande, frasco mediano, especiero, pote de plástico) para lo que va en frasco. Lo hizo Codex el 22/11, con la foto de los frascos.
 - [x] Armar el prompt para Astra (pedido de Ángela, 19/11). Cada alimento con su dibujo, realista, sin repetir ninguno; lo que va en frasco, dibujado en su frasco. Hecho el 19/11: Ángela pasa las fotos de un lugar, Astra dibuja los productos como son en la foto, en el estilo de los dibujos que ya están. La indicación y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`. Empieza por la heladera.
 - [x] Recortar la plancha, sumarla al atlas y asignar cada dibujo. Lo hizo Codex el 22/11: `household-atlas.webp` (96 dibujos) y `packaging-atlas.webp` (32 retocados), asignados por identificador en `src/utils/foodArtwork.ts`. Revisados uno por uno el 24/11: cada dibujo cae en su alimento, y 143 de los 144 activos tienen el suyo.
-- [ ] La próxima tanda para Astra: Ángela la pide cuando haya unos 10 alimentos nuevos sin dibujo, o cuando haga falta cambiar algo, como sumar el frasco chico (24/11). Hoy esperan el hummus de garbanzo, el horno y la minipimer.
-- [ ] Rearmar las planchas con lo que se usa. 22 de las 96 celdas del 22/11 quedaron reemplazadas por las retocadas o sin alimento (`pumpkin`), y del atlas original se usan 38 de sus 74 dibujos (entre ellos, los dos íconos del menú). Hoy son 2,2 MB, y solo se precarga el atlas original: los dibujos nuevos pueden aparecer tarde la primera vez.
-- [ ] Avisar cuando un alimento activo no tiene dibujo, por ejemplo en `npm run sheets -- check`. Así se sabe cuándo hay 10 para la próxima tanda. Los dibujos van por identificador: renombrar uno en la planilla lo deja sin dibujo hasta tocar `src/utils/foodArtwork.ts` (pasó con `pumpkin` → `butternut_squash`).
+- [x] Rearmar las planchas con lo que se usa. Antes eran tres atlas (2,2 MB): 22 de las 96 celdas del 22/11 habían quedado reemplazadas por las retocadas o sin alimento (`pumpkin`), y del atlas original se usaban 38 de sus 74 dibujos. Además, solo se precargaba el original, así que los dibujos nuevos podían aparecer tarde. Hecho el 24/11:
+  - un solo atlas de 1,5 MB con los 147 dibujos que se usan, precargado entero;
+  - cada dibujo, guardado sin pérdida en `docs/ilustraciones/dibujos/` con el id de su alimento como nombre;
+  - comparado alimento por alimento con su dibujo de antes: cada uno tiene el mismo, sin diferencias a la vista.
+- [x] Avisar cuando un alimento activo no tiene dibujo. Hecho el 24/11: `npm run sheets -- check` los lista (hoy 3), y así se sabe cuándo hay 10 para la próxima tanda. También avisa de un dibujo cuyo id ya no está en la planilla, como pasó con `pumpkin` → `butternut_squash`. La próxima tanda pasó a «Cosas por cerrar».
 
 ## Sprint 9 - V3
 
@@ -234,7 +236,8 @@ Anotado después, hasta el 24/11:
 - [x] **Papelera de OneDrive:** no hace falta. OneDrive no corre ni tiene cuenta en esta PC, así que la llave nunca salió de acá (18/11).
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
 - [ ] **Tapas de empanada y tapa de tarta (24/11):** el paquete dice con qué grasa están hechas. Con grasa vacuna son omnívoras; con manteca, vegetarianas; con margarina o aceite, veganas. Hoy figuran vegetarianas las de empanada y vegana la de tarta. Decide: Ángela.
-- [ ] **Minipimer (24/11):** ¿dónde se guarda? Quedó «sin lugar fijo». Decide: Ángela.
+- [x] **Minipimer (24/11):** va en bajo mesada, dijo Ángela. Cargado por la API el 24/11.
+- [ ] **Próxima tanda para Astra (24/11):** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo, como sumar el frasco chico. `npm run sheets -- check` dice cuántos faltan; hoy son 3: el hummus de garbanzo, el horno y la minipimer. Decide: Ángela. Default: hasta entonces, cada uno muestra el símbolo de su tipo.
 - [x] **Página «Old» de Notion:** leída el 18/11. Lo que sirve está en la sección 7 de la revisión y en el backlog.
 - [x] **Modelo de medidas:** B + C (18/11).
 

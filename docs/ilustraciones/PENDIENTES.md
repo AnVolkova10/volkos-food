@@ -2,6 +2,8 @@
 
 **Actualización del 22/11/2026:** los 135 ingredientes activos de la planilla ya tienen ilustración. Se conservaron 39 dibujos y se incorporaron 96 en `src/assets/household-atlas.webp`, con los envases de casa. La lista de abajo queda como registro del relevamiento anterior; no es la cola actual de producción. Los archivados no formaron parte de esta tanda.
 
+**Desde el 24/11:** cada dibujo está en su propio archivo en `docs/ilustraciones/dibujos/`, con el id de su alimento, y la app los carga todos en un solo atlas. Los que faltan los dice `npm run sheets -- check`: hoy, el hummus de garbanzo, el horno y la minipimer.
+
 La lista para Astra. Se completa lugar por lugar en el Sprint 7, y cuando estén todos los lugares se le pide a Astra exactamente qué dibujar: la lista en orden y, para cada envase, la foto del producto. Así lo acordamos con Ángela el 19/11. La indicación base y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`.
 
 ## Sin dibujo propio
