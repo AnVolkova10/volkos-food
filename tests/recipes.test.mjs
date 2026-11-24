@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { readInstructions } from '../src/domain/instructions.ts';
 import { combineRepeatedRows } from '../src/domain/recipeRows.ts';
 import { buildEditFormValues, buildSaveRecipePayload, validateRecipeForm } from '../src/screens/recipeFormModel.ts';
 import { kitchen, loadBackend, table } from './backend/harness.mjs';
@@ -95,4 +96,14 @@ test('an archived food in a recipe being edited is named, and has to go before s
   const itemById = new Map(data.items.map(item => [item.id, item]));
   const form = buildEditFormValues(data.recipes.find(entry => entry.id === 'butter_pasta'), data.recipeItems);
   assert.deepEqual(validateRecipeForm(form, data.recipes, itemById, 'butter_pasta'), ['Frasco viejo está archivado: quitalo, o recuperalo desde Ajustes.']);
+});
+
+// 24/11: the steps Claude writes start with «(claude)», which says who wrote them and is not a step.
+test('a first line all in parentheses signs the steps and is not one of them', () => {
+  assert.deepEqual(readInstructions('(claude)\nHervir el agua.\n2. Echar los fideos.\n'), { byline: '(claude)', steps: ['Hervir el agua.', 'Echar los fideos.'] });
+  // Only the first line, and only when the parentheses are all it has.
+  assert.deepEqual(readInstructions('(Opcional) Rallar el queso.\nServir.'), { byline: '', steps: ['(Opcional) Rallar el queso.', 'Servir.'] });
+  assert.deepEqual(readInstructions('Servir.\n(claude)'), { byline: '', steps: ['Servir.', '(claude)'] });
+  assert.deepEqual(readInstructions('Poner el azúcar, mezclar (que no se queme).'), { byline: '', steps: ['Poner el azúcar, mezclar (que no se queme).'] });
+  assert.deepEqual(readInstructions(''), { byline: '', steps: [] });
 });

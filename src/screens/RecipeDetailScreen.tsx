@@ -9,6 +9,7 @@ import ui from '@/components/ui.module.css';
 import { DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS } from '@/consts';
 import { buildAvailableRecipes } from '@/domain/availability';
 import { dietLabel, recipeDiet } from '@/domain/diet';
+import { readInstructions } from '@/domain/instructions';
 import { formatStock, isByState } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { AvailableRecipe } from '@/types';
@@ -97,7 +98,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   // An archived recipe says so once, with a way back, instead of listing it as a data problem.
   const notices = archived ? [] : buildNotices(view, [...availability.issues, ...recipeItemsStatus.issues], rows.filter(row => !row.item))
     .filter(notice => !SHOWN_ELSEWHERE.test(notice));
-  const steps = recipe.instructions.split('\n').map(line => line.replace(/^\s*\d+[.)-]\s*/, '').trim()).filter(Boolean);
+  const { byline, steps } = readInstructions(recipe.instructions);
   const missing = archived ? '' : getMissingText(view);
 
   return (
@@ -159,7 +160,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
           {steps.length > 0 || recipe.notes ? (
             <div>
               {steps.length > 0 ? <>
-                <h2 className={page.sectionTitle}>Preparación</h2>
+                <h2 className={page.sectionTitle}>Preparación{byline ? <span className={styles.byline}>{byline}</span> : null}</h2>
                 <ol className={styles.steps}>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
               </> : null}
               {recipe.notes ? <>
