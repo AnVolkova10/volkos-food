@@ -1,7 +1,8 @@
 // Direct access to the Volko's Food spreadsheet through a Google service account, without Apps Script.
 // Create things through the app's API, which validates them; use this to read, back up and fix.
 //
-//   npm run sheets -- check                                 title, tabs and headers against the backend (read only)
+//   npm run sheets -- check                                 title, tabs and headers against the backend, and the
+//                                                           active foods without a drawing (read only)
 //   npm run sheets -- read <Tab> [column=value ...]         rows as JSON with their sheet row (read only)
 //   npm run sheets -- backup                                every tab into .sheets-backups/ (read only)
 //   npm run sheets -- set <Tab> <key=value ...> '<json>'    change cells of the one row the keys match
@@ -25,6 +26,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
+import { DRAWN_IDS } from '../src/utils/foodArtwork.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GOOGLE_API = 'https://sheets.googleapis.com/v4';
@@ -259,6 +261,7 @@ async function check(client) {
   const meta = await client.meta();
   console.log(`Spreadsheet: ${meta.title}`);
   let problems = 0;
+  let items = null;
   for (const [title, expected] of Object.entries(schema)) {
     if (!meta.tabs.some(tab => tab.title === title)) {
       console.log(`  ✗ ${title}: missing tab`);
@@ -266,6 +269,7 @@ async function check(client) {
       continue;
     }
     const { headers, rows } = await client.tab(title);
+    if (title === 'Items') items = rows.map(({ values }) => values);
     const missing = expected.filter(header => !headers.includes(header));
     const extra = headers.filter(header => header && !expected.includes(header));
     const filled = rows.filter(({ values }) => Object.values(values).some(value => value !== '')).length;
@@ -275,7 +279,26 @@ async function check(client) {
   }
   const others = meta.tabs.map(tab => tab.title).filter(title => !schema[title]);
   if (others.length) console.log(`  Other tabs: ${others.join(', ')}`);
+  if (items) {
+    const { missing, orphans } = drawingsNotice(items);
+    console.log(missing.length
+      ? `Drawings: ${missing.length} active food(s) without one, shown with their category's symbol (the next batch for Astra goes at about 10): ${missing.map(item => `${item.name} (${item.id})`).join(', ')}`
+      : 'Drawings: every active food has one');
+    if (orphans.length) console.log(`  Drawings whose id is in no row (renamed or deleted?): ${orphans.join(', ')}`);
+  }
   if (problems) fail(`${problems} tab(s) do not match the backend.`);
+}
+
+// The drawings (docs/DESIGN_DIRECTION.md, «Ilustraciones») go by id: the active foods that have none, and drawings
+// whose food is no longer in the sheet, as when an id is renamed. A notice, never a failure: new foods wait for the
+// next batch, which Ángela asks for at about 10 (24/11).
+export function drawingsNotice(items, drawn = DRAWN_IDS) {
+  const has = new Set(drawn);
+  const ids = new Set(items.map(item => item.id));
+  return {
+    missing: items.filter(item => item.id && !isArchived(item) && !has.has(item.id)),
+    orphans: drawn.filter(id => !ids.has(id)),
+  };
 }
 
 async function setRow(client, config, tab, args, flags) {

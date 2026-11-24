@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { after, before, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { backendSchema, columnName, movesFor, rowOrder, toCell } from '../scripts/sheets.mjs';
+import { backendSchema, columnName, drawingsNotice, movesFor, rowOrder, toCell } from '../scripts/sheets.mjs';
 
 // The script runs against a local stand-in for Google's token and Sheets endpoints. This proves the script
 // keeps its own rules (keys, previews, backups, typed cells); it cannot prove Google answers the same way.
@@ -177,6 +177,28 @@ test('check compares the spreadsheet with the backend using a read-only token', 
   const broken = await sheets('check');
   assert.equal(broken.ok, false);
   assert.match(broken.out, /✗ Recipes: .*missing active/);
+});
+
+test('the drawings notice: active foods without a drawing, and drawings whose food is gone', () => {
+  const items = [
+    { id: 'egg', name: 'Huevo', active: true },
+    { id: 'oven', name: 'Horno', active: true },
+    { id: 'lime', name: 'Lima', active: false },
+    { id: 'old_jar', name: 'Frasco viejo', active: 'FALSE' },
+  ];
+  const { missing, orphans } = drawingsNotice(items, ['egg', 'lime', 'pumpkin']);
+  assert.deepEqual(missing.map(item => item.id), ['oven'], 'an archived food without a drawing is not counted');
+  assert.deepEqual(orphans, ['pumpkin'], 'renamed to butternut_squash on 22/11: its drawing no longer had a food');
+});
+
+test('check lists the active foods without a drawing and still passes', async () => {
+  const row = values => schema.Items.map(header => values[header] ?? '');
+  tabs.Items.values.push(row({ id: 'not_drawn_yet', name: 'Sin dibujo', kind: 'ingredient', cat: 'other', active: true }));
+  tabs.Items.values.push(row({ id: 'archived_one', name: 'Archivado', kind: 'ingredient', cat: 'other', active: false }));
+  const result = await sheets('check');
+  assert.ok(result.ok, result.out);
+  assert.match(result.out, /Drawings: 1 active food\(s\) without one.*: Sin dibujo \(not_drawn_yet\)$/m);
+  assert.doesNotMatch(result.out, /Archivado/);
 });
 
 test('read finds rows by column and says which sheet row they are', async () => {

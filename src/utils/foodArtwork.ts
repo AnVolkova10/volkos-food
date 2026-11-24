@@ -174,6 +174,9 @@ function registerCells(cells: [string, number][], sheet: HouseholdSprite['househ
 registerCells(householdCells, 'original');
 registerCells(packagingCells, 'packaging');
 
+// Every id with a drawing: `npm run sheets -- check` lists the active foods that have none.
+export const DRAWN_IDS = [...new Set([...Object.keys(ITEM_ARTWORK), ...household.keys()])];
+
 const tokenize = (value: string) => value
   .normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
   .split(/[^a-z0-9]+/).filter(Boolean)
