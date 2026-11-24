@@ -1,16 +1,12 @@
 import type { CSSProperties, ReactNode } from 'react';
 import atlasUrl from '@/assets/food-atlas.webp';
-import householdUrl from '@/assets/household-atlas.webp';
-import packagingUrl from '@/assets/packaging-atlas.webp';
-import { artworkByKey, artworkFor, ATLAS_COLUMNS, ATLAS_ROWS, HOUSEHOLD_COLUMNS, HOUSEHOLD_ROWS, PACKAGING_ROWS, fallbackSymbol } from '@/utils/foodArtwork';
-import type { FallbackSymbol } from '@/utils/foodArtwork';
+import { artworkFor, ATLAS_COLUMNS, ATLAS_ROWS, fallbackSymbol } from '@/utils/foodArtwork';
+import type { Artwork, FallbackSymbol } from '@/utils/foodArtwork';
 import styles from './FoodVisual.module.css';
 
 type FoodVisualProps = {
   // The food: its drawing comes from its id. Without one, or before it is drawn, its category's symbol.
   id?: string;
-  // A drawing of the atlas by name, for what is not a food (the icons of the menu).
-  art?: string;
   category?: string;
   kind?: string;
   // Share of the object that is left (0–1). A started one keeps its whole shape, in grey.
@@ -19,8 +15,8 @@ type FoodVisualProps = {
   className?: string;
 };
 
-export function FoodVisual({ id = '', art = '', category = '', kind = 'ingredient', fill = 1, ghost = false, className }: FoodVisualProps) {
-  const artwork = art ? artworkByKey(art) : artworkFor(id);
+export function FoodVisual({ id = '', category = '', kind = 'ingredient', fill = 1, ghost = false, className }: FoodVisualProps) {
+  const artwork = artworkFor(id);
   const height = artwork ? artwork.height : 84;
 
   const content: ReactNode = artwork
@@ -43,25 +39,20 @@ export function FoodVisual({ id = '', art = '', category = '', kind = 'ingredien
 
 const FRACTION_STYLE: 'grey' | 'level' = 'level';
 
-function spriteStyle(artwork: NonNullable<ReturnType<typeof artworkFor>>): CSSProperties {
-  const atlas = 'household' in artwork ? artwork.household : 'classic';
-  const { url, columns, rows } = spriteSheets[atlas];
-  const column = artwork.index % columns;
-  const row = Math.floor(artwork.index / columns);
+// The cell's place as a share of the room the atlas has to move: 0% is the first column or row, 100% the last.
+const placeOf = (at: number, count: number) => (count > 1 ? (at / (count - 1)) * 100 : 0);
+
+function spriteStyle(artwork: Artwork): CSSProperties {
+  const column = artwork.index % ATLAS_COLUMNS;
+  const row = Math.floor(artwork.index / ATLAS_COLUMNS);
   return {
-    backgroundImage: `url("${url}")`,
-    backgroundSize: `${columns * 100}% ${rows * 100}%`,
-    backgroundPosition: `${(column / (columns - 1)) * 100}% ${(row / (rows - 1)) * 100}%`,
+    backgroundImage: `url("${atlasUrl}")`,
+    backgroundSize: `${ATLAS_COLUMNS * 100}% ${ATLAS_ROWS * 100}%`,
+    backgroundPosition: `${placeOf(column, ATLAS_COLUMNS)}% ${placeOf(row, ATLAS_ROWS)}%`,
   };
 }
 
-const spriteSheets = {
-  classic: { url: atlasUrl, columns: ATLAS_COLUMNS, rows: ATLAS_ROWS },
-  original: { url: householdUrl, columns: HOUSEHOLD_COLUMNS, rows: HOUSEHOLD_ROWS },
-  packaging: { url: packagingUrl, columns: HOUSEHOLD_COLUMNS, rows: PACKAGING_ROWS },
-};
-
-// Fetch the atlas while the data is still on its way.
+// Fetch the atlas, with every drawing in it, while the data is still on its way.
 new Image().src = atlasUrl;
 
 // Own drawings for anything without an illustration yet.

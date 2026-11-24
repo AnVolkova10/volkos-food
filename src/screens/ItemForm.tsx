@@ -14,7 +14,7 @@ import { formatStock } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, ItemKind, ItemTrack } from '@/types';
 import { toDateInput } from '@/utils/dates';
-import { guessArtwork } from '@/utils/foodArtwork';
+import { guessByName } from '@/utils/foodArtwork';
 import type { FoodFamily } from '@/utils/foodArtwork';
 import { formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
 import { capitalize, normalizeText } from '@/utils/text';
@@ -99,7 +99,7 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
   const applyName = (name: string) => {
     setForm(current => {
       // A known name suggests the kind, category and way of following; the id is never made up from it (19/11).
-      const guess = !isEdit && !categoryWasChosen.current ? guessArtwork(name) : null;
+      const guess = !isEdit && !categoryWasChosen.current ? guessByName(name) : null;
       const defaults = guess ? FAMILY_DEFAULTS[guess.family] : null;
       return {
         ...current,

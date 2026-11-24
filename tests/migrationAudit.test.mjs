@@ -48,11 +48,11 @@ test('nothing on screen moves: same tray, same drawing, same group for every rec
   const data = read(migrated).data;
   const trays = Object.fromEntries(Object.entries(fixture.before.trays).map(([id, tray]) => [itemId(id), tray]));
   assert.deepEqual(Object.fromEntries(data.items.map(item => [item.id, familyOf(item)])), trays, 'the tray now comes from the category');
-  for (const [id, drawing] of Object.entries(fixture.before.drawings)) {
-    const sprite = artworkFor(itemId(id));
-    assert.equal(sprite?.key, sprite?.household ? itemId(id) : drawing, `${id} keeps its own or legacy drawing`);
-  }
-  for (const id of ['eggplant', 'pumpkin', 'curry']) assert.equal(artworkFor(id)?.key, id);
+  // Every food that had a drawing still has one. Since 24/11 the drawings go by id, one per food; when the atlas was
+  // rebuilt that day, each food's picture was compared with the one it had.
+  for (const id of Object.keys(fixture.before.drawings)) assert.equal(artworkFor(itemId(id))?.key, itemId(id), `${id} keeps a drawing`);
+  // These had none and got theirs on 22/11, with pumpkin, which is butternut_squash since then.
+  for (const id of ['eggplant', 'curry']) assert.equal(artworkFor(id)?.key, id);
   const states = Object.fromEntries(Object.entries(fixture.before.states).map(([id, state]) => [recipeId(id), state]));
   assert.deepEqual(Object.fromEntries(buildAvailableRecipes(data).map(entry => [entry.recipe.id, entry.availabilityState])), states);
 });

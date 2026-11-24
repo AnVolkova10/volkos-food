@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { daysUntil, toDateInput } from '../src/utils/dates.ts';
-import { artworkByKey, artworkFor, familyOf, guessArtwork, ITEM_ARTWORK } from '../src/utils/foodArtwork.ts';
+import { artworkFor, familyOf, guessByName } from '../src/utils/foodArtwork.ts';
 import { editableQuantity, formatQuantity, parseQuantity, quantityBadge, roundQuantity, stackOf } from '../src/utils/quantity.ts';
 import { badgeFor, formatMeasure, formatStock, splitRunningOut, stackFor, stockStatus, stockView, storedFromShown, toShown, toStored, trackOf } from '../src/domain/measures.ts';
 import { buildEntries, buildTable, OUT_GROUP } from '../src/utils/tableModel.ts';
@@ -79,24 +79,21 @@ test('what goes by state is drawn whole, a little when it runs low, and with no 
 });
 
 test('a food\'s drawing comes from its id, never from its name', () => {
-  assert.equal(artworkFor('egg').key, 'huevo');
-  assert.equal(artworkFor('red_onion').key, 'cebolla morada');
-  assert.equal(artworkFor('canned_lentils').key, 'canned_lentils');
-  assert.equal(artworkFor('fennel').key, 'fennel');
+  assert.equal(artworkFor('egg').key, 'egg');
+  assert.equal(artworkFor('red_onion').key, 'red_onion');
   assert.notEqual(artworkFor('textured_soy_chunks').index, artworkFor('textured_soy_mince').index);
+  assert.notEqual(artworkFor('oil').index, artworkFor('olive_oil').index, 'each food has its own');
   assert.equal(artworkFor('not_drawn_yet'), null);
-  assert.equal(artworkFor('carrot').key, 'zanahoria', 'a food added later takes a drawing the atlas already had');
-  // Every drawing of the map exists in the atlas.
-  for (const [id, key] of Object.entries(ITEM_ARTWORK)) assert.ok(artworkByKey(key), `${id} → ${key}`);
-  assert.equal(artworkByKey('palta').key, 'palta', 'the icons of the menu ask by name');
+  assert.equal(artworkFor('pumpkin'), null, 'butternut_squash since 22/11, with a drawing of its own');
+  assert.ok(artworkFor('avocado') && artworkFor('frying_pan'), 'the icons of the menu');
 });
 
 test('typing a known name suggests its tray: the head noun wins', () => {
-  assert.equal(guessArtwork('Lata de lentejas').key, 'atun');
-  assert.equal(guessArtwork('Cebolla Morada').key, 'cebolla morada');
-  assert.equal(guessArtwork('Cebollas').key, 'cebolla');
-  assert.equal(guessArtwork('Aceite de oliva extra virgen').family, 'sauces');
-  assert.equal(guessArtwork('Salsa picante'), null);
+  assert.equal(guessByName('Lata de lentejas').key, 'atun');
+  assert.equal(guessByName('Cebolla Morada').key, 'cebolla morada');
+  assert.equal(guessByName('Cebollas').key, 'cebolla');
+  assert.equal(guessByName('Aceite de oliva extra virgen').family, 'sauces');
+  assert.equal(guessByName('Salsa picante'), null);
 });
 
 test('a food sits in the tray of its category', () => {

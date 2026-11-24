@@ -1,6 +1,20 @@
 import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { bleedEdges, CELL, cellsSource, cutSheet, heightOf } from '../scripts/atlas.mjs';
+import { ATLAS_CELLS, ATLAS_COLUMNS } from '../src/utils/atlasCells.ts';
+
+test('the atlas the app loads is the one built from the drawings', () => {
+  const ids = ATLAS_CELLS.map(([id]) => id);
+  const drawings = readdirSync(new URL('../docs/ilustraciones/dibujos/', import.meta.url))
+    .filter(name => name.endsWith('.webp')).map(name => name.slice(0, -'.webp'.length)).sort();
+  assert.deepEqual(ids, drawings, 'one cell per drawing: after adding or renaming one, run npm run atlas -- pack');
+  const webp = readFileSync(new URL('../src/assets/food-atlas.webp', import.meta.url));
+  assert.equal(webp.toString('ascii', 12, 16), 'VP8X', 'a WebP with alpha');
+  const size = [1 + webp.readUIntLE(24, 3), 1 + webp.readUIntLE(27, 3)];
+  assert.deepEqual(size, [ATLAS_COLUMNS * CELL, Math.ceil(ids.length / ATLAS_COLUMNS) * CELL]);
+  assert.ok(Math.max(...size) <= 4096, 'some phones do not draw an image larger than 4096 px whole');
+});
 
 // A sheet of 2 × 1 cells of 40 px, painted by hand.
 function sheet() {
