@@ -284,7 +284,7 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [ ] **Tapas de empanada y tapa de tarta (24/11):** el paquete dice con qué grasa están hechas. Con grasa vacuna son omnívoras; con manteca, vegetarianas; con margarina o aceite, veganas. Hoy figuran vegetarianas las de empanada y vegana la de tarta. Decide: Ángela.
 - [x] **Minipimer (24/11):** va en bajo mesada, dijo Ángela. Cargado por la API el 24/11.
 - [ ] **Próxima tanda para Astra (24/11):** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan:
-  - los alimentos sin dibujo, que `npm run sheets -- check` cuenta: hoy son 3, el hummus de garbanzo, el horno y la minipimer;
+  - los alimentos sin dibujo, que `npm run sheets -- check` cuenta: desde que se cargó la lista de Notion (24/11) son 18, así que la tanda ya se puede pedir;
   - los envases nuevos del Sprint 13: frasco largo, frasco chico, tupper grande, tupper chico y lata;
   - los íconos del menú «Agregar»: una naranja en vez de la palta y un libro de recetas en vez de la sartén (la naranja de la mesa podría servir mientras tanto). Al llegar, cambiarlos en el menú es chico;
   - los especieros, que quedaron distintos entre sí porque salieron de dos tandas (Ángela, 24/11). Según los atlas del 22/11, 4 vienen de los retocados (orégano, pimentón ahumado, pimienta negra y provenzal) y 7 de la plancha de la casa (comino, condimento para carne, condimento para verduras, curry, nuez moscada, romero y tajín).
@@ -293,7 +293,10 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [x] **Emojis como imágenes (18/11):** ya está, porque la app usa dibujos (Ángela, 24/11).
 - [x] **La sal (18/11):** básicos a mano en el formulario de la receta, para sumarlos con un clic (Ángela, 24/11). Pasó al Sprint 11.
 - [x] **Compras como la lista de Notion (24/11):** es la página «Compras» de Personal / Listas, con una columna por lugar, y en el celular con filtro por lugar (Ángela, 24/11). Pasó al Sprint 12.
-- [ ] **La comida de esa lista que falta en la app (24/11):** la propuesta está en el chat del 24/11. Son 17 alimentos, 3 utensilios y 2 insumos, más algunas dudas (variantes veganas y cosas que pueden ser las que ya están). Se cargan por la API, con backup y comparación, cuando Ángela diga cuáles. Decide: Ángela.
+- [x] **La comida de esa lista que falta en la app (24/11):** cargada el 24/11 con lo que eligió Ángela, por la API, con backup antes y comparación después. Son 25 en total, 15 activos y 10 archivados.
+  - Activos: vinagre, arroz saborizado, muzzarella, pan rallado, vino rosado dulce, té, espinaca, batata, milanesa de cerdo, salchichas veganas, rallador, colador, pelapapa, papel aluminio y papel film.
+  - Archivados: chocolate para derretir, margarina, sal parrillera, stevia, puerro, kiwi, pomelo, carne picada, mayoliva y prepizza. Se cargaron sin fila de stock, como los que ya estaban archivados.
+  - Quedaron afuera: el perejil (va el congelado), el queso crema y la mayonesa veganos, y lo que ya estaba con otro nombre.
 - [x] **El atlas nuevo en un celular de verdad (24/11):** desde el Sprint 8, los dibujos son una sola imagen de 2912 × 2688 px. Ángela miró la mesa en el celular el 24/11: listo.
 - [x] **Página «Old» de Notion:** leída el 18/11. Lo que sirve está en la sección 7 de la revisión y en el backlog.
 - [x] **Modelo de medidas:** B + C (18/11).
