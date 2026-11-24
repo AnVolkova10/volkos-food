@@ -141,6 +141,33 @@ export function cutSheet({ data, width, height }, columns, rows) {
   });
 }
 
+// The colour under a transparent pixel never shows, but the encoder keeps colour at half resolution and mixes it into
+// the pixels at an object's edge. So each transparent pixel takes the colour of the nearest visible one, and edges
+// keep theirs (24/11: without it, a blue line showed on the edge of the capers' jar).
+export function bleedEdges(pixels, width, height) {
+  const size = width * height;
+  const done = new Uint8Array(size);
+  const queue = new Int32Array(size);
+  let head = 0;
+  let tail = 0;
+  for (let p = 0; p < size; p++) if (pixels[p * 4 + 3]) done[p] = 1;
+  const visit = (from, to) => {
+    if (done[to]) return;
+    done[to] = 1;
+    pixels.copyWithin(to * 4, from * 4, from * 4 + 3);
+    queue[tail++] = to;
+  };
+  for (let p = 0; p < size; p++) if (done[p]) queue[tail++] = p;
+  while (head < tail) {
+    const p = queue[head++];
+    const x = p % width;
+    if (x > 0) visit(p, p - 1);
+    if (x < width - 1) visit(p, p + 1);
+    if (p >= width) visit(p, p - width);
+    if (p < size - width) visit(p, p + width);
+  }
+}
+
 async function readPixels(file) {
   if (!existsSync(file)) fail(`${file} does not exist.`);
   const { data, info } = await sharp(file).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
@@ -253,6 +280,7 @@ async function pack() {
     for (let y = 0; y < CELL; y++) drawing.data.copy(atlas, ((y0 + y) * width + x0) * 4, y * CELL * 4, (y + 1) * CELL * 4);
     cells.push([id, height]);
   }
+  bleedEdges(atlas, width, rows * CELL);
   await sharp(atlas, { raw: { width, height: rows * CELL, channels: 4 } }).webp(WEBP).toFile(ATLAS);
   writeFileSync(CELLS, cellsSource(columns, cells));
   console.log(`${relative(ROOT, ATLAS)}: ${ids.length} drawings in ${columns} × ${rows} cells, ${Math.round(statSync(ATLAS).size / 1024)} KB.`);

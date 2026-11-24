@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { CELL, cellsSource, cutSheet, heightOf } from '../scripts/atlas.mjs';
+import { bleedEdges, CELL, cellsSource, cutSheet, heightOf } from '../scripts/atlas.mjs';
 
 // A sheet of 2 × 1 cells of 40 px, painted by hand.
 function sheet() {
@@ -42,6 +42,16 @@ test('the height of a drawing: the solid rows of its cell', () => {
   cell[(200 * CELL + 60) * 4 + 3] = 90;
   assert.equal(heightOf(cell), 50, 'a shadow fainter than solid does not count');
   assert.equal(heightOf(Buffer.alloc(CELL * CELL * 4)), 0);
+});
+
+test('under a transparent pixel goes the colour of the nearest visible one, and it stays transparent', () => {
+  // A strip of 5: red, three transparent pixels with stray colours, blue.
+  const strip = Buffer.from([255, 0, 0, 255, 9, 9, 200, 0, 9, 9, 200, 0, 9, 9, 200, 0, 0, 0, 255, 128]);
+  bleedEdges(strip, 5, 1);
+  assert.deepEqual([...strip], [255, 0, 0, 255, 255, 0, 0, 0, 255, 0, 0, 0, 0, 0, 255, 0, 0, 0, 255, 128]);
+  const empty = Buffer.alloc(16);
+  bleedEdges(empty, 2, 2);
+  assert.deepEqual([...empty], new Array(16).fill(0), 'with nothing visible, nothing changes');
 });
 
 test('the list of cells that the app reads', () => {
