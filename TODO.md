@@ -176,7 +176,7 @@ Objetivo: que cada alimento tenga su dibujo en el mismo estilo.
 - [x] Armar el prompt para Astra (pedido de Ángela, 19/11). Cada alimento con su dibujo, realista, sin repetir ninguno; lo que va en frasco, dibujado en su frasco. Hecho el 19/11: Ángela pasa las fotos de un lugar, Astra dibuja los productos como son en la foto, en el estilo de los dibujos que ya están. La indicación y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`. Empieza por la heladera.
 - [x] Recortar la plancha, sumarla al atlas y asignar cada dibujo. Lo hizo Codex el 22/11: `household-atlas.webp` (96 dibujos) y `packaging-atlas.webp` (32 retocados), asignados por identificador en `src/utils/foodArtwork.ts`. Revisados uno por uno el 24/11: cada dibujo cae en su alimento, y 143 de los 144 activos tienen el suyo.
 - [ ] El dibujo del hummus de garbanzo, la única preparación activa sin dibujo propio (muestra el plato).
-- [ ] Rearmar las planchas con lo que se usa. 22 de las 96 celdas del 22/11 quedaron reemplazadas por las retocadas o sin alimento (`pumpkin`), y del atlas original se usan 38 dibujos y los íconos del menú. Hoy son 2,2 MB, y solo se precarga el atlas original: los dibujos nuevos pueden aparecer tarde la primera vez.
+- [ ] Rearmar las planchas con lo que se usa. 22 de las 96 celdas del 22/11 quedaron reemplazadas por las retocadas o sin alimento (`pumpkin`), y del atlas original se usan 38 de sus 74 dibujos (entre ellos, los dos íconos del menú). Hoy son 2,2 MB, y solo se precarga el atlas original: los dibujos nuevos pueden aparecer tarde la primera vez.
 - [ ] Avisar cuando un alimento activo no tiene dibujo, por ejemplo en `npm run sheets -- check`. Los dibujos van por identificador: renombrar uno en la planilla lo deja sin dibujo hasta tocar `src/utils/foodArtwork.ts` (pasó con `pumpkin` → `butternut_squash`).
 
 ## Sprint 9 - V3
@@ -228,7 +228,7 @@ Anotado después, hasta el 24/11:
 - [x] **Lecturas con clave:** sí (18/11), hecho en la versión 16. Cierra que cualquiera vea la cocina; un bot igual puede mandar pedidos, porque cada uno hace correr el script, pero sin la clave no se lleva datos.
 - [x] **Planilla de pruebas:** no hace falta. La planilla de hoy es de prueba y se puede romper; los datos reales se cargan al terminar la base. Igual se hace backup antes de cada cambio (18/11).
 - [x] **Contenido de cada envase y qué se lleva por estado:** completo en `docs/MEDIDAS.md` (18/11). Porciones por frasco confirmadas el 19/11: arroz 4, cereales 15; cereales de chocolate 3 y maíz 20 salen de las recetas.
-- [x] **Lentejas:** se resolvió en la carga. Ángela cargó lo real el 20/11: 2 bolsas de lentejas secas y 1 lata.
+- [x] **Lentejas:** se resolvió en la carga del Sprint 7, donde Ángela cargó lo real: 2 bolsas de lentejas secas y 1 lata (cerrado el 24/11).
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).
 - [x] **Papelera de OneDrive:** no hace falta. OneDrive no corre ni tiene cuenta en esta PC, así que la llave nunca salió de acá (18/11).
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
@@ -256,7 +256,7 @@ Anotado después, hasta el 24/11:
 - [ ] Español e inglés (estaba en la v1).
 - [ ] Más personas: Ángela, Aldi y su hermana (V4). Pregunta de Ángela: ¿cuánto cuesta? Compartir esta cocina no cuesta nada: alcanza con darles la clave. Cocinas separadas, o saber quién hizo qué, es trabajo nuevo, siempre dentro de lo gratis de Google.
 - [ ] Cosas de la casa (jabón, jabón líquido para la ropa, dentífrico) en otra parte de la app o más abajo (V4).
-- [x] La app instalable como APK (V4). Ya se instala: tiene manifest e íconos desde la v1, y Chrome lo ofrece solo. En iPhone se instala desde Safari › Compartir › «Agregar a inicio» (24/11).
+- [x] La app instalable como APK (V4). Ya se instala: tiene manifest e íconos desde la v1, y Chrome lo ofrece solo. En iPhone debería instalarse desde Safari › Compartir › «Agregar a inicio»; falta probarlo (24/11).
 - [ ] Que la puerta sea una heladera (V4).
 - [ ] Un anotador de peso (V4).
 - [ ] Recetas tipo infusión (mate, café, té) que se suman al final de otra, como el café con leche después de las tostadas (V4).

@@ -91,6 +91,6 @@ Estos puntos pasaron al TODO, en los sprints 8 y 9:
 - **Al guardar un alimento editado se traba la cocina.** La app guarda en fila el alimento, el stock y cada precio, y cada pedido tarda unos 3 a 4 segundos. Mientras tanto el formulario queda bloqueado y los demás cambios esperan su turno. El arreglo es un solo pedido para todo, como en las recetas.
 - **«Se terminó»:** junta al final lo que falta de todos los lugares. Tu nota pide que quede al final de cada lugar.
 - **Las planchas pesan de más:**
-  - 22 de las 96 celdas del 22/11 quedaron reemplazadas, y del atlas original se usa menos de la mitad. En total son 2,2 MB.
+  - 22 de las 96 celdas del 22/11 quedaron reemplazadas, y del atlas original se usan 38 de sus 74 dibujos (entre ellos, los dos íconos del menú). En total son 2,2 MB.
   - Solo se precarga el atlas original, así que los dibujos nuevos pueden aparecer tarde la primera vez.
 - **Los dibujos van por identificador.** Si se renombra uno en la planilla, el alimento se queda sin dibujo hasta actualizar `src/utils/foodArtwork.ts`. Pasó con `pumpkin`, que ahora es `butternut_squash`.
