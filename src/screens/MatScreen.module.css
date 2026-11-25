@@ -22,15 +22,16 @@
 /* ── The table ───────────────────────────────────────────────────── */
 .stage {
   position: relative; flex: 1; min-height: 0; display: grid; place-content: center;
-  margin: 0 24px 16px;
+  margin: 0 24px 16px; perspective-origin: 50% 50%;
 }
-.scrolls { place-content: start center; overflow: hidden auto; padding-bottom: 12px; scrollbar-width: thin; }
-/* The table fades in from here, and not from itself: a table that is not fully opaque is drawn flat, so fading the
-   table flattened it all the way in (its underside over the cloth, the foods lying down) and it snapped into 3D when
-   the fade ended, a flash and a shift of a few pixels on a computer (Ángela, 25/11). The flat table of a phone still
-   fades itself. */
-.lift { perspective-origin: 50% 50%; animation: lift-in .95s var(--ease) backwards; }
-.flat .lift { animation: none; }
+.scrolls { place-content: start center; overflow: hidden auto; perspective: none; padding-bottom: 12px; scrollbar-width: thin; }
+/* The leaning table fades in from its stage, and not from itself: a table that is not fully opaque is drawn flat, so
+   fading the table flattened it all the way in (its underside over the cloth, the foods lying down) and it snapped
+   into 3D when the fade ended, a flash and a shift of a few pixels on a computer (Ángela, 25/11). Not from a box
+   around the table either: that box is as tall as the table before it leans, up to a tenth more than the stage, so
+   it stood out of it, made the page scroll and covered «Tipo» and «Lugar» (Ángela, 25/11). The flat table of a phone
+   still fades itself. */
+.stage[data-tilted] { animation: lift-in .95s var(--ease) backwards; }
 
 .mat {
   /* The resting tilt; the pointer's lean is written on the table's own transform (MatScreen.tsx). */

@@ -229,7 +229,12 @@ export function MatScreen() {
         </div>
       ) : null}
 
-      <div ref={stage} className={`${styles.stage} ${flat ? styles.flat : ''} ${layout.fits ? '' : styles.scrolls}`}>
+      <div
+        ref={stage}
+        className={`${styles.stage} ${flat ? styles.flat : ''} ${layout.fits ? '' : styles.scrolls}`}
+        style={{ perspective: flat ? undefined : PERSPECTIVE }}
+        data-tilted={(hasMat && !flat) || undefined}
+      >
         {!loaded ? (
           <div className={styles.placeholder} role="status">
             {loadError && !loading ? <>
@@ -248,8 +253,6 @@ export function MatScreen() {
             <button type="button" className={ui.button} onClick={() => openPanel('alimento')}><Icon name="plus" size={18} /> Agregar el primer alimento</button>
           </div>
         ) : (
-          // The table comes in from this box: it fades in here, outside the table's 3D (see .lift).
-          <div className={styles.lift} style={{ perspective: flat ? undefined : PERSPECTIVE }}>
           <div
             ref={mat}
             className={styles.mat}
@@ -280,7 +283,6 @@ export function MatScreen() {
                 onSelect={select}
               />
             ))}
-          </div>
           </div>
         )}
       </div>
