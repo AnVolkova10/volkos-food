@@ -73,6 +73,7 @@
 .pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; background: rgb(74 43 24 / .09); color: var(--ink-soft); }
 .pillOk { background: var(--ok-soft); color: var(--ok); }
 .pillWarn { background: var(--warn-soft); color: var(--warn); }
+.pillGreengrocer { background: var(--greengrocer-soft); color: var(--greengrocer); }
 .pillDanger { background: var(--danger-soft); color: var(--danger); }
 
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
