@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { mealWords, pickRecipe, RANDOM_OFF, randomCandidates } from '../src/domain/randomRecipe.ts';
+import { lookedFor, mealWords, pickRecipe, RANDOM_OFF, randomCandidates } from '../src/domain/randomRecipe.ts';
 
 // Sprint 9: the recipe at random (Ángela, 25/11).
 
@@ -29,7 +29,7 @@ test('it chooses among the ready recipes of the meal of the hour', () => {
 test('the checks of Ajustes add the greengrocer ones, or lunch and dinner at any hour', () => {
   assert.deepEqual(ids(randomCandidates(RECIPES, 'breakfast', { ...RANDOM_OFF, withGreengrocer: true })), ['toast', 'mate', 'avocado_toast']);
   assert.deepEqual(ids(randomCandidates(RECIPES, 'breakfast', { ...RANDOM_OFF, lunchOrDinner: true })), ['pasta', 'pizza']);
-  assert.deepEqual(ids(randomCandidates(RECIPES, 'breakfast', { withGreengrocer: true, lunchOrDinner: true })), ['pasta', 'pizza', 'eggplant_rice']);
+  assert.deepEqual(ids(randomCandidates(RECIPES, 'breakfast', { ...RANDOM_OFF, withGreengrocer: true, lunchOrDinner: true })), ['pasta', 'pizza', 'eggplant_rice']);
 });
 
 test('pressing again shows every candidate once before repeating, and never the one on screen while there is another', () => {
@@ -59,4 +59,13 @@ test('with one candidate it is that one, and with none there is nothing', () => 
 test('what the notice says it looked for', () => {
   assert.equal(mealWords('aftersnack', RANDOM_OFF), 'la merienda');
   assert.equal(mealWords('aftersnack', { ...RANDOM_OFF, lunchOrDinner: true }), 'el almuerzo o la cena');
+});
+
+test('«Rápidas» leaves only what takes 20 minutes or less; a recipe without its minutes stays out', () => {
+  const timed = (id, time) => { const base = entry(id, 'available', ['dinner']); return { ...base, recipe: { ...base.recipe, time } }; };
+  const recipes = [timed('soup', 45), timed('toast', 5), timed('pasta', 20), timed('unknown', null)];
+  assert.deepEqual(ids(randomCandidates(recipes, 'dinner', RANDOM_OFF)), ['soup', 'toast', 'pasta', 'unknown']);
+  assert.deepEqual(ids(randomCandidates(recipes, 'dinner', { ...RANDOM_OFF, quick: true })), ['toast', 'pasta']);
+  assert.equal(lookedFor('dinner', { ...RANDOM_OFF, quick: true }), 'en 20 minutos o menos para la cena');
+  assert.equal(lookedFor('breakfast', RANDOM_OFF), 'para el desayuno');
 });

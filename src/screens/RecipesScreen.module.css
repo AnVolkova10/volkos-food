@@ -40,5 +40,4 @@ button.filterChip { min-height: 34px; padding: 0 12px; font-size: 13.5px; }
   .name { font-size: 19px; }
   .filters { gap: 12px; padding: 12px; }
   .filterRow { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .filterRow [role='radio'] { padding: 0 11px; font-size: 13.5px; }
 }

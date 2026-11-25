@@ -9,9 +9,10 @@ type RecipeBook = {
   search: string;
   group: 'all' | RecipeGroup;
   filters: RecipeFilters;
-  order: RecipeOrder;
+  // The orders that are on; they combine (src/domain/recipeFinder.ts). «Según la hora» to begin with.
+  orders: RecipeOrder[];
   filtersOpen: boolean;
-  change: (changes: Partial<Pick<RecipeBook, 'search' | 'group' | 'filters' | 'order' | 'filtersOpen'>>) => void;
+  change: (changes: Partial<Pick<RecipeBook, 'search' | 'group' | 'filters' | 'orders' | 'filtersOpen'>>) => void;
   // «Ver todas»: every recipe again, in the same order.
   showAll: () => void;
 };
@@ -20,7 +21,7 @@ export const useRecipeBook = create<RecipeBook>(set => ({
   search: '',
   group: 'all',
   filters: NO_FILTERS,
-  order: 'hour',
+  orders: ['hour'],
   filtersOpen: false,
   change: changes => set(changes),
   showAll: () => set({ search: '', group: 'all', filters: NO_FILTERS }),

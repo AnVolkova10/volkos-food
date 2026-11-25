@@ -64,8 +64,9 @@ test('«Según la hora» puts the meal of the hour first and keeps the order of 
     { recipe: recipe('pasta', { meal: ['lunch', 'dinner'] }) },
     { recipe: recipe('mate', { meal: ['breakfast'] }) },
   ];
-  assert.deepEqual(ids(sortRecipes(entries, 'hour', 'breakfast')), ['toast', 'mate', 'pizza', 'pasta']);
-  assert.deepEqual(ids(sortRecipes(entries, 'hour', 'lunch')), ['pasta', 'pizza', 'toast', 'mate']);
+  assert.deepEqual(ids(sortRecipes(entries, ['hour'], 'breakfast')), ['toast', 'mate', 'pizza', 'pasta']);
+  assert.deepEqual(ids(sortRecipes(entries, ['hour'], 'lunch')), ['pasta', 'pizza', 'toast', 'mate']);
+  assert.deepEqual(ids(sortRecipes(entries, [], 'lunch')), ['pizza', 'toast', 'pasta', 'mate'], 'with no order on, the sheet\'s');
   assert.deepEqual(ids(entries), ['pizza', 'toast', 'pasta', 'mate'], 'the list it got stays as it was');
 });
 
@@ -76,6 +77,20 @@ test('«Más rápidas» and «Más fáciles» leave what is not known for last',
     { recipe: recipe('quick', { time: 5, difficulty: 2 }) },
     { recipe: recipe('medium', { time: 25, difficulty: 1 }) },
   ];
-  assert.deepEqual(ids(sortRecipes(entries, 'quickest', 'lunch')), ['quick', 'medium', 'slow', 'unknown']);
-  assert.deepEqual(ids(sortRecipes(entries, 'easiest', 'lunch')), ['medium', 'quick', 'slow', 'unknown']);
+  assert.deepEqual(ids(sortRecipes(entries, ['quickest'], 'lunch')), ['quick', 'medium', 'slow', 'unknown']);
+  assert.deepEqual(ids(sortRecipes(entries, ['easiest'], 'lunch')), ['medium', 'quick', 'slow', 'unknown']);
+});
+
+test('the orders combine, always by the hour first, then the quickest, then the easiest (Ángela, 25/11)', () => {
+  const entries = [
+    { recipe: recipe('pizza', { meal: ['dinner'], time: 45, difficulty: 3 }) },
+    { recipe: recipe('soup', { meal: ['dinner'], time: 30, difficulty: 2 }) },
+    { recipe: recipe('mate', { meal: ['breakfast'], time: 5, difficulty: 1 }) },
+    { recipe: recipe('omelette', { meal: ['dinner'], time: 30, difficulty: 1 }) },
+    { recipe: recipe('toast', { meal: ['breakfast'], time: 5, difficulty: 2 }) },
+  ];
+  assert.deepEqual(ids(sortRecipes(entries, ['hour', 'quickest'], 'dinner')), ['soup', 'omelette', 'pizza', 'mate', 'toast'], 'dinner first, and inside it the quickest');
+  assert.deepEqual(ids(sortRecipes(entries, ['hour', 'quickest', 'easiest'], 'dinner')), ['omelette', 'soup', 'pizza', 'mate', 'toast'], 'at the same minutes, the easiest');
+  assert.deepEqual(ids(sortRecipes(entries, ['easiest', 'hour'], 'dinner')), ['omelette', 'soup', 'pizza', 'mate', 'toast'], 'the order they were turned on does not matter');
+  assert.deepEqual(ids(sortRecipes(entries, ['quickest', 'easiest'], 'dinner')), ['mate', 'toast', 'omelette', 'soup', 'pizza']);
 });

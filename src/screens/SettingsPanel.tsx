@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
+import { QUICK_MINUTES } from '@/domain/randomRecipe';
 import { useRandomSettings } from '@/store/useRandomSettings';
 import { RESOURCE_KEYS, selectSyncing, useStore } from '@/store/useStore';
 import type { ResourceKey } from '@/store/useStore';
@@ -51,9 +52,9 @@ function WriteKeySection({ notify, reload }: { notify: (tone: 'ok' | 'error', me
   );
 }
 
-// The two checks of the recipe at random (Ángela, 25/11), off to begin with.
+// The checks of the recipe at random (Ángela, 25/11), off to begin with.
 function RandomSection() {
-  const { withGreengrocer, lunchOrDinner, change } = useRandomSettings();
+  const { withGreengrocer, lunchOrDinner, quick, change } = useRandomSettings();
   return (
     <section>
       <div className={styles.heading}><h3>Receta al azar</h3></div>
@@ -65,6 +66,10 @@ function RandomSection() {
       <label className={ui.check}>
         <input type="checkbox" checked={lunchOrDinner} onChange={event => change({ lunchOrDinner: event.target.checked })} />
         Almuerzo o cena, a cualquier hora
+      </label>
+      <label className={ui.check}>
+        <input type="checkbox" checked={quick} onChange={event => change({ quick: event.target.checked })} />
+        Rápidas: {QUICK_MINUTES} minutos o menos
       </label>
     </section>
   );

@@ -28,11 +28,12 @@ const toggled = <T,>(list: T[], value: T) => (list.includes(value) ? list.filter
 
 // The «Filtros» of the recipe book: plain chips, until the book is redesigned (Sprint 12). The options come from the
 // same lists as the recipe form, so a new one shows up here by itself.
-export function RecipeFiltersPanel({ filters, order, onFilters, onOrder }: {
+// The orders combine, in the order of their chips: by the hour, then the quickest, then the easiest.
+export function RecipeFiltersPanel({ filters, orders, onFilters, onOrders }: {
   filters: RecipeFilters;
-  order: RecipeOrder;
+  orders: RecipeOrder[];
   onFilters: (filters: RecipeFilters) => void;
-  onOrder: (order: RecipeOrder) => void;
+  onOrders: (orders: RecipeOrder[]) => void;
 }) {
   const chip = (key: string | number, label: string, pressed: boolean, onClick: () => void, title?: string) => (
     <button key={key} type="button" className={`${ui.chip} ${styles.filterChip}`} aria-pressed={pressed} title={title} onClick={onClick}>{label}</button>
@@ -42,11 +43,7 @@ export function RecipeFiltersPanel({ filters, order, onFilters, onOrder }: {
   return (
     <div className={styles.filters}>
       <Row label="Ordenar">
-        <div className={ui.segmented} role="radiogroup" aria-label="Ordenar">
-          {ORDERS.map(option => (
-            <button key={option.value} type="button" role="radio" className={ui.segment} aria-checked={order === option.value} onClick={() => onOrder(option.value)}>{option.label}</button>
-          ))}
-        </div>
+        {ORDERS.map(option => chip(option.value, option.label, orders.includes(option.value), () => onOrders(toggled(orders, option.value)), 'Se combinan en este orden'))}
       </Row>
       <Row label="Momento">{list('meal', RECIPE_MEAL_OPTIONS)}</Row>
       <Row label="Ocasión">{list('occasion', RECIPE_OCCASION_OPTIONS)}</Row>

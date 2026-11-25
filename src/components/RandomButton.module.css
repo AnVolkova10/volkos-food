@@ -1,66 +1,71 @@
-/* The button of the recipe at random (Sprint 9). Its whole look is here, apart from what it does, so it can be
-   redrawn (by Fable, in Sprint 14) without touching RandomButton.tsx. It sits above the phone's tab bar and under the
-   food card, the menus and the notices. */
+/* The button of the recipe at random (Sprint 9): a twenty-sided die, bright orange and pearly (Ángela, 25/11). Its
+   whole look is here and in the drawing of RandomButton.tsx, apart from what it does, so it can be redrawn (by Fable,
+   in Sprint 14) without touching the logic. It sits above the phone's tab bar and under the food card, the menus and
+   the notices. */
 .button {
-  position: fixed; z-index: 26; right: 28px; bottom: 28px;
-  display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
-  background: radial-gradient(circle at 32% 26%, #e57a47 0%, var(--accent) 48%, var(--accent-deep) 100%);
-  box-shadow:
-    inset 0 1.5px 0 rgb(255 255 255 / .35),
-    inset 0 -4px 10px rgb(110 30 8 / .35),
-    0 12px 26px -8px rgb(162 61 28 / .75),
-    0 3px 7px rgb(74 43 24 / .25);
-  cursor: pointer;
+  position: fixed; z-index: 26; right: 24px; bottom: 24px;
+  display: grid; place-items: center; width: 74px; height: 74px; padding: 0; border: 0; background: none;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
   transition: transform .3s var(--spring), opacity .2s;
   animation: float 5s ease-in-out infinite;
+}
+/* A light halo under it that breathes, so it stands out on the orange floor and on the cloth. */
+.button::before {
+  content: ''; position: absolute; inset: 8%; z-index: -1; border-radius: 50%;
+  background: radial-gradient(circle, rgb(255 246 230 / .95), rgb(255 236 210 / 0) 70%);
+  filter: blur(7px); animation: glow 5s ease-in-out infinite;
 }
 .button:hover:not(:disabled) { transform: translateY(-3px) scale(1.07); }
 .button:active:not(:disabled) { transform: scale(.9); }
 .button:disabled { opacity: .5; cursor: default; animation: none; }
-.button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
-
-/* Now and then a ring breathes out of it, to be seen without shouting. */
-.ring {
-  position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent);
-  opacity: 0; pointer-events: none; animation: ring 5s ease-out infinite;
-}
-.button:disabled .ring { animation: none; }
+.button:disabled::before { animation: none; opacity: 0; }
+.button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; border-radius: 50%; }
 
 .die {
-  width: 34px; height: 34px; rotate: -12deg; overflow: visible;
-  filter: drop-shadow(0 2px 1.5px rgb(80 20 0 / .4));
+  width: 100%; height: 100%; overflow: visible; rotate: -8deg;
+  filter: drop-shadow(0 7px 6px rgb(110 35 0 / .45));
   animation: wiggle 5s var(--ease) infinite;
 }
-.button:hover:not(:disabled) .die { animation: none; rotate: 14deg; transition: rotate .35s var(--spring); }
-.face { fill: var(--paper); }
-.pip { fill: var(--ink); }
+.button:hover:not(:disabled) .die { animation: none; rotate: 10deg; transition: rotate .35s var(--spring); }
 
-.button[data-rolling] { animation: none; transform: scale(1.08); }
-.button[data-rolling] .die { animation: roll .65s cubic-bezier(.25, .75, .25, 1) forwards; }
-.button[data-rolling] .ring { animation: burst .65s ease-out; }
+.facet { stroke: rgb(255 238 218 / .85); stroke-width: .8; stroke-linejoin: round; }
+.outline { fill: none; stroke: #9a3700; stroke-width: 1.7; stroke-linejoin: round; }
+/* The pearl: a soft pink, gold and lilac sheen over the orange, and a gleam that crosses it now and then. */
+.pearl { opacity: .2; mix-blend-mode: screen; }
+.shine { animation: shine 5s ease-in-out infinite; }
+.number {
+  font-family: var(--font-display); font-weight: 600; font-size: 17px; letter-spacing: -.02em;
+  fill: #5a1d00; stroke: rgb(255 228 196 / .95); stroke-width: 1.5px; paint-order: stroke;
+}
+.sparkle { fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: center; animation: sparkle 5s ease-in-out infinite; }
+
+.button[data-rolling] { animation: none; }
+.button[data-rolling] .die { animation: roll .7s cubic-bezier(.2, .75, .25, 1) forwards; }
+.button[data-rolling]::before { animation: burst .7s ease-out; }
 
 @keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
-@keyframes ring { 0%, 64% { opacity: 0; scale: 1; } 66% { opacity: .6; } 100% { opacity: 0; scale: 1.6; } }
+@keyframes glow { 0%, 100% { opacity: .55; scale: .9; } 50% { opacity: 1; scale: 1.08; } }
 @keyframes wiggle {
-  0%, 72%, 100% { rotate: -12deg; }
-  77% { rotate: 10deg; }
-  83% { rotate: -24deg; }
-  89% { rotate: 2deg; }
-  95% { rotate: -15deg; }
+  0%, 72%, 100% { rotate: -8deg; }
+  77% { rotate: 12deg; }
+  83% { rotate: -20deg; }
+  89% { rotate: 3deg; }
+  95% { rotate: -11deg; }
 }
+@keyframes shine { 0%, 40% { translate: 0 0; } 70%, 100% { translate: 170px 0; } }
+@keyframes sparkle { 0%, 52%, 70%, 100% { opacity: 0; scale: .2; } 60% { opacity: 1; scale: 1; } }
 @keyframes roll {
-  0% { rotate: -12deg; scale: 1; }
-  40% { scale: 1.28; }
-  100% { rotate: 708deg; scale: 1; }
+  0% { rotate: -8deg; scale: 1; }
+  40% { scale: 1.25; }
+  100% { rotate: 712deg; scale: 1; }
 }
-@keyframes burst { 0% { opacity: .85; scale: 1; } 100% { opacity: 0; scale: 2; } }
+@keyframes burst { 0% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.9; } }
 
 @media (max-width: 760px) {
-  .button { right: 16px; bottom: calc(var(--tabbar) + 16px); width: 58px; height: 58px; }
-  .die { width: 31px; height: 31px; }
+  .button { right: 12px; bottom: calc(var(--tabbar) + 12px); width: 66px; height: 66px; }
 }
 
 /* Still, for whoever asks the system for less motion: the global rule would make the endless ones flicker. */
 @media (prefers-reduced-motion: reduce) {
-  .button, .ring, .die { animation: none !important; }
+  .button, .button::before, .die, .shine, .sparkle { animation: none !important; }
 }

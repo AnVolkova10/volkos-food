@@ -200,7 +200,7 @@ Trabajo: casi todo solo en la app; «amargo» pide una versión chica del backen
   - un botón «Filtros», al lado del buscador, abre chips simples, porque el recetario se rediseña en el Sprint 12: momento del día, ocasión, sabor, dieta, tiempo (hasta 10 o hasta 30 minutos) y dificultad;
   - en un mismo filtro las opciones se suman; entre filtros, la receta cumple todos;
   - la dieta es un solo chip, «Veg», que trae las vegetarianas y las veganas;
-  - se ordena según la hora, por las más rápidas o por las más fáciles, siempre dentro de los cuatro grupos;
+  - se ordena según la hora, por las más rápidas y por las más fáciles, siempre dentro de los cuatro grupos. Los tres órdenes se combinan (Ángela, 25/11), siempre en ese orden: primero la hora, adentro las más rápidas y, a igual tiempo, las más fáciles;
   - faltan datos: 7 recetas sin sabor, 6 sin ocasión y 2 sin dificultad, que con esos filtros no aparecerían. Claude le pasó a Ángela una propuesta el 25/11, y Ángela la aprobó con dos cambios: el Arroz con berenjena va solo «Para llevar», y la Milanesa con rúcula y/o puré suma «Para compartir». Cargado por la API el 25/11, con backup antes y comparación después: cambiaron esas 16 celdas y nada más;
   - de paso, un chip marcado se volvía ilegible bajo el puntero, y en el celular el último que se toca queda así: arreglado para todos los chips de la app.
 - [x] Recetas según la hora del día (estaba en el backlog, desde la v1). Hecho el 25/11, como el orden «Según la hora», que es el de entrada: dentro de cada grupo, primero las de la comida de esa hora, sin esconder ninguna. Desayuno hasta las 12, almuerzo de 12 a 16, merienda de 16 a 20 y cena desde las 20 (Ángela, 25/11); de madrugada sigue la cena. La colación y los postres no tienen hora propia.
@@ -208,7 +208,11 @@ Trabajo: casi todo solo en la app; «amargo» pide una versión chica del backen
   - un botón sin palabras, lindo, moderno, llamativo y animado, que flota en todas las pantallas (la mesa, Recetas y Compras) y se ve siempre, aunque se baje;
   - al tocarlo abre una receta lista («Para hoy») de la comida de esa hora; tocarlo de nuevo trae otra. Si a esa hora no hay nada listo, lo avisa;
   - no usa los filtros del recetario;
-  - en Ajustes, dos casillas escondidas que arrancan sin marcar: sumar las de «A la verdulería», por si hay ganas de cruzar, y «Almuerzo o cena», para un azar del mediodía o de la noche a cualquier hora;
+  - en Ajustes, casillas escondidas que arrancan sin marcar:
+    - sumar las de «A la verdulería», por si hay ganas de cruzar;
+    - «Almuerzo o cena», para un azar del mediodía o de la noche a cualquier hora;
+    - «Rápidas», solo las de 20 minutos o menos (sumada por Ángela el 25/11);
+  - desde el 25/11 es un dado de 20, de rol, naranja brillante y perlado (Ángela). Al tirarlo pasan sus números y cae en uno;
   - si Ángela quiere, en el Sprint 14 Fable le mejora la pinta.
 - [x] Duplicar una receta para usarla de base: «Duplicar», al lado de «Editar», abre el formulario de receta nueva con todo copiado, el nombre con «(copia)» y el identificador con `_2`, por si solo hay que cambiar el nombre (Ángela, 25/11). Es la excepción a escribir el identificador a mano (19/11). Hecho el 25/11. Si `_2` ya existe, aunque sea una receta archivada, va `_3`, y así. La copia se abre en un formulario propio, así que una receta nueva a medio cargar en «Nueva receta» no se pierde. En el celular, «Cocinar» va a lo ancho y «Editar» y «Duplicar» van abajo.
 - [x] Sabor «amargo», para el mate (figuraba umami). El backend solo acepta salado, dulce, ácido, picante y umami, así que pide una versión nueva, la 23, que solo suma ese sabor. Después, Claude le cambia al mate umami por amargo, por la API (Ángela, 25/11: «todo vos»).
@@ -306,6 +310,13 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
   - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
 - [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan los envases nuevos del Sprint 13 (frasco largo, frasco chico, tupper grande, tupper chico y lata), una vez que ese sprint los defina, y el hielo, que Ángela sumó el 25/11.
+- [ ] **Filtros más modernos (25/11):** Ángela preguntó por una forma más amigable de mostrar los filtros del recetario. Claude propuso:
+  - una fila de pastillas debajo del buscador («Ordenar», «Momento», «Ocasión», «Sabor», «Veg», «Tiempo», «Dificultad»);
+  - cada una abre un panelcito, que en el celular sube desde abajo, con opciones que llevan un dibujo de la mesa (el limón para «Ácido», el ají para «Picante», la yerba para «Amargo»);
+  - la que tiene algo elegido se pinta y dice qué;
+  - en el celular la fila se desliza de costado.
+
+  Decide: Ángela, si va ahora o en el Sprint 12, que rediseña el recetario. Default: Sprint 12.
 - [x] **«y + que reste porciones» (Notion, 24/11):** es el − y el + de la ficha, que tienen que ir de a una porción (Ángela, 24/11). Pasó al Sprint 10; lo que se mide en gramos, al Sprint 13.
 - [x] **La cantidad de un ingrediente nuevo en una receta (18/11):** arranca en una porción, o en 1 si no se sabe (Ángela, 24/11). Pasó al Sprint 11.
 - [x] **Emojis como imágenes (18/11):** ya está, porque la app usa dibujos (Ángela, 24/11).

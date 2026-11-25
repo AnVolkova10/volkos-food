@@ -29,7 +29,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
   const status = useStore(state => state.status.availableRecipes);
   const load = useStore(state => state.load);
   const plateItems = usePlateItems();
-  const { search, group: filter, filters, order: sortOrder, filtersOpen, change, showAll } = useRecipeBook();
+  const { search, group: filter, filters, orders, filtersOpen, change, showAll } = useRecipeBook();
   const meal = mealAt(useHour());
 
   const ingredient = ingredientId ? items.find(item => item.id === ingredientId) : undefined;
@@ -46,7 +46,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
   const filterCount = countFilters(filters);
   const found = sortRecipes(recipes.filter(entry =>
     (!needle || normalizeText(`${entry.recipe.name} ${entry.recipe.description} ${entry.recipe.meal.map(displayLabel).join(' ')}`).includes(needle))
-    && passesFilters(entry.recipe, diets.get(entry.recipe.id) ?? null, filters)), sortOrder, meal);
+    && passesFilters(entry.recipe, diets.get(entry.recipe.id) ?? null, filters)), orders, meal);
   const groups: { key: RecipeGroup; label: string; entries: AvailableRecipe[] }[] = GROUP_ORDER.map(key => ({
     key, label: RECIPE_GROUP_LABELS[key], entries: found.filter(entry => groupOf(entry) === key),
   }));
@@ -86,7 +86,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
               <button type="button" className={ui.button} onClick={() => openPanel('receta')}><Icon name="plus" size={18} /> Nueva receta</button>
             </div>
           ) : <>
-            {filtersOpen ? <RecipeFiltersPanel filters={filters} order={sortOrder} onFilters={next => change({ filters: next })} onOrder={next => change({ order: next })} /> : null}
+            {filtersOpen ? <RecipeFiltersPanel filters={filters} orders={orders} onFilters={next => change({ filters: next })} onOrders={next => change({ orders: next })} /> : null}
             <div className={ui.chips} role="radiogroup" aria-label="Qué recetas ver">
               <button type="button" role="radio" className={ui.chip} aria-checked={filter === 'all'} onClick={() => change({ group: 'all' })}>Todas <span className={ui.count}>{found.length}</span></button>
               {groups.map(group => (

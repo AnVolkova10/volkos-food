@@ -16,7 +16,10 @@ export function mealAt(hour: number): Meal {
 }
 
 // «Según la hora»: first the recipes of the meal of the hour. «Más rápidas»: by minutes. «Más fáciles»: by level.
+// They combine, always in this order (Ángela, 25/11): by the hour, and inside that the quickest, and at the same
+// minutes the easiest.
 export type RecipeOrder = 'hour' | 'quickest' | 'easiest';
+export const ORDER_PRIORITY: RecipeOrder[] = ['hour', 'quickest', 'easiest'];
 
 export type RecipeFilters = {
   meal: string[];
@@ -49,11 +52,20 @@ export function passesFilters(recipe: Recipe, diet: Diet | null, filters: Recipe
     && anyOf(filters.difficulty, recipe.difficulty === null ? [] : [recipe.difficulty]);
 }
 
-// What is not known goes last, and ties keep the order of the sheet.
+// What is not known goes last, and ties keep the order of the sheet. With no order on, the sheet's.
 const UNKNOWN = Number.MAX_SAFE_INTEGER;
-export function sortRecipes<T extends { recipe: Recipe }>(entries: readonly T[], order: RecipeOrder, meal: Meal): T[] {
-  const key = order === 'quickest' ? (entry: T) => entry.recipe.time ?? UNKNOWN
-    : order === 'easiest' ? (entry: T) => entry.recipe.difficulty ?? UNKNOWN
-      : (entry: T) => (entry.recipe.meal.includes(meal) ? 0 : 1);
-  return [...entries].sort((a, b) => key(a) - key(b));
+export function sortRecipes<T extends { recipe: Recipe }>(entries: readonly T[], orders: readonly RecipeOrder[], meal: Meal): T[] {
+  const keyOf: Record<RecipeOrder, (entry: T) => number> = {
+    hour: entry => (entry.recipe.meal.includes(meal) ? 0 : 1),
+    quickest: entry => entry.recipe.time ?? UNKNOWN,
+    easiest: entry => entry.recipe.difficulty ?? UNKNOWN,
+  };
+  const keys = ORDER_PRIORITY.filter(order => orders.includes(order)).map(order => keyOf[order]);
+  return [...entries].sort((a, b) => {
+    for (const key of keys) {
+      const difference = key(a) - key(b);
+      if (difference) return difference;
+    }
+    return 0;
+  });
 }
