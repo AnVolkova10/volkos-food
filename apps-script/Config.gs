@@ -120,7 +120,8 @@ const OLD_DIFFICULTIES = { easy: 2, medium: 3, hard: 4, new: '' };
 
 // What a recipe can be filtered by (19/11). Occasions of before version 20 are dropped on save.
 const RECIPE_OCCASIONS = ['everyday', 'sharing', 'meal_prep', 'craving', 'to_go', 'special'];
-const RECIPE_FLAVORS = ['salty', 'sweet', 'sour', 'spicy', 'umami'];
+// Version 23 adds bitter, for the mate (Ángela, 25/11).
+const RECIPE_FLAVORS = ['salty', 'sweet', 'sour', 'spicy', 'umami', 'bitter'];
 
 const LOCK_WAIT_MS = 20000;
 

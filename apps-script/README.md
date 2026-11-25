@@ -324,7 +324,7 @@ id, name, description, servings, time, difficulty, meal, occasion, flavor, instr
 - `difficulty`: un número del 1 (muy fácil) al 5 (desafiante), o vacío. Una palabra de antes (`easy`) se lee como su nivel.
 - `meal`, `occasion` y `flavor`: listas separadas por coma.
   - `occasion`: `everyday`, `sharing`, `meal_prep`, `craving`, `to_go` o `special`.
-  - `flavor`: `salty`, `sweet`, `sour`, `spicy` o `umami`.
+  - `flavor`: `salty`, `sweet`, `sour`, `spicy`, `umami` o `bitter` (desde la 23).
 - Las lecturas mandan `difficulty` y `occasion` como el texto de la celda (`"2"`, `"everyday, sharing"`), como antes de la 20; la app los convierte.
 
 ### RecipeItems

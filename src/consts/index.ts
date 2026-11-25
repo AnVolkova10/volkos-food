@@ -248,13 +248,14 @@ export const RECIPE_OCCASION_OPTIONS: FieldOption[] = [
   { value: 'special', label: 'Ocasión especial' },
 ]
 
-// What a recipe tastes like, to choose what to eat. Several at once.
+// What a recipe tastes like, to choose what to eat. Several at once. Bitter, for the mate, since version 23 (25/11).
 export const RECIPE_FLAVOR_OPTIONS: FieldOption[] = [
   { value: 'salty', label: 'Salado' },
   { value: 'sweet', label: 'Dulce' },
   { value: 'sour', label: 'Ácido' },
   { value: 'spicy', label: 'Picante' },
   { value: 'umami', label: 'Umami' },
+  { value: 'bitter', label: 'Amargo' },
 ]
 
 // How many options of a group the recipe takes (versions 21 and 22).

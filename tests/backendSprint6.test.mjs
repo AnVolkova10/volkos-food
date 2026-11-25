@@ -66,7 +66,7 @@ test('saveRecipe takes a level from 1 to 5, occasions and flavours; old words st
   assert.equal(answer.ok, true, JSON.stringify(answer.errors));
   assert.deepEqual([row().difficulty, row().occasion], [2, '']);
 
-  for (const [recipe, code] of [[{ difficulty: 6 }, 'invalid_number'], [{ difficulty: 'mucha' }, 'invalid_number'], [{ flavor: ['bitter'] }, 'invalid_enum']]) {
+  for (const [recipe, code] of [[{ difficulty: 6 }, 'invalid_number'], [{ difficulty: 'mucha' }, 'invalid_number'], [{ flavor: ['crunchy'] }, 'invalid_enum']]) {
     backend.clearWrites();
     const refused = edit(recipe);
     assert.equal(refused.ok, false, JSON.stringify(recipe));

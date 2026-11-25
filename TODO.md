@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 22 (19/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 23 (25/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -212,6 +212,9 @@ Trabajo: casi todo solo en la app; «amargo» pide una versión chica del backen
   - si Ángela quiere, en el Sprint 14 Fable le mejora la pinta.
 - [x] Duplicar una receta para usarla de base: «Duplicar», al lado de «Editar», abre el formulario de receta nueva con todo copiado, el nombre con «(copia)» y el identificador con `_2`, por si solo hay que cambiar el nombre (Ángela, 25/11). Es la excepción a escribir el identificador a mano (19/11). Hecho el 25/11. Si `_2` ya existe, aunque sea una receta archivada, va `_3`, y así. La copia se abre en un formulario propio, así que una receta nueva a medio cargar en «Nueva receta» no se pierde. En el celular, «Cocinar» va a lo ancho y «Editar» y «Duplicar» van abajo.
 - [ ] Sabor «amargo», para el mate (hoy figura umami). El backend solo acepta salado, dulce, ácido, picante y umami, así que pide una versión nueva, la 23, que solo suma ese sabor. Después, Claude le cambia al mate umami por amargo, por la API (Ángela, 25/11: «todo vos»).
+  - Versión 23 publicada el 25/11 con el procedimiento de siempre: implementación temporal, las escrituras de prueba, limpieza y comparación (solo cambió la fecha de la salsa de soja). El chequeo de publicación y un test usaban «bitter» como ejemplo de sabor inválido: ahora usan otro.
+  - La app ofrece «Amargo» en el formulario y en los filtros.
+  - Falta el mate: se cambia después del push, cuando Vercel publique la app que conoce «Amargo». Si no, la app publicada mostraría «bitter» tal cual.
 - [ ] «A la verdulería» con su color: un violeta berenjena con su fondo suave, como los otros estados, en la tarjeta y en la receta (Ángela, 25/11: sin captura; si hace falta, se ajusta después).
 - [ ] «A la verdulería» según el mercado de cada alimento, y no según la bandeja de frutas y verduras. Hoy, si se terminan el choclo en lata, el choclo cremoso o el tomate disecado, la receta manda a la verdulería. Manda a la verdulería lo que la tiene entre sus mercados, aunque tenga otros. Así también mandan las lentejas, las nueces, la miel, el ají molido, el laurel, el pimentón ahumado, la provenzal, la albahaca, el ajo y perejil y la manzanilla, que se venden en la verdulería (Ángela, 25/11).
 - [ ] Sacar «Conservas» de las categorías (24/11), después del anterior: cada alimento va por lo que es, no por cómo se conserva. Hoy solo tiene las aceitunas y las alcaparras. Ángela no las veía en Verduras ni en Condimentos. Claude buscó qué son: la aceituna es el fruto del olivo y aporta sobre todo grasa; la alcaparra es el capullo de una flor y se usa como condimento. Decidido el 25/11:

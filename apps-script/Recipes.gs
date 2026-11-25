@@ -108,7 +108,7 @@ function readRecipeChanges(fields, creating, errors) {
           field: 'flavor',
           severity: 'error',
           code: 'invalid_enum',
-          message: 'flavor debe ser salty, sweet, sour, spicy o umami.',
+          message: 'flavor debe ser salty, sweet, sour, spicy, umami o bitter.',
         }));
       }
     });

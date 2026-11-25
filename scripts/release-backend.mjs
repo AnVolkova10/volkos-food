@@ -226,9 +226,9 @@ export const WRITES = [
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { name: 'ZZ receta 2' }, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 20 }, { itemId: ZZ_ITEM, requirement: 'optional' }] }, r => r.ok && r.data.recipe.name === 'ZZ receta 2' && r.data.recipe.servings === 1 && r.data.recipeItems.length === 2],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM }] }, r => r.ok && r.data.recipeItems.length === 1 && r.data.recipeItems[0].quantity === null],
   // The fields of version 20: a level from 1 to 5 and the occasions read back as text, the flavours as a list; an
-  // occasion of before (quick) is dropped and an unknown flavour refused.
-  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { flavor: ['bitter'] } }, r => !r.ok && firstError(r) === 'invalid_enum'],
-  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { difficulty: 3, occasion: ['everyday', 'quick'], flavor: ['umami'] } }, r => r.ok && r.data.recipe.difficulty === '3' && r.data.recipe.occasion === 'everyday' && r.data.recipe.flavor.join() === 'umami'],
+  // occasion of before (quick) is dropped and an unknown flavour refused. Bitter is a flavour since version 23.
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { flavor: ['crunchy'] } }, r => !r.ok && firstError(r) === 'invalid_enum'],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { difficulty: 3, occasion: ['everyday', 'quick'], flavor: ['umami', 'bitter'] } }, r => r.ok && r.data.recipe.difficulty === '3' && r.data.recipe.occasion === 'everyday' && r.data.recipe.flavor.join() === 'umami,bitter'],
   // The groups of version 21: «dos de estos» and a whole group optional are saved and read back as sent; a group with
   // fewer options than it takes, or whose rows disagree, is refused.
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'two_of' }] }, r => !r.ok && firstError(r) === 'group_too_few_options'],

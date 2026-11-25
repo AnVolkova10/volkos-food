@@ -76,7 +76,7 @@ Se va `currency`: todos los precios son en pesos. Filas en el orden de `Items`.
 | `difficulty` | del 1 al 5: muy fácil, fácil, media, difícil, desafiante. «easy» pasa a 2 |
 | `meal` | queda |
 | `occasion` | varias a la vez: cotidiana, para compartir, para la semana, antojo, para llevar, ocasión especial. «Rápida» se va (lo dice el tiempo) |
-| `flavor` | nueva, varias a la vez: salado, dulce, ácido, picante, umami |
+| `flavor` | nueva, varias a la vez: salado, dulce, ácido, picante, umami; amargo desde la versión 23 (25/11), para el mate |
 | `instructions` | un paso por línea: las 4 que estaban en una sola línea se separan |
 | `notes`, `active` | quedan |
 | `img` | se va: el plato se arma con los ingredientes |
