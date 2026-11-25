@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
+import { useRandomSettings } from '@/store/useRandomSettings';
 import { RESOURCE_KEYS, selectSyncing, useStore } from '@/store/useStore';
 import type { ResourceKey } from '@/store/useStore';
 import type { DataIssue } from '@/types';
@@ -46,6 +47,25 @@ function WriteKeySection({ notify, reload }: { notify: (tone: 'ok' | 'error', me
         <button type="submit" className={`${ui.quiet} ${ui.small}`} disabled={!draft.trim()}>Guardar</button>
         {saved ? <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => store('', 'Clave borrada de este dispositivo')}>Borrar</button> : null}
       </form>
+    </section>
+  );
+}
+
+// The two checks of the recipe at random (Ángela, 25/11), off to begin with.
+function RandomSection() {
+  const { withGreengrocer, lunchOrDinner, change } = useRandomSettings();
+  return (
+    <section>
+      <div className={styles.heading}><h3>Receta al azar</h3></div>
+      <p className={ui.hint}>El botón del dado abre una receta lista para la comida de esta hora. Estas casillas valen para este dispositivo.</p>
+      <label className={ui.check}>
+        <input type="checkbox" checked={withGreengrocer} onChange={event => change({ withGreengrocer: event.target.checked })} />
+        También las de «A la verdulería»
+      </label>
+      <label className={ui.check}>
+        <input type="checkbox" checked={lunchOrDinner} onChange={event => change({ lunchOrDinner: event.target.checked })} />
+        Almuerzo o cena, a cualquier hora
+      </label>
     </section>
   );
 }
@@ -141,6 +161,8 @@ export function SettingsPanel() {
           </ul>
         </section>
       ) : null}
+
+      <RandomSection />
 
       <WriteKeySection notify={state.notify} reload={() => void state.loadAll(true)} />
 

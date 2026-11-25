@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import type { IconName } from '@/components/Icon';
+import { RandomButton } from '@/components/RandomButton';
 import { Sheet } from '@/components/Sheet';
 import { Toasts } from '@/components/Toasts';
 import ui from '@/components/ui.module.css';
@@ -120,6 +121,7 @@ function Kitchen() {
           : section === '/compras' ? <ShoppingScreen />
           : <MatScreen />}
       </main>
+      <RandomButton hidden={Boolean(panel)} currentRecipeId={recipeId} />
 
       {visited.item ? (
         <Sheet open={addingItem} title="Nuevo alimento" busy={busy} onClose={close}>

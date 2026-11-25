@@ -1,0 +1,66 @@
+/* The button of the recipe at random (Sprint 9). Its whole look is here, apart from what it does, so it can be
+   redrawn (by Fable, in Sprint 14) without touching RandomButton.tsx. It sits above the phone's tab bar and under the
+   food card, the menus and the notices. */
+.button {
+  position: fixed; z-index: 26; right: 28px; bottom: 28px;
+  display: grid; place-items: center; width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 32% 26%, #e57a47 0%, var(--accent) 48%, var(--accent-deep) 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgb(255 255 255 / .35),
+    inset 0 -4px 10px rgb(110 30 8 / .35),
+    0 12px 26px -8px rgb(162 61 28 / .75),
+    0 3px 7px rgb(74 43 24 / .25);
+  cursor: pointer;
+  transition: transform .3s var(--spring), opacity .2s;
+  animation: float 5s ease-in-out infinite;
+}
+.button:hover:not(:disabled) { transform: translateY(-3px) scale(1.07); }
+.button:active:not(:disabled) { transform: scale(.9); }
+.button:disabled { opacity: .5; cursor: default; animation: none; }
+.button:focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+
+/* Now and then a ring breathes out of it, to be seen without shouting. */
+.ring {
+  position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--accent);
+  opacity: 0; pointer-events: none; animation: ring 5s ease-out infinite;
+}
+.button:disabled .ring { animation: none; }
+
+.die {
+  width: 34px; height: 34px; rotate: -12deg; overflow: visible;
+  filter: drop-shadow(0 2px 1.5px rgb(80 20 0 / .4));
+  animation: wiggle 5s var(--ease) infinite;
+}
+.button:hover:not(:disabled) .die { animation: none; rotate: 14deg; transition: rotate .35s var(--spring); }
+.face { fill: var(--paper); }
+.pip { fill: var(--ink); }
+
+.button[data-rolling] { animation: none; transform: scale(1.08); }
+.button[data-rolling] .die { animation: roll .65s cubic-bezier(.25, .75, .25, 1) forwards; }
+.button[data-rolling] .ring { animation: burst .65s ease-out; }
+
+@keyframes float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+@keyframes ring { 0%, 64% { opacity: 0; scale: 1; } 66% { opacity: .6; } 100% { opacity: 0; scale: 1.6; } }
+@keyframes wiggle {
+  0%, 72%, 100% { rotate: -12deg; }
+  77% { rotate: 10deg; }
+  83% { rotate: -24deg; }
+  89% { rotate: 2deg; }
+  95% { rotate: -15deg; }
+}
+@keyframes roll {
+  0% { rotate: -12deg; scale: 1; }
+  40% { scale: 1.28; }
+  100% { rotate: 708deg; scale: 1; }
+}
+@keyframes burst { 0% { opacity: .85; scale: 1; } 100% { opacity: 0; scale: 2; } }
+
+@media (max-width: 760px) {
+  .button { right: 16px; bottom: calc(var(--tabbar) + 16px); width: 58px; height: 58px; }
+  .die { width: 31px; height: 31px; }
+}
+
+/* Still, for whoever asks the system for less motion: the global rule would make the endless ones flicker. */
+@media (prefers-reduced-motion: reduce) {
+  .button, .ring, .die { animation: none !important; }
+}
