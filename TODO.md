@@ -196,14 +196,28 @@ Objetivo: encontrar rápido qué cocinar.
 
 Trabajo: casi todo solo en la app; «amargo» pide una versión chica del backend. Tamaño: mediano. Puede ir antes o después del Sprint 10, porque ninguno depende del otro.
 
-- [ ] Filtrar y ordenar las recetas por tiempo, dificultad, momento del día, ocasión, sabor y dieta (pedido de Ángela, 19/11; estaba en el backlog). La auditoría dejó las columnas listas. Hoy solo se busca por nombre y se filtra por si se puede cocinar.
-- [ ] Recetas según la hora del día: a la mañana, primero los desayunos (estaba en el backlog, desde la v1).
-- [ ] Una receta al azar entre las que se pueden cocinar, con los mismos filtros (estaba en el backlog, desde la v1).
-- [ ] Duplicar una receta para usarla de base.
-- [ ] Sabor «amargo», para el mate (hoy figura umami). El backend solo acepta salado, dulce, ácido, picante y umami, así que pide una versión nueva.
-- [ ] «A la verdulería» con su color: violeta.
-- [ ] «A la verdulería» según el mercado de cada alimento, y no según la bandeja de frutas y verduras. Hoy, si se terminan el choclo en lata, el choclo cremoso o el tomate disecado, la receta manda a la verdulería.
-- [ ] Sacar «Conservas» de las categorías (24/11), después del anterior: cada alimento va por lo que es, no por cómo se conserva. Hoy solo tiene las aceitunas y las alcaparras. Propuesta: alcaparras a condimentos y aceitunas a verduras.
+- [x] Filtrar y ordenar las recetas por tiempo, dificultad, momento del día, ocasión, sabor y dieta (pedido de Ángela, 19/11; estaba en el backlog). La auditoría dejó las columnas listas. Hasta acá solo se buscaba por nombre y se filtraba por si se puede cocinar. Hecho el 25/11 (`src/domain/recipeFinder.ts`), como se acordó con Ángela. La búsqueda, los filtros y el orden siguen puestos al abrir una receta y volver. Cómo funciona:
+  - un botón «Filtros», al lado del buscador, abre chips simples, porque el recetario se rediseña en el Sprint 12: momento del día, ocasión, sabor, dieta, tiempo (hasta 10 o hasta 30 minutos) y dificultad;
+  - en un mismo filtro las opciones se suman; entre filtros, la receta cumple todos;
+  - la dieta es un solo chip, «Veg», que trae las vegetarianas y las veganas;
+  - se ordena según la hora, por las más rápidas o por las más fáciles, siempre dentro de los cuatro grupos;
+  - faltan datos: 7 recetas sin sabor, 6 sin ocasión y 2 sin dificultad, que con esos filtros no aparecerían. Claude le pasó a Ángela una propuesta el 25/11, y Ángela la aprobó con dos cambios: el Arroz con berenjena va solo «Para llevar», y la Milanesa con rúcula y/o puré suma «Para compartir». Cargado por la API el 25/11, con backup antes y comparación después: cambiaron esas 16 celdas y nada más;
+  - de paso, un chip marcado se volvía ilegible bajo el puntero, y en el celular el último que se toca queda así: arreglado para todos los chips de la app.
+- [x] Recetas según la hora del día (estaba en el backlog, desde la v1). Hecho el 25/11, como el orden «Según la hora», que es el de entrada: dentro de cada grupo, primero las de la comida de esa hora, sin esconder ninguna. Desayuno hasta las 12, almuerzo de 12 a 16, merienda de 16 a 20 y cena desde las 20 (Ángela, 25/11); de madrugada sigue la cena. La colación y los postres no tienen hora propia.
+- [ ] Una receta al azar (estaba en el backlog, desde la v1), para no tener que decidir qué comer (Ángela, 25/11):
+  - un botón sin palabras, lindo, moderno, llamativo y animado, que flota en todas las pantallas (la mesa, Recetas y Compras) y se ve siempre, aunque se baje;
+  - al tocarlo abre una receta lista («Para hoy») de la comida de esa hora; tocarlo de nuevo trae otra. Si a esa hora no hay nada listo, lo avisa;
+  - no usa los filtros del recetario;
+  - en Ajustes, dos casillas escondidas que arrancan sin marcar: sumar las de «A la verdulería», por si hay ganas de cruzar, y «Almuerzo o cena», para un azar del mediodía o de la noche a cualquier hora;
+  - si Ángela quiere, en el Sprint 14 Fable le mejora la pinta.
+- [ ] Duplicar una receta para usarla de base: «Duplicar», al lado de «Editar», abre el formulario de receta nueva con todo copiado, el nombre con «(copia)» y el identificador con `_2`, por si solo hay que cambiar el nombre (Ángela, 25/11). Es la excepción a escribir el identificador a mano (19/11).
+- [ ] Sabor «amargo», para el mate (hoy figura umami). El backend solo acepta salado, dulce, ácido, picante y umami, así que pide una versión nueva, la 23, que solo suma ese sabor. Después, Claude le cambia al mate umami por amargo, por la API (Ángela, 25/11: «todo vos»).
+- [ ] «A la verdulería» con su color: un violeta berenjena con su fondo suave, como los otros estados, en la tarjeta y en la receta (Ángela, 25/11: sin captura; si hace falta, se ajusta después).
+- [ ] «A la verdulería» según el mercado de cada alimento, y no según la bandeja de frutas y verduras. Hoy, si se terminan el choclo en lata, el choclo cremoso o el tomate disecado, la receta manda a la verdulería. Manda a la verdulería lo que la tiene entre sus mercados, aunque tenga otros. Así también mandan las lentejas, las nueces, la miel, el ají molido, el laurel, el pimentón ahumado, la provenzal, la albahaca, el ajo y perejil y la manzanilla, que se venden en la verdulería (Ángela, 25/11).
+- [ ] Sacar «Conservas» de las categorías (24/11), después del anterior: cada alimento va por lo que es, no por cómo se conserva. Hoy solo tiene las aceitunas y las alcaparras. Ángela no las veía en Verduras ni en Condimentos. Claude buscó qué son: la aceituna es el fruto del olivo y aporta sobre todo grasa; la alcaparra es el capullo de una flor y se usa como condimento. Decidido el 25/11:
+  - las aceitunas van a «Aceites», que pasa a llamarse «Aceites y grasas»;
+  - las alcaparras van a «Aderezos y salsas», con la mostaza y el vinagre;
+  - la bandeja «Aderezos y conservas» pasa a llamarse «Aderezos y aceites». En la mesa no se mueve nada, porque las dos ya estaban en esa bandeja.
 
 ## Sprint 10 - Arreglos
 

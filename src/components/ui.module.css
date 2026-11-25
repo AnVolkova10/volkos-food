@@ -47,7 +47,10 @@
 }
 .chip:hover:not(:disabled) { border-color: var(--ink-faint); color: var(--ink); }
 .chip:active:not(:disabled) { transform: scale(.95); }
-.chip[aria-pressed='true'], .chip[aria-checked='true'] { background: var(--ink); border-color: var(--ink); color: var(--cloth); }
+/* A chip that is on stays on under the pointer: on a phone the last one touched keeps its hover. */
+.chip[aria-pressed='true'], .chip[aria-checked='true'], .chip[aria-pressed='true']:hover, .chip[aria-checked='true']:hover {
+  background: var(--ink); border-color: var(--ink); color: var(--cloth);
+}
 .count { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .7; }
 
 .segmented { display: inline-flex; padding: 3px; border-radius: 999px; background: rgb(74 43 24 / .1); }
