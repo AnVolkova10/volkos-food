@@ -88,6 +88,12 @@ export function quantityStep(unit: string) {
   return 1;
 }
 
+// One press of − or +: it lands on the multiples of the step, so 0,6 + 1 gives 1, and then 2.
+export function nudge(current: number, step: number, direction: 1 | -1) {
+  const next = direction === 1 ? Math.floor(current / step + 1e-9) * step + step : Math.ceil(current / step - 1e-9) * step - step;
+  return Math.max(0, roundQuantity(next));
+}
+
 export function parseQuantity(text: string) {
   const trimmed = text.trim();
   if (!trimmed) return null;

@@ -269,10 +269,16 @@ Trabajo: solo en la app, salvo el guardado de un alimento, que pide una versión
   - el guion bajo se lee como espacio: «soy» encuentra las cinco cosas de soja, y «soy sauce» o «soy_sauce», solo la salsa;
   - lo que tiene la palabra en el nombre va primero: con «pan», el Enter de la mesa abre un pan y no la sartén (`frying_pan`), que también se marca.
 - [x] En el identificador, un espacio se vuelve guion bajo. En el del alimento, el de la receta y el del grupo; de paso, las mayúsculas pasan a minúsculas y se van las tildes, que la regla tampoco permite. Hecho el 25/11 (`src/components/IdInput.tsx`): mientras se escribe, «Red Onión» queda `red_onion`, y dos espacios seguidos dan un solo guion bajo. El cursor queda donde estaba, también si el espacio va en el medio de una palabra. Un identificador que ya estaba guardado no se toca hasta que se lo edita.
-- [ ] En la ficha, que el − y el + vayan de a una porción en lo que se mide en porciones: pan de pancho, salchichas, arroz, cereales, yerba, café… (Ángela, 24/11). Hoy van de a ¼ de envase y caen en múltiplos de ¼: el pan de pancho pasa de 0,67 a 0,5 paquetes. Con el paso de una porción, el stock guarda porciones enteras y queda exacto. Compras, el formulario y Cocinar tienen su propio paso, y no cambian. Lo que se mide en gramos va en el Sprint 13. Decidido el 25/11 (Ángela: «sí a la propuesta»):
+- [x] En la ficha, que el − y el + vayan de a una porción en lo que se mide en porciones: pan de pancho, salchichas, arroz, cereales, yerba, café… (Ángela, 24/11). Hoy van de a ¼ de envase y caen en múltiplos de ¼: el pan de pancho pasa de 0,67 a 0,5 paquetes. Con el paso de una porción, el stock guarda porciones enteras y queda exacto. Compras, el formulario y Cocinar tienen su propio paso, y no cambian. Lo que se mide en gramos va en el Sprint 13. Decidido el 25/11 (Ángela: «sí a la propuesta»):
   - la ficha muestra porciones, «4 porciones», con el − y el + de a una, y abajo en chico los envases, «0,67 paquetes»;
   - un número roto se redondea en el primer toque: el pan de pancho (3,996) pasa a 3 o a 5, y el café (62,5) a 62 o a 63;
   - el ajo, que se mide en dientes, va igual: de a un diente.
+
+  Hecho el 25/11 (`cardView`, `cardShown` y `cardNote`, en `src/domain/measures.ts`), para los 13 que se miden así: los 12 en porciones y el ajo. Probado en compu y en celular:
+  - el pan de pancho muestra «4 porciones», con «0,67 paquetes» abajo; el + guarda 5 porciones justas. El café, de 62,5, pasa a 62 con el −. El ajo dice «20 dientes» y abajo «2 cabezas»;
+  - abrir y cerrar la ficha no guarda nada, aunque la planilla tenga 3,996 y la ficha diga 4;
+  - un número a menos de un milésimo de envase de una porción entera se muestra como esa porción. Así una mitad de verdad, como la del café, sigue siendo mitad;
+  - la mesa sigue en envases: el dibujo del pan de pancho, la cifra al lado y el cartelito al pasar el mouse, «0,83 paquetes».
 
 ## Sprint 11 - Recetas: el formulario y cocinar
 

@@ -57,6 +57,34 @@ export function stockView(item: Shown): StockView {
 export const toShown = (item: Shown, stored: number) => roundQuantity(stored / stockView(item).scale);
 export const toStored = (item: Shown, shown: number) => roundQuantity(shown * stockView(item).scale);
 
+// What is measured in portions or cloves is counted one at a time on its card (Ángela, 24/11 and 25/11): 4 hot dog buns,
+// not 0,67 packages. The table, Compras, the form and Cocinar keep their own way.
+const ONE_AT_A_TIME = new Set(['portion', 'clove']);
+export const countsOnCard = (item: Shown) => isMeasured(item) && ONE_AT_A_TIME.has(item.unit.trim().toLowerCase());
+
+// How the card's amount reads and how its − and + move it: one portion at a time in its measure, or as the table shows
+// it.
+export function cardView(item: Shown): StockView {
+  return countsOnCard(item) ? { unit: item.unit, step: 1, scale: 1 } : stockView(item);
+}
+
+// What the card shows of a stored amount. Counted in portions, an amount a hair off a whole one is that whole one: typed
+// in containers before, 4 of 6 buns were saved as 0,666 × 6 = 3,996 (24/11). The hair is a thousandth of a
+// container, so a real half, as 62,5 portions of coffee, stays a half.
+export function cardShown(item: Shown, stored: number) {
+  const shown = roundQuantity(stored / cardView(item).scale);
+  if (!countsOnCard(item)) return shown;
+  const whole = Math.round(shown);
+  return Math.abs(shown - whole) <= Math.max(0.01, (item.content as number) / 1000) ? whole : shown;
+}
+
+// What the card says under the amount: the containers of what it counts in portions («0,67 paquetes»), the measure of
+// the rest of what is measured («1,2 kg»), nothing for anything else.
+export function cardNote(item: Shown, stored: number) {
+  if (countsOnCard(item)) return formatQuantity(roundQuantity(stored / (item.content as number)), item.container || 'container');
+  return formatMeasure(item, stored);
+}
+
 // A measured amount typed in containers, as the sheet stores it. Left as it was shown, with the same container size,
 // it keeps the exact stored amount: 14 portions show as 0,933 of 15 and must not come back as 13,995. With a new
 // container size the shown amount stays and the stored one follows: 1,4 jars of 4 portions become 1,4 jars of 5.

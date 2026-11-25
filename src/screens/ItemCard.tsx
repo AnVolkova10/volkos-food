@@ -5,13 +5,13 @@ import { Icon } from '@/components/Icon';
 import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
-import { formatMeasure, isByState, isMeasured, stockStatus, stockView, toShown, toStored } from '@/domain/measures';
+import { cardNote, cardShown, cardView, isByState, isMeasured, stockStatus, stockView } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { StockState } from '@/types';
 import { dueLabel } from '@/utils/dates';
 import { familyOf } from '@/utils/foodArtwork';
 import { displayLabel } from '@/utils/foodPresentation';
-import { editableQuantity, formatQuantity, parseQuantity, unitLabel } from '@/utils/quantity';
+import { editableQuantity, formatQuantity, parseQuantity, roundQuantity, unitLabel } from '@/utils/quantity';
 import { FAMILY_LABELS } from '@/utils/tableModel';
 import type { TableEntry } from '@/utils/tableModel';
 import styles from './ItemCard.module.css';
@@ -48,6 +48,7 @@ export function ItemCard({ entry, anchor, onClose }: ItemCardProps) {
 
   const place = item.storage ? displayLabel(item.storage) : '';
   const view = stockView(item);
+  const amountView = cardView(item);
 
   return (
     <div
@@ -71,7 +72,7 @@ export function ItemCard({ entry, anchor, onClose }: ItemCardProps) {
 
       {(low && !byState) || dueInDays !== null || isMeasured(item) ? (
         <div className={styles.facts}>
-          {low && !byState ? <span className={`${ui.pill} ${ui.pillWarn}`}>Queda poco · mínimo {formatQuantity(toShown(item, item.low), view.unit)}</span> : null}
+          {low && !byState ? <span className={`${ui.pill} ${ui.pillWarn}`}>Queda poco · mínimo {formatQuantity(cardShown(item, item.low), amountView.unit)}</span> : null}
           {dueInDays !== null && row ? <span className={`${ui.pill} ${dueInDays <= 2 ? ui.pillDanger : dueInDays <= 7 ? ui.pillWarn : ''}`}><Icon name="clock" size={13} />{dueLabel(row.dueDate)}</span> : null}
           {isMeasured(item) ? <span className={ui.pill}>{`${unitLabel(view.unit, 1)} de ${formatQuantity(view.scale, item.unit)}`}</span> : null}
         </div>
@@ -114,14 +115,18 @@ function StateAmount({ itemId, name, state }: { itemId: string; name: string; st
   );
 }
 
-// What is counted or measured: an amount that saves itself shortly after the last change. A measured food is typed
-// and nudged in containers (a quarter at a time) and saved in its measure.
+// What is counted or measured: an amount that saves itself shortly after the last change. What is measured in portions
+// or cloves goes one at a time and says its containers underneath (Ángela, 25/11); the rest of what is measured is
+// typed and nudged in containers, a quarter at a time. Either way it is saved in its measure.
 function Amount({ entry }: { entry: TableEntry }) {
   const { item, quantity } = entry;
-  const view = stockView(item);
-  const [draft, setDraft] = useState(() => editableQuantity(toShown(item, quantity)));
+  const view = cardView(item);
+  const toStored = (shown: number) => roundQuantity(shown * view.scale);
+  const [draft, setDraft] = useState(() => editableQuantity(cardShown(item, quantity)));
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
-  const sent = useRef(toShown(item, quantity));
+  // What the card showed or saved last, as it shows it: opening and closing the card saves nothing, also when the
+  // sheet holds 3,996 and the card says 4.
+  const sent = useRef(cardShown(item, quantity));
   const pending = useRef<number | null>(null);
   const alive = useRef(true);
   const parsed = parseQuantity(draft);
@@ -130,14 +135,14 @@ function Amount({ entry }: { entry: TableEntry }) {
     sent.current = shown;
     pending.current = null;
     if (alive.current) setSaveState('saving');
-    void useStore.getState().setQuantity(item.id, toStored(item, shown)).then(result => {
+    void useStore.getState().setQuantity(item.id, toStored(shown)).then(result => {
       if (!result.ok) useStore.getState().notify('error', `No se guardó ${item.name}: ${result.error.message}`);
       if (!alive.current) return;
       if (result.ok) { if (sent.current === shown) setSaveState('saved'); return; }
       // A newer amount is already waiting to be saved: leave it alone.
       if (pending.current !== null) return;
       const stored = useStore.getState().inventory.find(candidate => candidate.itemId === item.id && candidate.active)?.quantity ?? 0;
-      sent.current = toShown(item, stored);
+      sent.current = cardShown(item, stored);
       setDraft(editableQuantity(sent.current));
       setSaveState('error');
     });
@@ -151,14 +156,15 @@ function Amount({ entry }: { entry: TableEntry }) {
     // Half-typed text keeps the last valid amount waiting; it is saved when the card closes.
     if (parsed === null) return;
     if (parsed === sent.current) {
-      if (pending.current !== null) useStore.getState().showQuantity(item.id, toStored(item, parsed));
+      if (pending.current !== null) useStore.getState().showQuantity(item.id, toStored(parsed));
       pending.current = null;
       return;
     }
     pending.current = parsed;
-    useStore.getState().showQuantity(item.id, toStored(item, parsed));
+    useStore.getState().showQuantity(item.id, toStored(parsed));
     const timer = window.setTimeout(() => saveRef.current(parsed), SAVE_DELAY);
     return () => window.clearTimeout(timer);
+    // toStored follows the food, so `item` stands for it.
   }, [parsed, item]);
   useEffect(() => {
     alive.current = true;
@@ -169,7 +175,7 @@ function Amount({ entry }: { entry: TableEntry }) {
   }, []);
 
   const invalid = parsed === null;
-  const measure = parsed !== null ? formatMeasure(item, toStored(item, parsed)) : '';
+  const measure = parsed !== null ? cardNote(item, toStored(parsed)) : '';
   return (
     <div className={styles.amount}>
       <Stepper large value={draft} onChange={value => { setDraft(value); setSaveState('idle'); }} step={view.step} label={`Cantidad de ${item.name}`} unit={unitLabel(view.unit, parsed ?? 2)} invalid={invalid} />
