@@ -9,11 +9,12 @@ import {
 } from '@/consts';
 import { GROUP_RULE_COUNT, countWord, groupHeading, takesMore } from '@/domain/groups';
 import { unitLabel } from '@/utils/quantity';
+import { foodSearchText, nameHas, searchNeedle } from '@/utils/text';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeItemGroupRule, RecipeRequirement } from '@/types';
 import {
   buildCopyFormValues, buildEditFormValues, buildSaveRecipePayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
-  createRecipeItemFormRow, mergeOptions, moveRowToGroup, normalizeText, updateGroupSettings, validateRecipeForm,
+  createRecipeItemFormRow, mergeOptions, moveRowToGroup, updateGroupSettings, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
 import forms from './forms.module.css';
@@ -83,10 +84,12 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
   // Every food, archived ones too, so a recipe being edited still names what it had.
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
   const selectedIds = new Set(form.recipeItems.map(row => row.itemId));
-  const needle = normalizeText(search);
+  // By name, id or category; the ones found by name first (Ángela, 25/11).
+  const needle = searchNeedle(search);
   const matching = activeItems.filter(item =>
     (kind === 'food' ? item.kind === 'ingredient' || item.kind === 'prep' : item.kind === kind)
-    && normalizeText(`${item.name} ${item.cat}`).includes(needle));
+    && foodSearchText(item, item.cat).includes(needle))
+    .sort((a, b) => Number(!nameHas(a, needle)) - Number(!nameHas(b, needle)));
   // The id is typed, in English; an edit keeps the recipe's.
   const effectiveForm = { ...form, id: recipeId ?? form.id };
   const validationErrors = validateRecipeForm(effectiveForm, recipes, itemById, recipeId);

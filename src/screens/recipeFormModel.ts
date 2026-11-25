@@ -225,10 +225,6 @@ export function parseOptionalDecimal(value: string) {
   return !Number.isFinite(parsed) || parsed < 0 ? null : parsed;
 }
 
-export function normalizeText(value: string) {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es').trim();
-}
-
 export function createAlternativeGroupId(existing: string[]) {
   let suffix = 1;
   while (existing.includes(`alternativa_${suffix}`)) suffix += 1;

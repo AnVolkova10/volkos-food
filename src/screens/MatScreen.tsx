@@ -10,7 +10,7 @@ import { badgeFor, formatStock, isByState, stackFor } from '@/domain/measures';
 import { DESKTOP_MAT, layoutMat, PHONE_MAT } from '@/utils/matLayout';
 import { buildEntries, buildTable, OUT_GROUP } from '@/utils/tableModel';
 import type { Grouping, TableEntry } from '@/utils/tableModel';
-import { normalizeText } from '@/utils/text';
+import { foodSearchText, nameHas, searchNeedle } from '@/utils/text';
 import { ItemCard } from './ItemCard';
 import styles from './MatScreen.module.css';
 
@@ -91,9 +91,10 @@ export function MatScreen() {
     return result.sort((a, b) => a.entry.item.id.localeCompare(b.entry.item.id));
   }, [layout, groups]);
 
-  const needle = normalizeText(query);
+  // By name or by id (Ángela, 25/11).
+  const needle = searchNeedle(query);
   const matches = useMemo(
-    () => (needle ? new Set(entries.filter(entry => normalizeText(entry.item.name).includes(needle)).map(entry => entry.item.id)) : null),
+    () => (needle ? new Set(entries.filter(entry => foodSearchText(entry.item).includes(needle)).map(entry => entry.item.id)) : null),
     [entries, needle],
   );
   const selected = entries.find(entry => entry.item.id === selectedId) ?? null;
@@ -186,7 +187,11 @@ export function MatScreen() {
   const loaded = itemsStatus.loaded && inventoryStatus.loaded;
   const loadError = itemsStatus.error ?? inventoryStatus.error;
   const loading = itemsStatus.loading || inventoryStatus.loading;
-  const firstMatch = matches ? placed.filter(({ entry }) => matches.has(entry.item.id)).sort((a, b) => a.order - b.order)[0] : null;
+  // Enter opens the first found by its name before one found only by its id.
+  const firstMatch = matches
+    ? placed.filter(({ entry }) => matches.has(entry.item.id))
+      .sort((a, b) => Number(!nameHas(a.entry.item, needle)) - Number(!nameHas(b.entry.item, needle)) || a.order - b.order)[0]
+    : null;
 
   return (
     <div className={styles.screen}>
