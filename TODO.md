@@ -268,7 +268,7 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [ ] Una pasada completa por el celular, donde se va a descontar y cocinar, para que la interfaz móvil quede muy linda.
 - [ ] Un loader animado, lindo y profesional.
 - [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba.
-- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad, y los hace Claude, sin Astra (Ángela, 25/11). Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta».
+- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta».
 
 ## Cosas por cerrar
 
