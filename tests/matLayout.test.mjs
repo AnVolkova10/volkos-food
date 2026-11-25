@@ -71,6 +71,18 @@ test('a tray’s first row leaves room under its title, more for bigger foods, a
   assert.equal(titleRoom(80, phone), phone.label);
 });
 
+test('the room under the titles never makes a table stop fitting: it goes before the table lies flat', () => {
+  // A room that holds the kitchen only without that room, at the smallest cell.
+  const plain = { ...desktop, rise: 0 };
+  const width = 1286;
+  let height = 300;
+  while (!layoutMat(groups, width, height, plain).fits) height += 1;
+  assert.equal(layoutMat(groups, width, height, desktop).fits, true, 'it still leans, without the room');
+  assert.deepEqual(layoutMat(groups, width, height, desktop), layoutMat(groups, width, height, plain));
+  // When nothing fits, the scrolling table is laid out without it.
+  assert.deepEqual(layoutMat(groups, width, 200, desktop), layoutMat(groups, width, 200, plain));
+});
+
 test('trays keep the order they were given, in reading order', () => {
   const layout = layoutMat(groups, 1286, 665, desktop);
   assert.deepEqual(layout.trays.map(tray => tray.id), groups.map(group => group.id));

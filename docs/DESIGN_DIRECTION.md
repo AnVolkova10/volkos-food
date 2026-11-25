@@ -10,11 +10,11 @@ Abrir la app es mirar la mesa de la cocina desde arriba y un poco de costado. Lo
 
 - **Orden antes que azar.** Una bandeja por grupo, bandejas en estantes justificados, cada objeto en su celda. La misma cocina cae siempre en el mismo lugar.
 - **Grupos por lo que la cosa es.** Frutas y verduras, proteínas, lácteos, almacén, condimentos, aderezos y aceites, dulces e infusiones, preparaciones, utensilios, insumos. La ilustración decide el grupo antes que la categoría nutricional (la palta va con las verduras). Se puede reagrupar por lugar de guardado.
-- **Profundidad real, sin 3D pesado.** La tela está inclinada con perspectiva; los objetos se mantienen de frente y apoyan su sombra en la tela. Con mouse, la mesa acompaña al puntero. En teléfono es plana y se desplaza.
+- **Profundidad real, sin 3D pesado.** La tela está inclinada con perspectiva; los objetos se paran de frente y apoyan su sombra en la tela. Con mouse, la mesa acompaña al puntero, y los objetos se inclinan con ella esos pocos grados, que no se notan: girarlos para que sigan de frente costaba la mitad de los cuadros por segundo (Sprint 10). Entre el título de cada bandeja y su primera fila queda aire, para que un objeto parado no lo tape. En teléfono es plana y se desplaza.
 - **Cantidades dibujadas.** Hasta tres copias por objeto y un número al lado. Lo que no se cuenta por unidades muestra su peso o volumen. Una fracción conserva la silueta completa: en color hasta donde queda, en gris lo usado, de abajo hacia arriba. Un objeto empezado nunca se recorta. Lo que se terminó es otra cosa: una silueta tenue en su propia bandeja.
 - **Sin nombres permanentes.** El nombre aparece al pasar el mouse o al tocar. Un punto ámbar marca lo que llegó a su mínimo; un reloj, lo que vence en la semana.
 - **Entra sin scroll cuando puede.** El tamaño de celda se ajusta al espacio disponible; por debajo de un mínimo legible la mesa se desplaza en vez de achicarse.
-- **La ficha en vez del formulario.** Tocar un objeto abre nombre, cantidad con − / +, Ver recetas y Editar. La cantidad se guarda sola.
+- **La ficha en vez del formulario.** Tocar un objeto abre nombre, cantidad con − / +, Ver recetas y Editar. La cantidad se guarda sola. Lo que se mide en porciones va de a una, con sus envases abajo. Tocar afuera la cierra.
 
 ## Lenguaje visual
 

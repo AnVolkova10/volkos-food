@@ -43,26 +43,34 @@ export function layoutMat(groups: MatGroup[], width: number, height: number, opt
   const filled = groups.filter(group => group.count > 0);
   if (!filled.length || width <= 0 || height <= 0) return { cell: options.minCell, trays: [], width: Math.max(0, width), height: 0, fits: true };
 
-  let best: { cell: number; rows: number; height: number } | null = null;
+  // The room for standing foods never makes the table stop fitting: a table that fits only without it keeps leaning
+  // without it, as before 25/11. A table that scrolls lies flat, so it needs none either.
+  const plain = { ...options, rise: 0 };
+  const fitted = fit(filled, width, height, options) ?? (options.rise ? fit(filled, width, height, plain) : null);
+  if (fitted) return { ...place(filled, width, fitted.cell, fitted.rows, fitted.options), fits: true };
+
+  // Nothing fits even at the smallest size: scroll with a comfortable one.
+  const cell = Math.max(plain.minCell, Math.min(plain.comfortCell, plain.maxCell));
+  let shortest = { rows: 1, height: Infinity };
+  for (let rows = 1; rows <= MAX_BASE_ROWS; rows++) {
+    const total = measure(filled, width, cell, rows, plain);
+    if (total < shortest.height) shortest = { rows, height: total };
+  }
+  return { ...place(filled, width, cell, shortest.rows, plain), fits: false };
+}
+
+// The biggest cell that fits the room, with the number of base rows that gives it.
+function fit(groups: MatGroup[], width: number, height: number, options: MatOptions) {
+  let best: { cell: number; rows: number; height: number; options: MatOptions } | null = null;
   for (let rows = 1; rows <= MAX_BASE_ROWS; rows++) {
     for (let cell = options.maxCell; cell >= options.minCell; cell--) {
-      const total = measure(filled, width, cell, rows, options);
+      const total = measure(groups, width, cell, rows, options);
       if (total > height) continue;
-      if (!best || cell > best.cell || (cell === best.cell && total > best.height)) best = { cell, rows, height: total };
+      if (!best || cell > best.cell || (cell === best.cell && total > best.height)) best = { cell, rows, height: total, options };
       break;
     }
   }
-
-  if (best) return { ...place(filled, width, best.cell, best.rows, options), fits: true };
-
-  // Nothing fits even at the smallest size: scroll with a comfortable one.
-  const cell = Math.max(options.minCell, Math.min(options.comfortCell, options.maxCell));
-  let shortest = { rows: 1, height: Infinity };
-  for (let rows = 1; rows <= MAX_BASE_ROWS; rows++) {
-    const total = measure(filled, width, cell, rows, options);
-    if (total < shortest.height) shortest = { rows, height: total };
-  }
-  return { ...place(filled, width, cell, shortest.rows, options), fits: false };
+  return best;
 }
 
 function size(groups: MatGroup[], width: number, cell: number, baseRows: number, o: MatOptions): Sized[] {

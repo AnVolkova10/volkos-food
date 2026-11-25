@@ -166,6 +166,16 @@ function Amount({ entry }: { entry: TableEntry }) {
     return () => window.clearTimeout(timer);
     // toStored follows the food, so `item` stands for it.
   }, [parsed, item]);
+  // An amount changed somewhere else while the card is open (its editor, cooking, a fresh read) shows here too, so a
+  // press never starts from an old one; unless something typed here is still waiting to be saved, which wins.
+  useEffect(() => {
+    if (pending.current !== null) return;
+    const shown = cardShown(item, quantity);
+    if (shown === sent.current) return;
+    sent.current = shown;
+    setDraft(editableQuantity(shown));
+    setSaveState('idle');
+  }, [quantity, item]);
   useEffect(() => {
     alive.current = true;
     return () => {
