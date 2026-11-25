@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { getRoute, openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
+import { IdInput } from '@/components/IdInput';
 import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
@@ -296,7 +297,7 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
 
         <label className={ui.field}>
           <span className={ui.label}>Identificador, en inglés</span>
-          <input className={ui.input} value={form.id} onChange={event => update('id', event.target.value)} placeholder="carrot" autoComplete="off" spellCheck={false} aria-invalid={hasTriedSubmit && !form.id.trim()} />
+          <IdInput className={ui.input} value={form.id} onChange={value => update('id', value)} placeholder="carrot" aria-invalid={hasTriedSubmit && !form.id.trim()} />
           <span className={ui.hint}>{isEdit ? 'Cambiarlo actualiza las referencias en recetas, stock y precios.' : 'Minúsculas, sin tildes, con las palabras unidas por _. De él sale su dibujo.'}</span>
         </label>
 

@@ -19,6 +19,11 @@ export function nameHas(food: { name: string }, needle: string) {
   return normalizeText(food.name).includes(needle);
 }
 
+// An id as the sheet takes it, from what is being typed: lower case, no accents, and the words joined by a single _.
+export function toIdentifier(value: string) {
+  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s/g, '_').replace(/_{2,}/g, '_');
+}
+
 export function capitalize(value: string) {
   const trimmed = value.trim();
   return trimmed ? trimmed.charAt(0).toLocaleUpperCase('es') + trimmed.slice(1) : value;

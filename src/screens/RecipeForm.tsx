@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
+import { IdInput } from '@/components/IdInput';
 import { pickPlateItems, RecipePlate } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
 import {
@@ -209,7 +210,7 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
         {editing ? null : (
           <label className={ui.field}>
             <span className={ui.label}>Identificador, en inglés</span>
-            <input className={ui.input} value={form.id} onChange={event => update('id', event.target.value)} placeholder="egg_toast" autoComplete="off" spellCheck={false} aria-invalid={hasTriedSubmit && !form.id.trim()} />
+            <IdInput className={ui.input} value={form.id} onChange={value => update('id', value)} placeholder="egg_toast" aria-invalid={hasTriedSubmit && !form.id.trim()} />
             <span className={ui.hint}>Minúsculas, sin tildes, con las palabras unidas por _. No cambia después.</span>
           </label>
         )}
@@ -355,7 +356,7 @@ function IngredientRow({ row, item, groupOptions, groupSize, open, onToggle, onU
           {alternative ? <ChoiceField label="Cuántos usa del grupo" value={rule} options={RECIPE_GROUP_RULE_OPTIONS} onChange={value => onUpdateGroupRule(row.groupId, { groupRule: value as RecipeItemGroupRule })} /> : null}
           <p className={ui.hint}>{alternative ? `${groupHint} Para sumar otra opción, ponele el mismo grupo.` : amount ? 'Lo opcional no frena la receta.' : 'Lo opcional no frena la receta. Va por estado: no se descuenta, y al cocinar decís si quedó poco.'}</p>
           <label className={ui.field}><span className={ui.label}>Nota</span><input className={ui.input} value={row.notes} onChange={event => onUpdate(row.localId, 'notes', event.target.value)} placeholder="Picado fino" /></label>
-          {alternative ? <label className={ui.field}><span className={ui.label}>Identificador del grupo</span><input className={ui.input} value={row.groupId} onChange={event => onUpdateGroup(row.localId, event.target.value)} /></label> : null}
+          {alternative ? <label className={ui.field}><span className={ui.label}>Identificador del grupo</span><IdInput className={ui.input} value={row.groupId} onChange={value => onUpdateGroup(row.localId, value)} /></label> : null}
         </div>
       ) : null}
     </article>

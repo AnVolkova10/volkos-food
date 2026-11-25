@@ -27,3 +27,16 @@ test('what has the words in its name comes before what has them only in its id',
   assert.ok(finds(PAN, 'pan') && finds(BREAD, 'pan'));
   assert.deepEqual([PAN, BREAD].sort((a, b) => Number(!nameHas(a, needle)) - Number(!nameHas(b, needle))).map(food => food.name), ['Pan de pancho', 'Sartén']);
 });
+
+// Sprint 10: an id as it is typed: a space becomes _, capitals go lower case and accents go away (Ángela, 25/11).
+test('an id typed with spaces, capitals or accents comes out the way the sheet takes it', async () => {
+  const { toIdentifier } = await import('../src/utils/text.ts');
+  assert.equal(toIdentifier('red onion'), 'red_onion');
+  assert.equal(toIdentifier('Soy Sauce'), 'soy_sauce');
+  assert.equal(toIdentifier('jamón cocido'), 'jamon_cocido');
+  assert.equal(toIdentifier('ñoquis de papa'), 'noquis_de_papa');
+  assert.equal(toIdentifier('red__onion'), 'red_onion', 'never two _ in a row');
+  assert.equal(toIdentifier('red _onion'), 'red_onion');
+  assert.equal(toIdentifier('sauces'), 'sauces', 'an s is a letter, not a space');
+  assert.equal(toIdentifier('egg_toast_2'), 'egg_toast_2', 'a good id stays as it is');
+});
