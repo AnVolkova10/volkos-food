@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { DESKTOP_MAT as desktop, layoutMat, PHONE_MAT as phone } from '../src/utils/matLayout.ts';
+import { DESKTOP_MAT as desktop, layoutMat, PHONE_MAT as phone, titleRoom } from '../src/utils/matLayout.ts';
 
 // The shape of the real kitchen: ten trays, sixty objects.
 const groups = [8, 5, 5, 9, 8, 8, 5, 4, 2, 6].map((count, index) => ({ id: `group-${index}`, count }));
@@ -56,6 +56,19 @@ test('same input, same table; empty groups and empty rooms are ignored', () => {
   assert.deepEqual(layoutMat(groups, 1286, 665, desktop), layoutMat(groups, 1286, 665, desktop));
   assert.equal(layoutMat([{ id: 'empty', count: 0 }], 1000, 600, desktop).trays.length, 0);
   assert.equal(layoutMat(groups, 0, 0, desktop).trays.length, 0);
+});
+
+test('a tray’s first row leaves room under its title, more for bigger foods, and none extra on a flat table', () => {
+  // Standing up on the tilted table, a food rises above its cell and covered the title (Ángela, 25/11).
+  for (const [width, height] of [[1286, 665], [2400, 1300]]) {
+    const layout = layoutMat(groups, width, height, desktop);
+    for (const tray of layout.trays) {
+      const firstRow = Math.min(...tray.slots.map(slot => slot.y));
+      assert.ok(firstRow - tray.y >= desktop.label + layout.cell * desktop.rise - 0.5, `${width}: ${firstRow - tray.y} under the title`);
+    }
+  }
+  assert.ok(titleRoom(132, desktop) > titleRoom(77, desktop));
+  assert.equal(titleRoom(80, phone), phone.label);
 });
 
 test('trays keep the order they were given, in reading order', () => {

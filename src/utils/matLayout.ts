@@ -11,12 +11,19 @@ export type MatOptions = {
   comfortCell: number;
   gap: number;
   pad: number;
+  // The strip of a tray's title.
   label: number;
+  // Room left between the title and the first row, as a share of the cell. On a tilted table a food stands up and
+  // rises above its cell, more the bigger it is, and covered the title (Ángela, 25/11). A flat table needs none.
+  rise: number;
   minTray: number;
 };
 
-export const DESKTOP_MAT: MatOptions = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 10, pad: 8, label: 26, minTray: 118 };
-export const PHONE_MAT: MatOptions = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, minTray: 92 };
+export const DESKTOP_MAT: MatOptions = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 10, pad: 8, label: 26, rise: 0.2, minTray: 118 };
+export const PHONE_MAT: MatOptions = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, rise: 0, minTray: 92 };
+
+// From a tray's top to its first row: the title, and the room a standing food rises into.
+export const titleRoom = (cell: number, o: MatOptions) => o.label + Math.round(cell * o.rise);
 
 export type MatSlot = { x: number; y: number };
 
@@ -67,7 +74,7 @@ function size(groups: MatGroup[], width: number, cell: number, baseRows: number,
     return {
       id: group.id, count: group.count, columns, rows,
       width: Math.min(width, Math.max(o.minTray, columns * cell + 2 * o.pad)),
-      height: o.label + rows * cell + o.pad,
+      height: titleRoom(cell, o) + rows * cell + o.pad,
     };
   });
 }
@@ -116,7 +123,7 @@ function place(groups: MatGroup[], width: number, cell: number, baseRows: number
     for (const tray of shelf) {
       const trayWidth = tray.width * stretch;
       const step = (trayWidth - 2 * o.pad) / tray.columns;
-      const top = y + o.label + (shelfHeight - tray.height) / 2;
+      const top = y + titleRoom(cell, o) + (shelfHeight - tray.height) / 2;
       const slots: MatSlot[] = [];
       for (let index = 0; index < tray.count; index++) {
         const column = index % tray.columns;
