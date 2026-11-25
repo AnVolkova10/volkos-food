@@ -85,7 +85,7 @@ test('a food\'s drawing comes from its id, never from its name', () => {
   assert.notEqual(artworkFor('oil').index, artworkFor('olive_oil').index, 'each food has its own');
   assert.equal(artworkFor('not_drawn_yet'), null);
   assert.equal(artworkFor('pumpkin'), null, 'butternut_squash since 22/11, with a drawing of its own');
-  assert.ok(artworkFor('avocado') && artworkFor('frying_pan'), 'the icons of the menu');
+  assert.ok(artworkFor('orange') && artworkFor('frying_pan'), 'the icons of the menu');
 });
 
 test('typing a known name suggests its tray: the head noun wins', () => {

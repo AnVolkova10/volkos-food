@@ -165,7 +165,7 @@ function AddMenu({ className = '', labelled = false }: { className?: string; lab
       {open ? (
         <div className={styles.addMenu} role="menu">
           <button type="button" role="menuitem" onClick={() => choose('alimento')}>
-            <FoodVisual className={styles.addArt} id="avocado" />
+            <FoodVisual className={styles.addArt} id="orange" />
             <span><strong>Alimento</strong><small>O un utensilio, o un insumo</small></span>
           </button>
           <button type="button" role="menuitem" onClick={() => choose('receta')}>

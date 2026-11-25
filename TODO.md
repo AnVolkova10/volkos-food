@@ -268,6 +268,7 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [ ] Una pasada completa por el celular, donde se va a descontar y cocinar, para que la interfaz móvil quede muy linda.
 - [ ] Un loader animado, lindo y profesional.
 - [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba.
+- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad, y los hace Claude, sin Astra (Ángela, 25/11). Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta».
 
 ## Cosas por cerrar
 
@@ -283,11 +284,10 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
 - [ ] **Tapas de empanada y tapa de tarta (24/11):** el paquete dice con qué grasa están hechas. Con grasa vacuna son omnívoras; con manteca, vegetarianas; con margarina o aceite, veganas. Hoy figuran vegetarianas las de empanada y vegana la de tarta. Decide: Ángela.
 - [x] **Minipimer (24/11):** va en bajo mesada, dijo Ángela. Cargado por la API el 24/11.
-- [ ] **Próxima tanda para Astra (24/11):** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan:
-  - los alimentos sin dibujo, que `npm run sheets -- check` cuenta: con la lista de Notion (24/11) y el durazno que sumó Ángela son 19, así que la tanda ya se puede pedir. El prompt del 24/11 los pide junto con los especieros y los íconos del menú: 32 dibujos, dos planchas de 4 × 4 justas;
-  - los envases nuevos del Sprint 13: frasco largo, frasco chico, tupper grande, tupper chico y lata;
-  - los íconos del menú «Agregar»: una naranja en vez de la palta y un libro de recetas en vez de la sartén (la naranja de la mesa podría servir mientras tanto). Al llegar, cambiarlos en el menú es chico;
-  - los especieros, que quedaron distintos entre sí porque salieron de dos tandas (Ángela, 24/11). Según los atlas del 22/11, 4 vienen de los retocados (orégano, pimentón ahumado, pimienta negra y provenzal) y 7 de la plancha de la casa (comino, condimento para carne, condimento para verduras, curry, nuez moscada, romero y tajín).
+- [ ] **Tanda de Astra del 25/11:** Ángela la pidió el 25/11, sin los íconos del menú, que pasaron al Sprint 14. Astra trabaja en el repo, y ya dejó las planchas, los dibujos cortados y el atlas rearmado (166 dibujos), sin commitear. Falta que Ángela diga que terminó, revisarlos en la app, también en el celular, y commitearlos. Son 30 dibujos en dos planchas de 4 × 4:
+  - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
+  - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
+- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan los envases nuevos del Sprint 13 (frasco largo, frasco chico, tupper grande, tupper chico y lata), una vez que ese sprint los defina.
 - [x] **«y + que reste porciones» (Notion, 24/11):** es el − y el + de la ficha, que tienen que ir de a una porción (Ángela, 24/11). Pasó al Sprint 10; lo que se mide en gramos, al Sprint 13.
 - [x] **La cantidad de un ingrediente nuevo en una receta (18/11):** arranca en una porción, o en 1 si no se sabe (Ángela, 24/11). Pasó al Sprint 11.
 - [x] **Emojis como imágenes (18/11):** ya está, porque la app usa dibujos (Ángela, 24/11).
