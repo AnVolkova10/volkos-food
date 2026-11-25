@@ -156,8 +156,12 @@ Acordado el 19/11. Se cuenta lo obligatorio que falta: un alimento, algo por est
 | Estado | Cuándo |
 | --- | --- |
 | **Para hoy** | no falta nada obligatorio |
-| **A la verdulería** | lo único que falta son frutas o verduras: lo que está en la bandeja «Frutas y verduras» de la mesa. Un grupo «uno de» cuenta si alguna de sus opciones es fruta o verdura |
-| **Falta poco** | falta una sola cosa que no es fruta ni verdura (y quizá alguna fruta o verdura) |
-| **No disponible** | faltan dos o más cosas que no son frutas ni verduras |
+| **A la verdulería** | lo único que falta se vende en la verdulería: tiene la verdulería entre sus mercados, aunque tenga otros. Un grupo «uno de» cuenta si alguna de sus opciones se vende ahí |
+| **Falta poco** | falta una sola cosa que no se vende en la verdulería (y quizá alguna que sí) |
+| **No disponible** | faltan dos o más cosas que no se venden en la verdulería |
 
 Lo opcional nunca cuenta, y «queda poco» no es faltar. «Cocinar» se habilita solo con «Para hoy».
+
+Hasta el 25/11, «A la verdulería» miraba la bandeja «Frutas y verduras» de la mesa. Desde ahí miran los mercados de cada alimento (Ángela, 25/11, Sprint 9):
+- el choclo en lata, el choclo cremoso y el tomate disecado están en esa bandeja pero no se venden en la verdulería;
+- la provenzal o el pimentón ahumado se venden en la verdulería aunque son condimentos.

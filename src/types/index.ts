@@ -107,7 +107,7 @@ export type RecipeItem = {
 };
 
 // Tipos de disponibilidad: explican por qué una receta entra o no entra al pool.
-// greengrocer: all that is missing is fruit or vegetables, from across the street. missing_few: one other thing is
+// greengrocer: all that is missing is sold at the greengrocer's, across the street. missing_few: one other thing is
 // missing. blocked: two or more. unavailable: the recipe's data has a problem.
 export type AvailabilityState =
   | 'available'
@@ -127,7 +127,7 @@ export type AvailabilityItem = {
   unit: string;
   requirement: RecipeRequirement;
   status: StockState;
-  // Fruit or vegetables: bought at the greengrocer's.
+  // Sold at the greengrocer's, as its markets say: a trip across the street.
   greengrocer: boolean;
 };
 
@@ -142,7 +142,7 @@ export type AvailabilityAlternativeGroup = {
   missingOptions: AvailabilityItem[];
   // How many options are missing to reach the count.
   shortfall: number;
-  // Missing, and the fruit and vegetables among its options cover what it lacks: a trip to the greengrocer's.
+  // Missing, and what the greengrocer's sells among its options covers what it lacks: a trip across the street.
   greengrocer: boolean;
 };
 

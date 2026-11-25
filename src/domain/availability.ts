@@ -1,8 +1,8 @@
 // What can be cooked with the current stock (docs/MEDIDAS.md, E16). The app computes it, so it updates the moment
 // the stock changes. A recipe counts what it needs and is missing: a food, something followed by state, a tool, or
-// the options a group lacks («dos de estos» with one on hand lacks one). Fruit and vegetables are bought across the
-// street, so on their own they only send you to the greengrocer's; one other missing thing is «falta poco», two or
-// more and it is not available. Optional foods and optional groups never hold a recipe back.
+// the options a group lacks («dos de estos» with one on hand lacks one). The greengrocer's is across the street, so
+// what it sells, on its own, only sends you there; one other missing thing is «falta poco», two or more and it is not
+// available. Optional foods and optional groups never hold a recipe back.
 import type {
   AvailabilityAlternativeGroup,
   AvailabilityItem,
@@ -14,8 +14,8 @@ import type {
   Recipe,
   RecipeItem,
 } from '@/types';
-import { familyOf } from '../utils/foodArtwork.ts';
 import { roundQuantity } from '../utils/quantity.ts';
+import { normalizeText } from '../utils/text.ts';
 import { groupSettings } from './groups.ts';
 import { stockStatus, trackOf } from './measures.ts';
 import { combineRepeatedRows } from './recipeRows.ts';
@@ -35,8 +35,10 @@ const RECIPE_ITEMS_TAB = 'RecipeItems';
 // An ingredient row without an amount counts as one of its unit.
 const DEFAULT_QUANTITY = 1;
 
-// What the greengrocer's sells: what sits in the «Frutas y verduras» tray of the table.
-export const isProduce = (item: Item) => item.kind !== 'tool' && familyOf(item) === 'produce';
+// What the greengrocer's sells: what has it among its markets, even with others (Ángela, 25/11). Not the tray of the
+// table: canned corn sits with the vegetables and comes from the supermarket, and the provenzal is a seasoning sold
+// across the street.
+export const isFromGreengrocer = (item: Item) => item.kind !== 'tool' && item.market.some(market => normalizeText(market) === 'verduleria');
 
 // `factorOf` scales what each recipe takes: for N portions it is N over the portions the recipe makes.
 export function buildAvailableRecipes({ items, inventory, recipes, recipeItems }: Kitchen, factorOf: (recipe: Recipe) => number = () => 1): AvailableRecipe[] {
@@ -85,7 +87,7 @@ function evaluate(row: RecipeItem, itemById: Map<string, Item>, stockByItemId: M
     unit,
     requirement: row.requirement,
     status,
-    greengrocer: isProduce(item),
+    greengrocer: isFromGreengrocer(item),
   };
 
   // Preparations are never bought, so they never run low; tools are there or not.
@@ -143,7 +145,7 @@ function applyGroup(groupId: string, rows: RecipeItem[], itemById: Map<string, I
   result.missingAlternativeGroups.push(group);
 }
 
-// What a group still lacks beyond the fruit and vegetables among its missing options.
+// What a group still lacks beyond what the greengrocer's sells among its missing options.
 const elsewhereShortfall = (group: AvailabilityAlternativeGroup) => Math.max(0, group.shortfall - group.missingOptions.filter(option => option.greengrocer).length);
 
 function resolveState(result: AvailableRecipe): AvailabilityState {

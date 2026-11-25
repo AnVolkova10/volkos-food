@@ -66,8 +66,11 @@ test('what is measured compares in its measure: 150 g against 1200 g, with no co
   assert.equal(stateOf(tabs, 'butter_pasta'), 'available', '0,3 g of the 100 g left');
 });
 
-test('fruit and vegetables alone send you to the greengrocer\'s; anything else counts as before', () => {
+test('what the greengrocer\'s sells, alone, sends you across the street; anything else counts as before', () => {
   const tabs = kitchen();
+  // The onions are bought at the greengrocer's: it is among their markets, alone or with others.
+  set(tabs, 'Items', 'onion', { market: 'verdulería' });
+  set(tabs, 'Items', 'red_onion', { market: 'coto, verdulería' });
   set(tabs, 'Inventory', 'red_onion', { quantity: 0 }); // no onion of either kind
   const onions = recipesOf(tabs).creamy_pasta;
   assert.equal(onions.availabilityState, 'greengrocer');
@@ -78,14 +81,34 @@ test('fruit and vegetables alone send you to the greengrocer\'s; anything else c
   set(tabs, 'Inventory', 'pasta', { quantity: 0 });
   assert.equal(stateOf(tabs, 'creamy_pasta'), 'blocked', 'two things from elsewhere');
 
-  // What the greengrocer's sells is what sits in the «Frutas y verduras» tray: fruit and vegetables, by category.
-  const avocado = kitchen();
-  avocado.Items.push(...table('Items', [{ id: 'avocado', name: 'Palta', kind: 'ingredient', cat: 'fruit', unit: 'unit', low: 0, active: true }]).slice(1));
-  avocado.Recipes.push(...table('Recipes', [{ id: 'toast', name: 'Avocado toast', active: true }]).slice(1));
-  avocado.RecipeItems.push(row(avocado.RecipeItems, { recipeId: 'toast', itemId: 'avocado', quantity: 0.5, requirement: 'required' }), row(avocado.RecipeItems, { recipeId: 'toast', itemId: 'egg', quantity: 1, requirement: 'required' }));
-  const toast = recipesOf(avocado).toast;
-  assert.equal(toast.availabilityState, 'greengrocer');
-  assert.deepEqual(toast.missingRequiredItems.map(entry => [entry.itemId, entry.greengrocer]), [['avocado', true]]);
+  // The markets say it, not the tray (Ángela, 25/11): canned corn sits with the vegetables and comes from the
+  // supermarket; the provenzal is a seasoning sold across the street.
+  const market = kitchen();
+  market.Items.push(...table('Items', [
+    { id: 'avocado', name: 'Palta', kind: 'ingredient', cat: 'fruit', unit: 'unit', market: 'transfeministas, verdulería', low: 0, active: true },
+    { id: 'canned_corn', name: 'Choclo en lata', kind: 'ingredient', cat: 'vegetable', unit: 'can', market: 'mayorista, coto', low: 0, active: true },
+    { id: 'creamy_corn', name: 'Choclo cremoso', kind: 'ingredient', cat: 'vegetable', unit: 'can', low: 0, active: true },
+    { id: 'provencal', name: 'Provenzal', kind: 'ingredient', cat: 'seasoning', unit: 'unit', track: 'state', market: 'coto, dietética, Verduleria', low: 0, active: true },
+  ]).slice(1));
+  market.Inventory.push(...table('Inventory', [{ itemId: 'provencal', quantity: 0, state: 'out', active: true }]).slice(1));
+  market.Recipes.push(...table('Recipes', [
+    { id: 'toast', name: 'Avocado toast', active: true },
+    { id: 'corn_salad', name: 'Ensalada de choclo', active: true },
+    { id: 'pizza', name: 'Pizza', active: true },
+  ]).slice(1));
+  const add = (recipeId, itemId, quantity = 1) => market.RecipeItems.push(row(market.RecipeItems, { recipeId, itemId, quantity, requirement: 'required' }));
+  add('toast', 'avocado', 0.5);
+  add('toast', 'egg');
+  add('corn_salad', 'canned_corn');
+  add('corn_salad', 'creamy_corn');
+  add('pizza', 'provencal');
+  add('pizza', 'pasta', 0.3);
+  const byId = recipesOf(market);
+  assert.equal(byId.toast.availabilityState, 'greengrocer', 'the avocado has the greengrocer\'s among two markets');
+  assert.deepEqual(byId.toast.missingRequiredItems.map(entry => [entry.itemId, entry.greengrocer]), [['avocado', true]]);
+  assert.equal(byId.corn_salad.availabilityState, 'blocked', 'two cans from the supermarket, though they sit with the vegetables');
+  assert.deepEqual(byId.corn_salad.missingRequiredItems.map(entry => [entry.itemId, entry.greengrocer]), [['canned_corn', false], ['creamy_corn', false]]);
+  assert.equal(byId.pizza.availabilityState, 'greengrocer', 'only the provenzal, from across the street, written without its accent');
 });
 
 test('E16: one missing thing of any kind is «falta poco», two are «no disponible»; optional never counts', () => {

@@ -18,8 +18,8 @@ import { kitchen, loadBackend, row as cells, table } from './backend/harness.mjs
 function stirFry({ stock = {} } = {}) {
   const tabs = kitchen();
   tabs.Items.push(...table('Items', [
-    { id: 'zucchini', name: 'Zucchini', kind: 'ingredient', cat: 'vegetable', unit: 'unit', diet: 'vegan', low: 0, active: true },
-    { id: 'carrot', name: 'Zanahoria', kind: 'ingredient', cat: 'vegetable', unit: 'unit', diet: 'vegan', low: 0, active: true },
+    { id: 'zucchini', name: 'Zucchini', kind: 'ingredient', cat: 'vegetable', unit: 'unit', market: 'verdulería', diet: 'vegan', low: 0, active: true },
+    { id: 'carrot', name: 'Zanahoria', kind: 'ingredient', cat: 'vegetable', unit: 'unit', market: 'verdulería', diet: 'vegan', low: 0, active: true },
     { id: 'tofu', name: 'Tofu', kind: 'ingredient', cat: 'protein', unit: 'unit', diet: 'vegan', low: 0, active: true },
     { id: 'cheese', name: 'Queso', kind: 'ingredient', cat: 'dairy', unit: 'unit', diet: 'vegetarian', low: 0, active: true },
     { id: 'ham', name: 'Jamón', kind: 'ingredient', cat: 'protein', unit: 'unit', diet: 'omnivorous', low: 0, active: true },
@@ -221,7 +221,7 @@ function milanesa({ stock = {}, requirement = 'required', arugulaByState = false
   const tabs = kitchen();
   tabs.Items.push(...table('Items', [
     { id: 'breaded_soy', name: 'Milanesa de soja', kind: 'ingredient', cat: 'protein', unit: 'unit', diet: 'vegan', low: 0, active: true },
-    { id: 'arugula', name: 'Rúcula', kind: 'ingredient', cat: 'vegetable', unit: 'unit', diet: 'vegan', low: 0, active: true, track: arugulaByState ? 'state' : '' },
+    { id: 'arugula', name: 'Rúcula', kind: 'ingredient', cat: 'vegetable', unit: 'unit', market: 'verdulería', diet: 'vegan', low: 0, active: true, track: arugulaByState ? 'state' : '' },
     { id: 'mash', name: 'Puré', kind: 'prep', cat: 'batch', unit: 'unit', diet: 'vegetarian', low: 0, active: true },
   ]).slice(1));
   const amounts = { breaded_soy: 2, arugula: 1, mash: 2, ...stock };
