@@ -284,7 +284,7 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [ ] **Tapas de empanada y tapa de tarta (24/11):** el paquete dice con qué grasa están hechas. Con grasa vacuna son omnívoras; con manteca, vegetarianas; con margarina o aceite, veganas. Hoy figuran vegetarianas las de empanada y vegana la de tarta. Decide: Ángela.
 - [x] **Minipimer (24/11):** va en bajo mesada, dijo Ángela. Cargado por la API el 24/11.
 - [ ] **Próxima tanda para Astra (24/11):** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan:
-  - los alimentos sin dibujo, que `npm run sheets -- check` cuenta: desde que se cargó la lista de Notion (24/11) son 18, así que la tanda ya se puede pedir;
+  - los alimentos sin dibujo, que `npm run sheets -- check` cuenta: con la lista de Notion (24/11) y el durazno que sumó Ángela son 19, así que la tanda ya se puede pedir. El prompt del 24/11 los pide junto con los especieros y los íconos del menú: 32 dibujos, dos planchas de 4 × 4 justas;
   - los envases nuevos del Sprint 13: frasco largo, frasco chico, tupper grande, tupper chico y lata;
   - los íconos del menú «Agregar»: una naranja en vez de la palta y un libro de recetas en vez de la sartén (la naranja de la mesa podría servir mientras tanto). Al llegar, cambiarlos en el menú es chico;
   - los especieros, que quedaron distintos entre sí porque salieron de dos tandas (Ángela, 24/11). Según los atlas del 22/11, 4 vienen de los retocados (orégano, pimentón ahumado, pimienta negra y provenzal) y 7 de la plancha de la casa (comino, condimento para carne, condimento para verduras, curry, nuez moscada, romero y tajín).
