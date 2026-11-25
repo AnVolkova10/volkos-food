@@ -262,6 +262,7 @@ Objetivo: Recetas y Compras con diseño propio, como la mesa.
 Trabajo: diseño a conversar con Ángela antes de construir, y después solo app. Tamaño: grande.
 
 - [ ] El recetario como la hoja de un libro.
+- [ ] Revisar la barra de filtros del recetario: Ángela la aprobó el 25/11 y dejó una revisión para más adelante.
 - [ ] Compras: cada lugar de compra como una lista hacia abajo, con casillas, como la página «Compras» de Notion, que tiene una columna por lugar (Ángela lo confirmó el 24/11). También, filtrar por lugar. En el celular, donde las columnas no entran lado a lado, pesa más el filtro: se conversa cómo.
 - [ ] Compras como una bolsa que se levanta, quizás con manija, con animación fluida.
 
@@ -290,7 +291,7 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 - [ ] Una pasada completa por el celular, donde se va a descontar y cocinar, para que la interfaz móvil quede muy linda.
 - [ ] Un loader animado, lindo y profesional.
 - [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba.
-- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta».
+- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11).
 
 ## Cosas por cerrar
 
@@ -321,7 +322,14 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
   - tocar afuera lo cierra sin abrir lo que había abajo, y su botón dice cuántas recetas quedan («Ver 7 recetas»);
   - «Sacar filtros» va primero en la fila cuando hay algo puesto, para que en el celular se vea;
   - en la compu la fila pasa a dos renglones en vez de cortarse;
-  - de los dibujos, Ángela eligió el limón, el ají y la yerba; los demás los eligió Claude y se cambian fácil. Si el Sprint 12 rediseña el recetario, la barra se adapta.
+  - de los dibujos, Ángela eligió el limón, el ají y la yerba; los demás los eligió Claude y se cambian fácil. Si el Sprint 12 rediseña el recetario, la barra se adapta;
+  - ajustes de Ángela del mismo 25/11:
+    - «Sacar filtros» va al final y guarda su lugar aunque no se vea, así su aparición no corre ni baja nada;
+    - solo lo elegido lleva dibujo o seña: «Veg» lleva el brócoli recién al marcarlo, y «Tiempo» el reloj. «Ordenar» conserva la suya, porque siempre tiene un orden puesto;
+    - «Para compartir» pasó a la bolsa de harina de pizza;
+    - lo marcado va en un rojizo, `--rust`, entre el marrón de los grupos de abajo y el naranja de «Nueva receta»;
+    - «Amargo» sigue con la yerba de la mesa, el frasco de tapa negra, porque es el único dibujo de yerba (el otro es la de menta);
+  - quedaron para más adelante una revisión de la barra (Sprint 12) y dibujos mejorados para los filtros, junto con los del menú «Agregar» (Sprint 14).
 - [x] **«y + que reste porciones» (Notion, 24/11):** es el − y el + de la ficha, que tienen que ir de a una porción (Ángela, 24/11). Pasó al Sprint 10; lo que se mide en gramos, al Sprint 13.
 - [x] **La cantidad de un ingrediente nuevo en una receta (18/11):** arranca en una porción, o en 1 si no se sabe (Ángela, 24/11). Pasó al Sprint 11.
 - [x] **Emojis como imágenes (18/11):** ya está, porque la app usa dibujos (Ángela, 24/11).

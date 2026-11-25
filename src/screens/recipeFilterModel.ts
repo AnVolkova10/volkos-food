@@ -35,7 +35,8 @@ export const OPTION_ART: Record<ListKey, Record<string, string>> = {
   },
   occasion: {
     everyday: 'egg',
-    sharing: 'popcorn_kernels',
+    // Until the drawings of the filters are reviewed, with the ones of the «Agregar» menu (Ángela, 25/11).
+    sharing: 'pizza_flour',
     meal_prep: 'chickpea_hummus_prep',
     craving: 'dulce_de_leche',
     to_go: 'aluminum_foil',
@@ -112,9 +113,10 @@ export function pillActive(key: FilterKey, filters: RecipeFilters): boolean {
   }
 }
 
-// The drawing a painted pill carries: the one of its first chosen option.
+// The drawing a painted pill carries: the one of its first chosen option. Only what is chosen carries one (Ángela,
+// 25/11): «Veg» too, only when it is on.
 export function pillArt(key: FilterKey, filters: RecipeFilters): string | null {
-  if (key === 'veg') return VEG_ART;
+  if (key === 'veg') return filters.veg ? VEG_ART : null;
   if (key !== 'meal' && key !== 'occasion' && key !== 'flavor') return null;
   const first = LIST_OPTIONS[key].find(option => filters[key].includes(option.value));
   return first ? OPTION_ART[key][first.value] ?? null : null;

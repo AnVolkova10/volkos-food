@@ -9,7 +9,7 @@ import { DIFFICULTY_LABELS } from '@/consts';
 import { countFilters, NO_FILTERS } from '@/domain/recipeFinder';
 import type { Meal, RecipeFilters, RecipeOrder } from '@/domain/recipeFinder';
 import {
-  cleared, FILTER_LABELS, LEVELS, LIST_OPTIONS, MINUTE_TOPS, OPTION_ART, ORDER_OPTIONS, orderHint, pillActive, pillArt, pillText, toggled, VEG_ART,
+  cleared, FILTER_LABELS, LEVELS, LIST_OPTIONS, MINUTE_TOPS, OPTION_ART, ORDER_OPTIONS, orderHint, pillActive, pillArt, pillText, toggled,
 } from './recipeFilterModel';
 import type { FilterKey } from './recipeFilterModel';
 import styles from './RecipeFilterBar.module.css';
@@ -52,16 +52,11 @@ export function RecipeFilterBar({ filters, orders, meal, shown, open, onFilters,
   return (
     <div className={styles.bar}>
       <div className={styles.scroller} role="toolbar" aria-label="Filtros del recetario">
-        {/* First, so it is in sight on a phone when a filter further along narrows the list. */}
-        {count ? (
-          <button type="button" className={`${styles.pill} ${styles.clear}`} onClick={() => onFilters(NO_FILTERS)}>
-            <Icon name="close" size={15} /> Sacar filtros
-          </button>
-        ) : null}
         {PILLS.map(key => {
           const active = pillActive(key, filters);
-          const art = key === 'veg' ? VEG_ART : active ? pillArt(key, filters) : null;
-          const icon = key === 'order' ? 'sort' : key === 'time' ? 'clock' : null;
+          // Only what is chosen carries a drawing or a sign (Ángela, 25/11); «Ordenar» always has an order on.
+          const art = active ? pillArt(key, filters) : null;
+          const icon = key === 'order' ? 'sort' : key === 'time' && active ? 'clock' : null;
           return (
             <button
               key={key}
@@ -83,6 +78,12 @@ export function RecipeFilterBar({ filters, orders, meal, shown, open, onFilters,
             </button>
           );
         })}
+        {/* Last, and its place kept while there is nothing to take off, so its coming never moves the pills along
+            or down (Ángela, 25/11). */}
+        <button type="button" className={`${styles.pill} ${styles.clear}`} data-idle={count ? undefined : true}
+          disabled={!count} aria-hidden={count ? undefined : true} tabIndex={count ? undefined : -1} onClick={() => onFilters(NO_FILTERS)}>
+          <Icon name="close" size={15} /> Sacar filtros
+        </button>
       </div>
       {open && open !== 'veg' ? (
         <FilterPanel which={open} anchor={pills.current.get(open) ?? null} filters={filters} orders={orders} meal={meal} shown={shown}

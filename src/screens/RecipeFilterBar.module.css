@@ -1,5 +1,6 @@
 /* The filter bar of the recipe book (Ángela, 25/11): a row of pills, each opening its panel. On a phone the row
-   slides sideways and the panel comes up from below. Hover lives under (hover: hover), so a phone never keeps it. */
+   slides sideways and the panel comes up from below. Hover lives under (hover: hover), so a phone never keeps it. A
+   painted pill is rust, between the brown of the groups below and the orange of «Nueva receta» (Ángela, 25/11). */
 .bar { margin: -4px 0 16px; }
 .scroller {
   display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px;
@@ -19,13 +20,14 @@
 }
 .pill:active { transform: scale(.96); }
 @media (hover: hover) { .pill:hover { border-color: var(--ink-faint); color: var(--ink); } }
-.pill[data-open] { border-color: var(--ink); color: var(--ink); }
-.pill[data-active], .pill[data-active]:hover { background: var(--ink); border-color: var(--ink); color: var(--cloth); }
+.pill[data-open] { border-color: var(--rust); color: var(--rust); }
+.pill[data-active], .pill[data-active]:hover { background: var(--rust); border-color: var(--rust); color: var(--cloth); }
 .pillText { max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .pillArt { width: 28px; margin: 0 -3px 0 -8px; }
 .chevron { opacity: .7; transition: rotate .25s var(--spring); }
 .pill[data-open] .chevron { rotate: 180deg; }
 .clear, .clear:hover { gap: 6px; padding: 0 14px 0 12px; border-style: dashed; border-color: rgb(162 61 28 / .5); background: transparent; color: var(--accent-deep); }
+.clear[data-idle] { visibility: hidden; }
 
 /* The panel, and the veil around it. */
 .veil { position: fixed; inset: 0; z-index: 44; }

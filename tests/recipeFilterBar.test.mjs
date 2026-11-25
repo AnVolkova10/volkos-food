@@ -39,6 +39,7 @@ test('a painted pill carries the drawing of its first chosen option, and «Sacar
   assert.equal(pillArt('flavor', filters), 'lemon', 'sour comes before bitter in the list');
   assert.equal(pillArt('meal', filters), null);
   assert.equal(pillArt('veg', filters), VEG_ART);
+  assert.equal(pillArt('veg', NO_FILTERS), null, '«Veg» off carries no drawing (Ángela, 25/11)');
   assert.deepEqual(cleared('flavor', filters), { ...filters, flavor: [] });
   assert.deepEqual(cleared('veg', filters), { ...filters, veg: false });
 });
