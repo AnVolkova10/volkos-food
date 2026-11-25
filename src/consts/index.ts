@@ -112,7 +112,8 @@ export const ITEM_KIND_OPTIONS: FieldOption<ItemKind>[] = [
 export const NON_PURCHASABLE_ITEM_KINDS: ItemKind[] = ['prep']
 
 // The categories, by aisle (docs/AUDITORIA_PLANILLA.md): a food's category also says its tray on the table
-// (src/utils/foodArtwork.ts), in this order.
+// (src/utils/foodArtwork.ts), in this order. A category says what a food is or how it is used, never how it keeps:
+// «Conservas» went on 25/11, with its olives to «Aceites y grasas» and its capers to «Aderezos y salsas».
 export const ITEM_CATEGORY_OPTIONS_BY_KIND: Record<ItemKind, FieldOption[]> = {
   ingredient: [
     { value: 'vegetable', label: 'Verduras' },
@@ -125,8 +126,7 @@ export const ITEM_CATEGORY_OPTIONS_BY_KIND: Record<ItemKind, FieldOption[]> = {
     { value: 'nuts', label: 'Frutos secos' },
     { value: 'seasoning', label: 'Condimentos' },
     { value: 'dressing', label: 'Aderezos y salsas' },
-    { value: 'preserves', label: 'Conservas' },
-    { value: 'oil', label: 'Aceites' },
+    { value: 'oil', label: 'Aceites y grasas' },
     { value: 'sweet', label: 'Dulces' },
     { value: 'drink', label: 'Infusiones y bebidas' },
     { value: 'other', label: 'Otros' },

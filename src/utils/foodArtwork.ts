@@ -158,7 +158,8 @@ export function fallbackSymbol(category: string, kind: string): FallbackSymbol {
   return 'jar';
 }
 
-// The tray of each category (docs/AUDITORIA_PLANILLA.md). The last three are values from before the audit of 19/11.
+// The tray of each category (docs/AUDITORIA_PLANILLA.md). The last three are values from before the audit of 19/11;
+// `preserves` is one from before 25/11, when «Conservas» went.
 export const CATEGORY_FAMILY: Record<string, FoodFamily> = {
   vegetable: 'produce', fruit: 'produce', protein: 'protein', dairy: 'dairy',
   carbohydrates: 'pantry', legume: 'pantry', bakery: 'pantry', nuts: 'pantry', other: 'pantry',

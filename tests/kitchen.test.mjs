@@ -101,7 +101,8 @@ test('a food sits in the tray of its category', () => {
   assert.equal(familyOf(item('fruit')), 'produce');
   assert.equal(familyOf(item('vegetable')), 'produce');
   assert.equal(familyOf(item('dairy')), 'dairy');
-  assert.equal(familyOf(item('preserves')), 'sauces');
+  assert.equal(familyOf(item('preserves')), 'sauces', 'a value from before 25/11 still finds its tray');
+  assert.equal(familyOf(item('oil')), 'sauces');
   assert.equal(familyOf(item('nuts')), 'pantry');
   assert.equal(familyOf(item('drink')), 'sweet');
   assert.equal(familyOf(item('desconocida')), 'pantry');

@@ -58,7 +58,7 @@ export const RETIRED_COLUMNS = {
 };
 // Rows by kind and category, in the order of the table's trays, then by name; what is archived goes last.
 const KIND_ORDER = ['ingredient', 'prep', 'tool', 'supply'];
-const CATEGORY_ORDER = ['vegetable', 'fruit', 'protein', 'dairy', 'carbohydrates', 'legume', 'bakery', 'nuts', 'other', 'seasoning', 'dressing', 'preserves', 'oil', 'sweet', 'drink'];
+const CATEGORY_ORDER = ['vegetable', 'fruit', 'protein', 'dairy', 'carbohydrates', 'legume', 'bakery', 'nuts', 'other', 'seasoning', 'dressing', 'oil', 'sweet', 'drink'];
 const USAGE = `Usage:
   node scripts/sheets.mjs check | backup
   node scripts/sheets.mjs read <Tab> [column=value ...]

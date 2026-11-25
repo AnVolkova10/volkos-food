@@ -29,7 +29,7 @@ export const FAMILY_LABELS: Record<FoodFamily, string> = {
   dairy: 'Lácteos',
   pantry: 'Almacén',
   seasoning: 'Condimentos',
-  sauces: 'Aderezos y conservas',
+  sauces: 'Aderezos y aceites',
   sweet: 'Dulces e infusiones',
   prep: 'Preparaciones',
   tools: 'Utensilios',

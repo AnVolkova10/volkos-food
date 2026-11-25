@@ -46,6 +46,8 @@ Hecha el 19/11/2026 sobre la planilla de ese día (backup de las 18:33). Decidid
 | Aderezos y salsas | `dressing` | Aderezos y conservas |
 | Conservas | `preserves` (nueva) | Aderezos y conservas |
 | Aceites | `oil` (se le suma `fat`) | Aderezos y conservas |
+
+El 25/11 (Sprint 9) se sacó «Conservas», porque una categoría dice qué es un alimento o para qué se usa, no cómo se conserva. Las aceitunas pasaron a «Aceites», que ahora se llama «Aceites y grasas», y las alcaparras a «Aderezos y salsas». La bandeja pasó a llamarse «Aderezos y aceites». En la mesa no se movió nada.
 | Dulces | `sweet` | Dulces e infusiones |
 | Infusiones y bebidas | `drink` | Dulces e infusiones |
 
