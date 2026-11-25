@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readInstructions } from '../src/domain/instructions.ts';
 import { combineRepeatedRows } from '../src/domain/recipeRows.ts';
-import { buildEditFormValues, buildSaveRecipePayload, validateRecipeForm } from '../src/screens/recipeFormModel.ts';
+import { buildCopyFormValues, buildEditFormValues, buildSaveRecipePayload, copyRecipeId, isSnakeCase, validateRecipeForm } from '../src/screens/recipeFormModel.ts';
 import { kitchen, loadBackend, table } from './backend/harness.mjs';
 
 // Sprint 5: editing recipes. The form starts from the recipe as the sheet has it, with each food once, and saves
@@ -106,4 +106,32 @@ test('a first line all in parentheses signs the steps and is not one of them', (
   assert.deepEqual(readInstructions('Servir.\n(claude)'), { byline: '', steps: ['Servir.', '(claude)'] });
   assert.deepEqual(readInstructions('Poner el azúcar, mezclar (que no se queme).'), { byline: '', steps: ['Poner el azúcar, mezclar (que no se queme).'] });
   assert.deepEqual(readInstructions(''), { byline: '', steps: [] });
+});
+
+// Sprint 9: «Duplicar» (Ángela, 25/11).
+test('a copy takes the next free id, `_2` first, counting archived recipes and copies of copies', () => {
+  const ids = (...list) => list.map(id => ({ id }));
+  assert.equal(copyRecipeId('rice_with_chicken', ids('rice_with_chicken')), 'rice_with_chicken_2');
+  assert.equal(copyRecipeId('rice_with_chicken', ids('rice_with_chicken', 'rice_with_chicken_2')), 'rice_with_chicken_3');
+  assert.equal(copyRecipeId('rice_with_chicken_2', ids('rice_with_chicken', 'rice_with_chicken_2')), 'rice_with_chicken_3');
+  assert.equal(isSnakeCase(copyRecipeId('mate', ids('mate'))), true);
+});
+
+test('a copy is the whole recipe under a new name and id, and saving it creates a new one and leaves the original alone', () => {
+  const tabs = kitchen();
+  const backend = loadBackend({ tabs });
+  const data = backend.get('getBootstrap').data;
+  const itemById = new Map(data.items.map(item => [item.id, item]));
+  const original = data.recipes.find(entry => entry.id === 'creamy_pasta');
+  const copy = buildCopyFormValues(original, data.recipeItems, data.recipes);
+  const edit = buildEditFormValues(original, data.recipeItems);
+  assert.deepEqual([copy.id, copy.name, copy.active], ['creamy_pasta_2', 'Fideos con crema (copia)', true]);
+  assert.deepEqual({ ...copy, id: edit.id, name: edit.name }, edit, 'everything else as the recipe has it');
+  assert.deepEqual(validateRecipeForm(copy, data.recipes, itemById), [], 'ready to save as it comes');
+
+  const response = backend.post('saveRecipe', buildSaveRecipePayload(copy, itemById));
+  assert.equal(response.ok, true, JSON.stringify(response.errors));
+  const rowsOf = id => backend.rows('RecipeItems').filter(entry => entry.recipeId === id).map(entry => [entry.itemId, entry.quantity, entry.requirement, entry.groupId, entry.groupRule]);
+  assert.deepEqual(rowsOf('creamy_pasta_2'), rowsOf('creamy_pasta'));
+  assert.equal(backend.rows('Recipes').filter(entry => entry.id.startsWith('creamy_pasta')).length, 2);
 });

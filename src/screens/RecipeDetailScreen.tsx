@@ -135,6 +135,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
             <div className={styles.cta}>
               <button type="button" className={ui.button} disabled={!ready} onClick={() => openPanel('cocinar')}><Icon name="pot" size={19} /> Cocinar</button>
               <button type="button" className={`${ui.quiet} ${styles.edit}`} onClick={() => openPanel('receta', recipe.id)}><Icon name="pencil" size={17} /> Editar</button>
+              <button type="button" className={`${ui.quiet} ${styles.edit}`} onClick={() => openPanel('copia', recipe.id)}><Icon name="copy" size={17} /> Duplicar</button>
               {!ready && missing ? <span className={styles.missing}>{missing}</span> : null}
             </div>
           </div>

@@ -56,6 +56,9 @@ function Kitchen() {
   // Each time a recipe's editor opens it starts from the recipe as it is, not from what was left in it last time.
   const [recipeEdit, setRecipeEdit] = useState<{ id: string; session: number }>();
   const [editingRecipe, setEditingRecipe] = useState(false);
+  // «Duplicar» opens a form of its own each time, so a new recipe left half done in «Nueva receta» stays there.
+  const [recipeCopy, setRecipeCopy] = useState<{ id: string; session: number }>();
+  const [copyingRecipe, setCopyingRecipe] = useState(false);
 
   const recipeId = route.path.startsWith('/receta/') ? decodeURIComponent(route.path.slice('/receta/'.length)) : null;
   const section = recipeId || route.path === '/recetas' ? '/recetas' : route.path === '/compras' ? '/compras' : '/';
@@ -65,6 +68,7 @@ function Kitchen() {
   const addingItem = panel === 'alimento' && !openEditId;
   const openRecipeEditId = panel === 'receta' ? route.params.id : undefined;
   const addingRecipe = panel === 'receta' && !openRecipeEditId;
+  const openCopyId = panel === 'copia' ? route.params.id : undefined;
 
   // Remember what was opened so a closing panel keeps its content while it slides away.
   if (openEditId && openEditId !== editId) setEditId(openEditId);
@@ -73,6 +77,10 @@ function Kitchen() {
   if (Boolean(openRecipeEditId) !== editingRecipe) {
     setEditingRecipe(Boolean(openRecipeEditId));
     if (openRecipeEditId) setRecipeEdit(current => ({ id: openRecipeEditId, session: (current?.session ?? 0) + 1 }));
+  }
+  if (Boolean(openCopyId) !== copyingRecipe) {
+    setCopyingRecipe(Boolean(openCopyId));
+    if (openCopyId) setRecipeCopy(current => ({ id: openCopyId, session: (current?.session ?? 0) + 1 }));
   }
 
   useEffect(() => {
@@ -138,6 +146,12 @@ function Kitchen() {
       ) : null}
       <Sheet open={Boolean(openRecipeEditId)} title="Editar receta" busy={busy} wide onClose={close}>
         {recipeEdit ? <RecipeForm key={`${recipeEdit.id}:${recipeEdit.session}`} recipeId={recipeEdit.id} onBusyChange={openRecipeEditId ? setBusy : undefined} onSaved={() => closePanel()} /> : null}
+      </Sheet>
+      <Sheet open={Boolean(openCopyId)} title="Duplicar receta" busy={busy} wide onClose={close}>
+        {recipeCopy ? (
+          <RecipeForm key={`${recipeCopy.id}:${recipeCopy.session}`} copyOf={recipeCopy.id} onBusyChange={openCopyId ? setBusy : undefined}
+            onSaved={id => navigate(`/receta/${encodeURIComponent(id)}`, {}, { replace: true })} />
+        ) : null}
       </Sheet>
       <Sheet open={panel === 'ajustes'} title="Ajustes" onClose={closePanel}>
         <SettingsPanel />

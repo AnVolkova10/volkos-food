@@ -135,6 +135,22 @@ export function buildEditFormValues(recipe: Recipe, recipeItems: RecipeItem[]): 
   };
 }
 
+// The id of a copy: the recipe's own with the next free number, `_2` first (Ángela, 25/11). Archived recipes count,
+// and a copy of a copy goes on counting: rice_with_chicken_2 gives rice_with_chicken_3.
+export function copyRecipeId(id: string, recipes: Pick<Recipe, 'id'>[]): string {
+  const taken = new Set(recipes.map(recipe => recipe.id));
+  const base = id.replace(/_\d+$/, '');
+  let number = 2;
+  while (taken.has(`${base}_${number}`)) number += 1;
+  return `${base}_${number}`;
+}
+
+// A copy to start a new recipe from: everything as the recipe has it, with «(copia)» in the name and the id of
+// copyRecipeId, written already in case only the name has to change. Saving it creates a new recipe.
+export function buildCopyFormValues(recipe: Recipe, recipeItems: RecipeItem[], recipes: Pick<Recipe, 'id'>[]): RecipeFormValues {
+  return { ...buildEditFormValues(recipe, recipeItems), id: copyRecipeId(recipe.id, recipes), name: `${recipe.name} (copia)`, active: true };
+}
+
 // `editingId`: the recipe being edited keeps its id, so it does not clash with itself.
 export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], itemById: Map<string, Item>, editingId?: string) {
   const errors: string[] = [];

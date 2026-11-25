@@ -44,6 +44,9 @@
   .plate { width: 132px; }
   .columns { grid-template-columns: 1fr; }
   .cta button { flex: 1; }
+  /* «Cocinar» across; «Editar» and «Duplicar» share the row below. */
+  .cta button:first-child { flex-basis: 100%; }
+  .cta svg { flex-shrink: 0; }
 }
 /* For how many portions: the amounts below follow it. */
 .meta .portions { gap: 2px; padding: 0 4px; }

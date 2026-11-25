@@ -12,7 +12,7 @@ import { unitLabel } from '@/utils/quantity';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeItemGroupRule, RecipeRequirement } from '@/types';
 import {
-  buildEditFormValues, buildSaveRecipePayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
+  buildCopyFormValues, buildEditFormValues, buildSaveRecipePayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
   createRecipeItemFormRow, mergeOptions, moveRowToGroup, normalizeText, updateGroupSettings, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
@@ -21,6 +21,8 @@ import forms from './forms.module.css';
 type RecipeFormProps = {
   // The recipe to edit; without it, the form creates a new one.
   recipeId?: string;
+  // A recipe to copy into the new one: «Duplicar».
+  copyOf?: string;
   onBusyChange?: (busy: boolean) => void;
   // After creating, editing, archiving or restoring.
   onSaved: (recipeId: string) => void;
@@ -32,7 +34,7 @@ const KINDS = [
   { value: 'supply', label: 'Insumos' },
 ] as const;
 
-export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps) {
+export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFormProps) {
   const items = useStore(state => state.items);
   const recipes = useStore(state => state.recipes);
   const recipeItems = useStore(state => state.recipeItems);
@@ -44,7 +46,9 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
   const notify = useStore(state => state.notify);
 
   const editing = recipeId !== undefined;
+  const copying = !editing && copyOf !== undefined;
   const original = editing ? recipes.find(recipe => recipe.id === recipeId) : undefined;
+  const source = copying ? recipes.find(recipe => recipe.id === copyOf) : undefined;
   const [form, setForm] = useState<RecipeFormValues>(createInitialFormValues);
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
@@ -62,14 +66,18 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
   useEffect(() => { if (confirmingArchive) keepArchiving.current?.focus(); }, [confirmingArchive]);
 
   // A new recipe needs the real list of ids; an edit, the recipe as the sheet has it now, because saving replaces
-  // all its ingredients and a stale copy would undo changes made elsewhere. Both wait for this visit's read.
-  const ready = itemsStatus.loaded && recipesStatus.fresh && (!editing || recipeItemsStatus.fresh);
+  // all its ingredients and a stale copy would undo changes made elsewhere; a copy, both. All wait for this visit's read.
+  const ready = itemsStatus.loaded && recipesStatus.fresh && (!(editing || copying) || recipeItemsStatus.fresh);
   if (editing && ready && original && loadedId !== recipeId) {
     setLoadedId(recipeId);
     setForm(buildEditFormValues(original, recipeItems));
   }
-  const loaded = !editing || loadedId === recipeId;
-  const lost = editing && ready && !original;
+  if (copying && ready && source && loadedId !== copyOf) {
+    setLoadedId(copyOf);
+    setForm(buildCopyFormValues(source, recipeItems, recipes));
+  }
+  const loaded = editing ? loadedId === recipeId : copying ? loadedId === copyOf : true;
+  const lost = (editing && ready && !original) || (copying && ready && !source);
 
   const activeItems = useMemo(() => items.filter(item => item.active).sort((a, b) => a.name.localeCompare(b.name, 'es')), [items]);
   // Every food, archived ones too, so a recipe being edited still names what it had.
@@ -176,7 +184,7 @@ export function RecipeForm({ recipeId, onBusyChange, onSaved }: RecipeFormProps)
           <div className={ui.notice} role="status">
             {recipesStatus.error && !recipesStatus.loading
               ? <>No pudimos leer tu recetario. <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => { void load('recipes', true); void load('items'); }}>Reintentar</button></>
-              : <><span className={ui.spinner} /> {editing ? 'Trayendo la receta al día…' : 'Trayendo tu recetario al día…'}</>}
+              : <><span className={ui.spinner} /> {editing || copying ? 'Trayendo la receta al día…' : 'Trayendo tu recetario al día…'}</>}
           </div>
         ) : null}
         {problem || visibleErrors.length > 0 ? (
