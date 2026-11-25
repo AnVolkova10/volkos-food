@@ -173,8 +173,8 @@ test('data problems: inactive recipes and foods, empty recipes; a measure withou
   assert.equal(byId.butter_pasta.availabilityState, 'available', 'pasta in packages, counted as before');
 });
 
-// The kitchen of 19/11 after the audit (docs/AUDITORIA_PLANILLA.md), as the app reads it: the categories now say
-// which foods the greengrocer's sells.
+// The kitchen of 19/11 after the audit (docs/AUDITORIA_PLANILLA.md), as the app reads it. Its markets say which foods
+// the greengrocer's sells (since 25/11).
 function realKitchen() {
   const before = JSON.parse(readFileSync(new URL('./fixtures/kitchen-before-audit.json', import.meta.url), 'utf8')).tabs;
   const backend = loadBackend({ tabs: applyAudit(before, planAudit(before)) });
