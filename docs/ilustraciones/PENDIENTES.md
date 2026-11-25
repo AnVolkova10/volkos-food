@@ -2,7 +2,16 @@
 
 **Actualización del 22/11/2026:** los 135 ingredientes activos de la planilla ya tienen ilustración. Se conservaron 39 dibujos y se incorporaron 96 en `src/assets/household-atlas.webp`, con los envases de casa. La lista de abajo queda como registro del relevamiento anterior; no es la cola actual de producción. Los archivados no formaron parte de esta tanda.
 
-**Desde el 24/11:** cada dibujo está en su propio archivo en `docs/ilustraciones/dibujos/`, con el id de su alimento, y la app los carga todos en un solo atlas. Los que faltan los dice `npm run sheets -- check`: hoy, el hummus de garbanzo, el horno y la minipimer.
+**Desde el 24/11:** cada dibujo está en su propio archivo en `docs/ilustraciones/dibujos/`, con el id del artículo, y la app los carga todos en un solo atlas. Para consultar los faltantes actuales: `npm run sheets -- check`.
+
+**Tanda del 25/11.** Recortes fotográficos de cocina sobre transparencia, sin texto ni marcas, con luz natural y un objeto por celda. Ambas planchas se leen de izquierda a derecha:
+
+| Fila | [Plancha 1](2026-11-25-plancha-1.png) | [Plancha 2](2026-11-25-plancha-2.png) |
+| --- | --- | --- |
+| 1 | Vinagre, arroz saborizado, muzzarella, pan rallado | Orégano, pimentón ahumado, pimienta negra, provenzal |
+| 2 | Vino rosado dulce, té, espinaca, batata | Comino, condimento para carne, condimento para verduras, curry |
+| 3 | Durazno, milanesa de cerdo, salchichas veganas, hummus de garbanzo | Nuez moscada, romero, tajín, pelapapa |
+| 4 | Horno, minipimer, rallador, colador | Papel aluminio, papel film, dos celdas transparentes |
 
 La lista para Astra. Se completa lugar por lugar en el Sprint 7, y cuando estén todos los lugares se le pide a Astra exactamente qué dibujar: la lista en orden y, para cada envase, la foto del producto. Así lo acordamos con Ángela el 19/11. La indicación base y la referencia de estilo están en `docs/DESIGN_DIRECTION.md`.
 
