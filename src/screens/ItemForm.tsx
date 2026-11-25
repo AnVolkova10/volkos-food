@@ -83,10 +83,25 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
   const draft = useItemDrafts(state => (itemId ? state.drafts[itemId] : undefined));
 
   const isEdit = Boolean(itemId);
-  const [form, setForm] = useState<ItemFormValues>(INITIAL_FORM_VALUES);
+  const itemToEdit = itemId ? items.find(item => item.id === itemId) ?? null : null;
+  const stockRow = itemId ? inventory.find(row => row.itemId === itemId && row.active) ?? null : null;
+  // Editing starts from what the sheet says now, never from an old copy (or from what a save the sheet refused left,
+  // which wins). Both are ready in the first render whenever they can be, so the panel slides in with the whole form
+  // already in place instead of drawing it on the way.
+  const editReady = isEdit && Boolean(itemToEdit) && inventoryStatus.fresh && pricesStatus.fresh;
+  const editValues = () => (itemToEdit
+    ? buildEditFormValues(itemToEdit, stockRow, itemPrices.filter(price => price.itemId === itemToEdit.id && price.active))
+    : INITIAL_FORM_VALUES);
+  const [start] = useState(() => {
+    const left = itemId && open ? useItemDrafts.getState().drafts[itemId] : undefined;
+    if (left) return { values: left.values, baseline: left.baseline };
+    const values = editReady ? editValues() : null;
+    return values ? { values, baseline: values } : null;
+  });
+  const [form, setForm] = useState<ItemFormValues>(start?.values ?? INITIAL_FORM_VALUES);
   // What an edit opened with: saving sends only what differs from it.
-  const [baseline, setBaseline] = useState<ItemFormValues | null>(null);
-  const [initialized, setInitialized] = useState(!isEdit);
+  const [baseline, setBaseline] = useState<ItemFormValues | null>(start?.baseline ?? null);
+  const [initialized, setInitialized] = useState(!isEdit || Boolean(start));
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState<string | null>(null);
@@ -99,12 +114,7 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
 
   useEffect(() => { onBusyChange?.(isSubmitting); return () => onBusyChange?.(false); }, [isSubmitting, onBusyChange]);
 
-  const itemToEdit = itemId ? items.find(item => item.id === itemId) ?? null : null;
-  const stockRow = itemId ? inventory.find(row => row.itemId === itemId && row.active) ?? null : null;
-
-  // Editing starts from what the sheet says now, never from an old copy; or, below, from what a save the sheet refused
-  // left, which wins.
-  const editReady = isEdit && Boolean(itemToEdit) && inventoryStatus.fresh && pricesStatus.fresh;
+  // When the sheet had not been read yet during this visit, the form fills in once it is.
   useEffect(() => {
     if (!isEdit || initialized || !editReady || !itemToEdit || draft) return;
     const values = buildEditFormValues(itemToEdit, stockRow, itemPrices.filter(price => price.itemId === itemToEdit.id && price.active));
@@ -112,6 +122,7 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
     setBaseline(values);
     setInitialized(true);
   }, [draft, editReady, initialized, isEdit, itemPrices, itemToEdit, stockRow]);
+  // A refused save's draft, taken back with what went wrong on top: on opening, or as it arrives while open.
   useEffect(() => {
     if (!itemId || !open || !draft) return;
     const taken = useItemDrafts.getState().take(itemId);

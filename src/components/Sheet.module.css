@@ -1,6 +1,9 @@
+/* clip, not hidden: a box that hides its overflow can still be scrolled, and opening the panel focuses its first field
+   while the panel is still outside, which scrolled the whole box to it: the panel came in from the wrong side, and
+   on a phone it bounced back down (Sprint 10). */
 .dialog {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none;
-  margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: hidden;
+  margin: 0; padding: 0; border: 0; background: transparent; color: inherit; overflow: clip;
 }
 .dialog::backdrop { background: rgb(59 34 22 / .42); backdrop-filter: blur(3px); animation: fade-in .25s ease-out; }
 .dialog.closing::backdrop { animation: fade-out .24s ease-in forwards; }
