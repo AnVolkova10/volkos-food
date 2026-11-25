@@ -16,28 +16,9 @@
 .meta span { display: inline-flex; align-items: center; gap: 4px; }
 button.withChip { gap: 8px; }
 
-/* «Filtros»: plain chips until the recipe book is redesigned (Sprint 12). */
-button.filtersButton { gap: 8px; }
-.filterCount {
-  display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
-  background: var(--accent); color: var(--accent-ink); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
-}
-.filters {
-  display: grid; gap: 10px; margin: -6px 0 20px; padding: 16px 18px; border-radius: 20px;
-  background: rgb(255 250 243 / .65); box-shadow: inset 0 0 0 1.5px var(--line);
-  animation: rise-in .3s var(--ease);
-}
-.filterRow { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; gap: 12px; }
-.filterLabel { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
-.filterChips { display: flex; flex-wrap: wrap; gap: 6px; }
-button.filterChip { min-height: 34px; padding: 0 12px; font-size: 13.5px; }
-.clearFilters { justify-self: start; }
-
 @media (max-width: 760px) {
   .grid { grid-template-columns: 1fr; gap: 10px; }
   .plate { width: 84px; }
   .card { padding: 12px 14px 12px 12px; gap: 14px; }
   .name { font-size: 19px; }
-  .filters { gap: 12px; padding: 12px; }
-  .filterRow { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 }

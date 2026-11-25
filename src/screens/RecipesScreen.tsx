@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { CSSProperties } from 'react';
-import { navigate, openPanel } from '@/app/router';
+import { navigate, openPanel, useRoute } from '@/app/router';
 import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import { RecipeStatePill } from '@/components/RecipeStatePill';
@@ -15,7 +15,7 @@ import type { AvailableRecipe, Item } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
 import { normalizeText } from '@/utils/text';
 import { useHour } from '@/utils/useHour';
-import { RecipeFiltersPanel } from './RecipeFilters';
+import { isFilterKey, RecipeFilterBar } from './RecipeFilterBar';
 import { getMissingText, getStockNote, groupOf, isAlmost, isReady } from './recipesModel';
 import page from './page.module.css';
 import styles from './RecipesScreen.module.css';
@@ -29,8 +29,12 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
   const status = useStore(state => state.status.availableRecipes);
   const load = useStore(state => state.load);
   const plateItems = usePlateItems();
-  const { search, group: filter, filters, orders, filtersOpen, change, showAll } = useRecipeBook();
+  const { search, group: filter, filters, orders, change, showAll } = useRecipeBook();
   const meal = mealAt(useHour());
+  // The filter whose panel is open lives in the address, like the other panels.
+  const route = useRoute();
+  const filterId = route.params.id;
+  const openFilter = route.params.panel === 'filtro' && isFilterKey(filterId) ? filterId : null;
 
   const ingredient = ingredientId ? items.find(item => item.id === ingredientId) : undefined;
   const recipes = useMemo(() => {
@@ -51,6 +55,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
     key, label: RECIPE_GROUP_LABELS[key], entries: found.filter(entry => groupOf(entry) === key),
   }));
   const visible = groups.filter(group => (filter === 'all' || filter === group.key) && group.entries.length > 0);
+  const shown = visible.reduce((sum, group) => sum + group.entries.length, 0);
   let order = 0;
 
   return (
@@ -60,10 +65,6 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
           <h1 className={page.title}>Recetas</h1>
           <div className={page.headTools}>
             <input className={`${ui.input} ${page.search}`} type="search" value={search} onChange={event => change({ search: event.target.value })} placeholder="Buscar una receta" aria-label="Buscar una receta" />
-            <button type="button" className={`${ui.quiet} ${styles.filtersButton}`} aria-expanded={filtersOpen} onClick={() => change({ filtersOpen: !filtersOpen })}>
-              <Icon name="filter" size={18} /> Filtros
-              {filterCount ? <span className={styles.filterCount} aria-label={`${filterCount} puestos`}>{filterCount}</span> : null}
-            </button>
             <button type="button" className={ui.button} onClick={() => openPanel('receta')}><Icon name="plus" size={18} /> Nueva receta</button>
           </div>
         </header>
@@ -86,7 +87,8 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
               <button type="button" className={ui.button} onClick={() => openPanel('receta')}><Icon name="plus" size={18} /> Nueva receta</button>
             </div>
           ) : <>
-            {filtersOpen ? <RecipeFiltersPanel filters={filters} orders={orders} onFilters={next => change({ filters: next })} onOrders={next => change({ orders: next })} /> : null}
+            <RecipeFilterBar filters={filters} orders={orders} meal={meal} shown={shown} open={openFilter}
+              onFilters={next => change({ filters: next })} onOrders={next => change({ orders: next })} />
             <div className={ui.chips} role="radiogroup" aria-label="Qué recetas ver">
               <button type="button" role="radio" className={ui.chip} aria-checked={filter === 'all'} onClick={() => change({ group: 'all' })}>Todas <span className={ui.count}>{found.length}</span></button>
               {groups.map(group => (

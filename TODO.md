@@ -197,7 +197,7 @@ Objetivo: encontrar rápido qué cocinar.
 Trabajo: casi todo solo en la app; «amargo» pide una versión chica del backend. Tamaño: mediano. Puede ir antes o después del Sprint 10, porque ninguno depende del otro.
 
 - [x] Filtrar y ordenar las recetas por tiempo, dificultad, momento del día, ocasión, sabor y dieta (pedido de Ángela, 19/11; estaba en el backlog). La auditoría dejó las columnas listas. Hasta acá solo se buscaba por nombre y se filtraba por si se puede cocinar. Hecho el 25/11 (`src/domain/recipeFinder.ts`), como se acordó con Ángela. La búsqueda, los filtros y el orden siguen puestos al abrir una receta y volver. Cómo funciona:
-  - un botón «Filtros», al lado del buscador, abre chips simples, porque el recetario se rediseña en el Sprint 12: momento del día, ocasión, sabor, dieta, tiempo (hasta 10 o hasta 30 minutos) y dificultad;
+  - los filtros son momento del día, ocasión, sabor, dieta, tiempo (hasta 10 o hasta 30 minutos) y dificultad. Primero fueron chips simples, detrás de un botón «Filtros». Desde el 25/11 son una fila de pastillas: ver «Filtros más modernos» en «Cosas por cerrar»;
   - en un mismo filtro las opciones se suman; entre filtros, la receta cumple todos;
   - la dieta es un solo chip, «Veg», que trae las vegetarianas y las veganas;
   - se ordena según la hora, por las más rápidas y por las más fáciles, siempre dentro de los cuatro grupos. Los tres órdenes se combinan (Ángela, 25/11), siempre en ese orden: primero la hora, adentro las más rápidas y, a igual tiempo, las más fáciles;
@@ -310,13 +310,18 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
   - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
 - [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan los envases nuevos del Sprint 13 (frasco largo, frasco chico, tupper grande, tupper chico y lata), una vez que ese sprint los defina, y el hielo, que Ángela sumó el 25/11.
-- [ ] **Filtros más modernos (25/11):** Ángela preguntó por una forma más amigable de mostrar los filtros del recetario. Claude propuso:
+- [x] **Filtros más modernos (25/11):** Ángela preguntó por una forma más amigable de mostrar los filtros del recetario. Claude propuso:
   - una fila de pastillas debajo del buscador («Ordenar», «Momento», «Ocasión», «Sabor», «Veg», «Tiempo», «Dificultad»);
   - cada una abre un panelcito, que en el celular sube desde abajo, con opciones que llevan un dibujo de la mesa (el limón para «Ácido», el ají para «Picante», la yerba para «Amargo»);
   - la que tiene algo elegido se pinta y dice qué;
   - en el celular la fila se desliza de costado.
 
-  Decide: Ángela, si va ahora o en el Sprint 12, que rediseña el recetario. Default: Sprint 12.
+  Ángela: «me va, hacelo» (25/11). Hecho el 25/11 (`src/screens/RecipeFilterBar.tsx`, con los dibujos en `recipeFilterModel.ts`):
+  - el panel abierto vive en la dirección, como los otros paneles, así que el «atrás» del celular lo cierra sin salir de Recetas;
+  - tocar afuera lo cierra sin abrir lo que había abajo, y su botón dice cuántas recetas quedan («Ver 7 recetas»);
+  - «Sacar filtros» va primero en la fila cuando hay algo puesto, para que en el celular se vea;
+  - en la compu la fila pasa a dos renglones en vez de cortarse;
+  - de los dibujos, Ángela eligió el limón, el ají y la yerba; los demás los eligió Claude y se cambian fácil. Si el Sprint 12 rediseña el recetario, la barra se adapta.
 - [x] **«y + que reste porciones» (Notion, 24/11):** es el − y el + de la ficha, que tienen que ir de a una porción (Ángela, 24/11). Pasó al Sprint 10; lo que se mide en gramos, al Sprint 13.
 - [x] **La cantidad de un ingrediente nuevo en una receta (18/11):** arranca en una porción, o en 1 si no se sabe (Ángela, 24/11). Pasó al Sprint 11.
 - [x] **Emojis como imágenes (18/11):** ya está, porque la app usa dibujos (Ángela, 24/11).
