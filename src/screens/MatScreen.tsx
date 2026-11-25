@@ -131,6 +131,19 @@ export function MatScreen() {
     };
   }, [flat, selectedId]);
 
+  // A tap anywhere outside the card closes it (Ángela, 25/11): on the toolbar, the header or the margins, not only on
+  // the cloth. A food opens its own card, and a panel or a notice on top leaves the card as it is. A click, not a
+  // press, so starting to scroll never closes it.
+  useEffect(() => {
+    if (!selectedId) return;
+    const onClick = (event: MouseEvent) => {
+      if (event.target instanceof Element && event.target.closest('dialog, [role="dialog"], [data-item], [aria-live]')) return;
+      setSelectedId(null);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [selectedId]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const typing = event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable], dialog');
@@ -196,7 +209,7 @@ export function MatScreen() {
         </div>
       ) : null}
 
-      <div ref={stage} className={`${styles.stage} ${flat ? styles.flat : ''} ${layout.fits ? '' : styles.scrolls}`} style={{ perspective: flat ? undefined : PERSPECTIVE }} onClick={event => { if (event.target === event.currentTarget) setSelectedId(null); }}>
+      <div ref={stage} className={`${styles.stage} ${flat ? styles.flat : ''} ${layout.fits ? '' : styles.scrolls}`} style={{ perspective: flat ? undefined : PERSPECTIVE }}>
         {!loaded ? (
           <div className={styles.placeholder} role="status">
             {loadError && !loading ? <>
@@ -224,14 +237,12 @@ export function MatScreen() {
               '--frame': `${frame}px`, '--label': `${options.label}px`,
               ...tiltFrame(layout.height / 2 + frame),
             } as CSSProperties}
-            onClick={event => { if (event.target === event.currentTarget) setSelectedId(null); }}
           >
             {layout.trays.map((tray, index) => (
               <div
                 key={tray.id}
                 className={`${styles.tray} ${tray.id === OUT_GROUP ? styles.trayOut : ''}`}
                 style={{ transform: `translate3d(${tray.x}px, ${tray.y}px, 0)`, width: tray.width, height: tray.height }}
-                onClick={() => setSelectedId(null)}
               >
                 <span className={styles.trayLabel}>{groups[index]?.label}</span>
               </div>
