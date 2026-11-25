@@ -22,9 +22,15 @@
 /* ── The table ───────────────────────────────────────────────────── */
 .stage {
   position: relative; flex: 1; min-height: 0; display: grid; place-content: center;
-  margin: 0 24px 16px; perspective-origin: 50% 50%;
+  margin: 0 24px 16px;
 }
-.scrolls { place-content: start center; overflow: hidden auto; perspective: none; padding-bottom: 12px; scrollbar-width: thin; }
+.scrolls { place-content: start center; overflow: hidden auto; padding-bottom: 12px; scrollbar-width: thin; }
+/* The table fades in from here, and not from itself: a table that is not fully opaque is drawn flat, so fading the
+   table flattened it all the way in (its underside over the cloth, the foods lying down) and it snapped into 3D when
+   the fade ended, a flash and a shift of a few pixels on a computer (Ángela, 25/11). The flat table of a phone still
+   fades itself. */
+.lift { perspective-origin: 50% 50%; animation: lift-in .95s var(--ease) backwards; }
+.flat .lift { animation: none; }
 
 .mat {
   --rx: 21deg; --ry: 0deg;
@@ -146,7 +152,8 @@
 .settingTable i:nth-child(2) { animation-delay: .15s; }
 .settingTable i:nth-child(3) { animation-delay: .3s; }
 
-@keyframes mat-in { from { opacity: 0; transform: translateY(6%) translateZ(calc(var(--depth) * -1.7)) rotateX(52deg); } }
+@keyframes lift-in { from { opacity: 0; } }
+@keyframes mat-in { from { transform: translateY(6%) translateZ(calc(var(--depth) * -1.7)) rotateX(52deg); } }
 @keyframes mat-in-flat { from { opacity: 0; transform: translateY(26px) scale(.97); } }
 @keyframes pop { from { opacity: 0; scale: .2; translate: 0 34%; } }
 @keyframes ping { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
