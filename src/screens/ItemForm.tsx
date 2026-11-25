@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { openPanel } from '@/app/router';
+import { getRoute, openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { StatePicker } from '@/components/StatePicker';
@@ -12,17 +12,17 @@ import {
 } from '@/consts';
 import { formatStock } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
-import type { FieldOption, ItemKind, ItemTrack } from '@/types';
-import { toDateInput } from '@/utils/dates';
+import type { FieldOption, ItemKind, ItemTrack, SaveItemPayload } from '@/types';
 import { guessByName } from '@/utils/foodArtwork';
 import type { FoodFamily } from '@/utils/foodArtwork';
 import { formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
 import { capitalize, normalizeText } from '@/utils/text';
+import { useItemDrafts } from './itemDrafts';
 import {
-  buildAddItemPayload, buildEditFormValues, buildInventoryPayload, buildItemPricePayloads, buildPricesByMarket, buildUpdateItemPayload,
-  createInitialPriceFormValue, createOptionsFromValues, DEFAULT_UNIT_BY_TRACK, effectiveTrack, getExistingListOptions,
-  getExistingSingleValueOptions, INITIAL_FORM_VALUES, isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf,
-  storedAmount, toggleMultiValue, updateDefaultPriceUnits, validateItemForm,
+  buildEditFormValues, buildPricesByMarket, buildSaveItemPayload, createInitialPriceFormValue, createOptionsFromValues,
+  DEFAULT_UNIT_BY_TRACK, effectiveTrack, getExistingListOptions, getExistingSingleValueOptions, INITIAL_FORM_VALUES,
+  isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf, storedAmount, toggleMultiValue,
+  updateDefaultPriceUnits, validateItemForm,
 } from './itemFormModel';
 import type { ItemFormValues, ItemPriceFormValue } from './itemFormModel';
 import forms from './forms.module.css';
@@ -30,6 +30,8 @@ import forms from './forms.module.css';
 type ItemFormProps = {
   itemId?: string;
   suggestedName?: string;
+  // Whether this form is the panel open now: an edit takes back what a refused save left only then.
+  open?: boolean;
   onBusyChange?: (busy: boolean) => void;
   onDone: () => void;
 };
@@ -51,7 +53,21 @@ const FAMILY_DEFAULTS: Record<FoodFamily, { kind: ItemKind; cat: string; track: 
 
 const hasOption = (options: FieldOption[], value: string) => options.some(option => option.value === value);
 
-export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFormProps) {
+// An edit saves on its own once its panel is closed (Ángela, 25/11). If the sheet refuses it, what was typed waits as a
+// draft: the panel opens again with it when no other panel is open, and otherwise the next time that food is edited.
+function saveEditInBackground(itemId: string, payload: SaveItemPayload, values: ItemFormValues, baseline: ItemFormValues) {
+  const { saveItem, notify } = useStore.getState();
+  void saveItem(payload).then(result => {
+    if (result.ok) { notify('ok', `${result.data.item.name}: cambios guardados`); return; }
+    useItemDrafts.getState().keep(itemId, { values, baseline, message: result.error.message });
+    const { params } = getRoute();
+    const elsewhere = Boolean(params.panel) && !(params.panel === 'alimento' && params.id === itemId);
+    notify('error', `No se guardó ${values.name.trim()}: ${result.error.message}${elsewhere ? ' Lo que escribiste vuelve cuando lo edites.' : ''}`);
+    if (!params.panel) openPanel('alimento', itemId);
+  });
+}
+
+export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onDone }: ItemFormProps) {
   const formId = useId();
   const items = useStore(state => state.items);
   const inventory = useStore(state => state.inventory);
@@ -62,16 +78,15 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
   const inventoryStatus = useStore(state => state.status.inventory);
   const pricesStatus = useStore(state => state.status.itemPrices);
   const load = useStore(state => state.load);
-  const addItem = useStore(state => state.addItem);
-  const updateItem = useStore(state => state.updateItem);
-  const saveInventory = useStore(state => state.saveInventory);
-  const upsertItemPrice = useStore(state => state.upsertItemPrice);
+  const saveItem = useStore(state => state.saveItem);
   const notify = useStore(state => state.notify);
+  const draft = useItemDrafts(state => (itemId ? state.drafts[itemId] : undefined));
 
   const isEdit = Boolean(itemId);
   const [form, setForm] = useState<ItemFormValues>(INITIAL_FORM_VALUES);
+  // What an edit opened with: saving sends only what differs from it.
+  const [baseline, setBaseline] = useState<ItemFormValues | null>(null);
   const [initialized, setInitialized] = useState(!isEdit);
-  const [savedCatalogItemId, setSavedCatalogItemId] = useState<string | null>(null);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [justSaved, setJustSaved] = useState<string | null>(null);
@@ -84,17 +99,29 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
 
   useEffect(() => { onBusyChange?.(isSubmitting); return () => onBusyChange?.(false); }, [isSubmitting, onBusyChange]);
 
-  const targetItemId = savedCatalogItemId ?? itemId;
-  const itemToEdit = targetItemId ? items.find(item => item.id === targetItemId) ?? null : null;
-  const stockRow = targetItemId ? inventory.find(row => row.itemId === targetItemId && row.active) ?? null : null;
+  const itemToEdit = itemId ? items.find(item => item.id === itemId) ?? null : null;
+  const stockRow = itemId ? inventory.find(row => row.itemId === itemId && row.active) ?? null : null;
 
-  // Editing starts from what the sheet says now, never from an old copy.
+  // Editing starts from what the sheet says now, never from an old copy; or, below, from what a save the sheet refused
+  // left, which wins.
   const editReady = isEdit && Boolean(itemToEdit) && inventoryStatus.fresh && pricesStatus.fresh;
   useEffect(() => {
-    if (!isEdit || initialized || !editReady || !itemToEdit) return;
-    setForm(buildEditFormValues(itemToEdit, stockRow, itemPrices.filter(price => price.itemId === itemToEdit.id && price.active)));
+    if (!isEdit || initialized || !editReady || !itemToEdit || draft) return;
+    const values = buildEditFormValues(itemToEdit, stockRow, itemPrices.filter(price => price.itemId === itemToEdit.id && price.active));
+    setForm(values);
+    setBaseline(values);
     setInitialized(true);
-  }, [editReady, initialized, isEdit, itemPrices, itemToEdit, stockRow]);
+  }, [draft, editReady, initialized, isEdit, itemPrices, itemToEdit, stockRow]);
+  useEffect(() => {
+    if (!itemId || !open || !draft) return;
+    const taken = useItemDrafts.getState().take(itemId);
+    if (!taken) return;
+    setForm(taken.values);
+    setBaseline(taken.baseline);
+    setInitialized(true);
+    setProblem(`No se guardó: ${taken.message} Tus datos siguen acá: revisalos y volvé a guardar.`);
+    requestAnimationFrame(() => summary.current?.focus());
+  }, [draft, itemId, open]);
 
   const applyName = (name: string) => {
     setForm(current => {
@@ -117,7 +144,7 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
 
   const track = effectiveTrack(form);
   const isNonPurchasable = isNonPurchasableItemKind(form.kind);
-  const validationErrors = validateItemForm(form, items, savedCatalogItemId ?? itemId ?? null);
+  const validationErrors = validateItemForm(form, items, itemId ?? null);
   const visibleErrors = hasTriedSubmit ? validationErrors : [];
   const categoryOptions = mergeOptions(ITEM_CATEGORY_OPTIONS_BY_KIND[form.kind], getExistingSingleValueOptions(items, 'cat', item => item.kind === form.kind), createOptionsFromValues([form.cat]));
   const countUnitOptions = mergeOptions(COUNT_UNIT_OPTIONS, hasOption(MEASURE_UNIT_OPTIONS, form.unit) ? [] : createOptionsFromValues([form.unit]));
@@ -136,9 +163,9 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
 
   const twin = useMemo(() => {
     const wanted = normalizeText(form.name);
-    if (isEdit || savedCatalogItemId || wanted.length < 3) return null;
+    if (isEdit || wanted.length < 3) return null;
     return items.find(item => item.active && normalizeText(item.name) === wanted) ?? null;
-  }, [form.name, isEdit, items, savedCatalogItemId]);
+  }, [form.name, isEdit, items]);
   const twinStock = twin ? inventory.find(row => row.itemId === twin.id && row.active) ?? null : null;
 
   const update = <TField extends keyof ItemFormValues>(field: TField, value: ItemFormValues[TField]) => {
@@ -167,7 +194,6 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
     }));
   const reset = () => {
     setForm(INITIAL_FORM_VALUES);
-    setSavedCatalogItemId(null);
     setHasTriedSubmit(false);
     setProblem(null);
     setDetailsOpen(false);
@@ -185,38 +211,26 @@ export function ItemForm({ itemId, suggestedName, onBusyChange, onDone }: ItemFo
       requestAnimationFrame(() => summary.current?.focus());
       return;
     }
+    setHasTriedSubmit(false);
+
+    // An edit closes its panel at once and saves on its own (Ángela, 25/11): the kitchen never waits for it.
+    if (itemId && baseline) {
+      const payload = buildSaveItemPayload(form, { originalId: itemId, baseline });
+      onDone();
+      if (payload) saveEditInBackground(itemId, payload, form, baseline);
+      return;
+    }
+
+    // A new food waits for its one request: «Guardar y cargar otro» empties the form only once it is saved.
+    const payload = buildSaveItemPayload(form);
+    if (!payload) return;
     const addAnother = (event.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'another';
     submitting.current = true;
     setIsSubmitting(true);
-    setHasTriedSubmit(false);
     try {
-      // The catalogue entry may already exist after a partial save: retry its
-      // update instead of creating a second item or losing the rest of the form.
-      const originalId = savedCatalogItemId ?? itemId;
-      const saved = originalId ? await updateItem(buildUpdateItemPayload(form, originalId)) : await addItem(buildAddItemPayload(form));
+      const saved = await saveItem(payload);
       if (!saved.ok) { setProblem(saved.error.message); requestAnimationFrame(() => summary.current?.focus()); return; }
-      const savedItem = saved.data;
-      setSavedCatalogItemId(savedItem.id);
-
-      const failedParts: string[] = [];
-      if (form.addInitialStock) {
-        // An untouched date goes back exactly as the sheet sent it.
-        const original = stockRow?.dueDate ?? '';
-        const dueDate = form.inventoryDueDate === toDateInput(original) ? original : form.inventoryDueDate.trim();
-        const stock = await saveInventory(buildInventoryPayload(form, savedItem.id, dueDate));
-        if (!stock.ok) failedParts.push(track === 'state' ? 'cómo está' : 'la cantidad');
-      }
-      for (const pricePayload of buildItemPricePayloads(form, savedItem.id)) {
-        const price = await upsertItemPrice(pricePayload);
-        if (!price.ok) failedParts.push(`el precio de ${pricePayload.market}`);
-      }
-      if (failedParts.length > 0) {
-        setProblem(`${savedItem.name} se guardó, pero falta guardar ${failedParts.join(' y ')}. Tus datos siguen acá: volvé a guardar para reintentar.`);
-        requestAnimationFrame(() => summary.current?.focus());
-        return;
-      }
-
-      if (isEdit) { notify('ok', `${savedItem.name}: cambios guardados`); onDone(); return; }
+      const savedItem = saved.data.item;
       reset();
       if (addAnother) {
         setJustSaved(savedItem.name);

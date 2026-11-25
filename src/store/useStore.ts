@@ -4,7 +4,6 @@ import { consumptionsToSend, runningOutAfterCooking } from '@/domain/cooking';
 import { foodApi } from '@/services/foodApi';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import type {
-  AddItemPayload,
   ApiResponse,
   AvailableRecipe,
   CookRecipePayload,
@@ -17,13 +16,14 @@ import type {
   Recipe,
   RecipeItem,
   RecipeRow,
+  SaveItemPayload,
+  SaveItemResponseData,
   SaveRecipePayload,
   StockState,
-  UpdateInventoryItemPayload,
-  UpdateItemPayload,
-  UpsertItemPricePayload,
 } from '@/types';
 import { roundQuantity } from '@/utils/quantity';
+import { applySave, readFood, savedRows, writeFood } from './foodRows';
+import type { FoodData, FoodRows } from './foodRows';
 
 export type ResourceData = {
   items: Item[];
@@ -58,6 +58,8 @@ export type ResourceStatus = {
 export type WriteResult<TData> = { ok: true; data: TData } | { ok: false; error: DataIssue };
 // A saved recipe, and its rows when the save sent them.
 export type SavedRecipe = { recipe: Recipe; recipeItems: RecipeItem[] | null };
+// A saved food as the sheet answered it.
+export type SavedItem = SaveItemResponseData & { item: Item };
 
 export type Toast = { id: number; tone: 'ok' | 'error'; message: string };
 
@@ -81,10 +83,8 @@ export type Store = ResourceData & {
   setQuantity: (itemId: string, quantity: number) => Promise<WriteResult<InventoryItem>>;
   // For a food followed by state: shows it at once and saves it; a failure puts back what the sheet had.
   setStockState: (itemId: string, state: StockState) => Promise<WriteResult<InventoryItem>>;
-  saveInventory: (payload: UpdateInventoryItemPayload) => Promise<WriteResult<InventoryItem>>;
-  addItem: (payload: AddItemPayload) => Promise<WriteResult<Item>>;
-  updateItem: (payload: UpdateItemPayload) => Promise<WriteResult<Item>>;
-  upsertItemPrice: (payload: UpsertItemPricePayload) => Promise<WriteResult<ItemPrice>>;
+  // Creates or edits a food with its stock and its prices, in one request. An edit shows at once; a refusal undoes it.
+  saveItem: (payload: SaveItemPayload) => Promise<WriteResult<SavedItem>>;
   // Creates, edits or archives a recipe with all its ingredients, in one request.
   saveRecipe: (payload: SaveRecipePayload) => Promise<WriteResult<SavedRecipe>>;
   cookRecipe: (payload: CookRecipePayload) => Promise<WriteResult<CookRecipeResponseData>>;
@@ -194,6 +194,11 @@ const stateBase = new Map<string, InventoryItem | null>();
 const stateTicket = new Map<string, number>();
 let tickets = 0;
 
+// Edits of a food on their way, in the order they were made: what each one changes is already on screen. `base` is
+// the food as it was before it, as last known: a refusal puts it back, and a read brings it up to date.
+type FoodSave = { from: string; to: string; payload: SaveItemPayload; at: string; base: FoodRows };
+const foodSaves: FoodSave[] = [];
+
 // Saves go one at a time from this device; the backend also serialises them with a lock.
 let writeTail: Promise<unknown> = Promise.resolve();
 let toastId = 0;
@@ -238,6 +243,40 @@ export const useStore = create<Store>((set, get) => {
     return rows;
   };
 
+  // Shows a food's rows. An amount typed on the table, or a state tapped there, that is still on its way stays on
+  // screen; what the rows say becomes what the sheet has under it.
+  const putFood = (id: string, rows: FoodRows) => {
+    const next = rows.item?.id ?? id;
+    const shown = activeRow(get().inventory, id);
+    let stock = rows.stock;
+    if (stock && shown && confirmed.has(next)) { confirmed.set(next, stock); stock = { ...stock, quantity: shown.quantity }; }
+    if (stock && shown && stateTicket.has(next)) { stateBase.set(next, stock); stock = { ...stock, state: shown.state }; }
+    set(state => writeFood(state, id, { ...rows, stock }));
+  };
+
+  // An edit of a food is answered: `truth` is the food as it is now, and the later edits of it still on their way go
+  // back on top, as they were shown.
+  const settleFoodSave = (save: FoodSave, truth: FoodRows) => {
+    foodSaves.splice(foodSaves.indexOf(save), 1);
+    let rows = truth;
+    let shownAs = save.to;
+    for (const later of foodSaves) {
+      if (later.from !== shownAs) continue;
+      later.base = rows;
+      rows = applySave(rows, later.payload, later.at);
+      shownAs = later.to;
+    }
+    putFood(shownAs, rows);
+  };
+
+  // A fresh read must not undo the edits of a food still on their way: each goes back on top of what the sheet says,
+  // and what the sheet says becomes what a refusal would put back.
+  const keepFoodSaves = (data: FoodData) => foodSaves.reduce((current, save) => {
+    const id = current.items.some(item => item.id === save.from) ? save.from : save.to;
+    save.base = readFood(current, id);
+    return writeFood(current, id, applySave(save.base, save.payload, save.at));
+  }, data);
+
   // The backend refused this device's key: nothing of the kitchen stays on screen or saved on the device.
   const lock = () => {
     try { localStorage.removeItem(CACHE_KEY); } catch { /* storage unavailable */ }
@@ -269,14 +308,20 @@ export const useStore = create<Store>((set, get) => {
         }
         const updatedAt = response.meta.timestamp ?? new Date().toISOString();
         const issuesByKey = splitIssuesByKey(response.errors);
-        const inventory = keepUnsettledQuantities(response.data.inventory.map(normalizeInventoryRow));
+        const food = keepFoodSaves({
+          items: response.data.items.map(normalizeItem),
+          inventory: response.data.inventory.map(normalizeInventoryRow),
+          itemPrices: response.data.itemPrices,
+          recipeItems: response.data.recipeItems,
+        });
+        const inventory = keepUnsettledQuantities(food.inventory);
         set(state => ({
           access: 'open',
-          items: response.data.items.map(normalizeItem),
+          items: food.items,
           inventory,
-          itemPrices: response.data.itemPrices,
+          itemPrices: food.itemPrices,
           recipes: response.data.recipes.map(normalizeRecipe),
-          recipeItems: response.data.recipeItems,
+          recipeItems: food.recipeItems,
           status: {
             ...state.status,
             ...Object.fromEntries(SHEET_KEYS.map(key => [key, { loading: false, loaded: true, fresh: true, error: null, issues: issuesByKey[key], updatedAt }])),
@@ -441,49 +486,31 @@ export const useStore = create<Store>((set, get) => {
       });
     },
 
-    saveInventory: payload => write(() => guarded<WriteResult<InventoryItem>>(async () => {
-      const quantity = payload.quantity === undefined ? undefined : roundQuantity(payload.quantity);
-      const response = await foodApi.updateInventoryItem({ ...payload, quantity });
-      const saved = response.data.inventoryItem;
-      if (!response.ok || !saved) return failed(response, 'No se pudo guardar el stock.');
-      const row = normalizeInventoryRow(saved);
-      set(state => ({ inventory: upsertInventoryRow(state.inventory, row) }));
-      return { ok: true, data: row };
-    }, 'No se pudo guardar el stock.')),
-
-    addItem: payload => write(() => guarded<WriteResult<Item>>(async () => {
-      const response = await foodApi.addItem(payload);
-      const created = response.data.item ? normalizeItem(response.data.item) : null;
-      if (!response.ok || !created) return failed(response, 'No se pudo agregar el alimento.');
-      set(state => ({ items: upsertBy(state.items, created, item => item.id === created.id) }));
-      return { ok: true, data: created };
-    }, 'No se pudo agregar el alimento.')),
-
-    updateItem: payload => write(() => guarded<WriteResult<Item>>(async () => {
-      const response = await foodApi.updateItem(payload);
-      const updated = response.data.item ? normalizeItem(response.data.item) : null;
-      if (!response.ok || !updated) return failed(response, 'No se pudo actualizar el alimento.');
-      const previousId = response.data.previousItemId || payload.originalId;
-      const rename = <TRow extends { itemId: string }>(rows: TRow[]) =>
-        previousId === updated.id ? rows : rows.map(row => (row.itemId === previousId ? { ...row, itemId: updated.id } : row));
-      set(state => ({
-        items: state.items.map(item => (item.id === previousId ? updated : item)),
-        inventory: rename(state.inventory),
-        itemPrices: rename(state.itemPrices),
-        recipeItems: rename(state.recipeItems),
-      }));
-      return { ok: true, data: updated };
-    }, 'No se pudo actualizar el alimento.')),
-
-    upsertItemPrice: payload => write(() => guarded<WriteResult<ItemPrice>>(async () => {
-      const response = await foodApi.upsertItemPrice(payload);
-      const saved = response.data.itemPrice;
-      if (!response.ok || !saved) return failed(response, 'No se pudo guardar el precio.');
-      set(state => ({
-        itemPrices: upsertBy(state.itemPrices, saved, price => price.itemId === saved.itemId && price.market === saved.market && price.active),
-      }));
-      return { ok: true, data: saved };
-    }, 'No se pudo guardar el precio.')),
+    // The backend checks everything before writing: either the whole food is saved or nothing is. An edit shows at
+    // once, before the sheet answers (Ángela, 25/11: the panel closes and it saves on its own); a new food waits.
+    saveItem: payload => {
+      let save: FoodSave | null = null;
+      if (payload.originalId !== undefined) {
+        const at = new Date().toISOString();
+        const base = readFood(get(), payload.originalId);
+        const next = applySave(base, payload, at);
+        save = { from: payload.originalId, to: next.item?.id ?? payload.originalId, payload, at, base };
+        foodSaves.push(save);
+        putFood(save.from, next);
+      }
+      return write(async () => {
+        const result = await guarded<WriteResult<SavedItem>>(async () => {
+          const response = await foodApi.saveItem(payload);
+          const item = response.data.item ? normalizeItem(response.data.item) : null;
+          if (!response.ok || !item) return failed(response, 'No se pudo guardar el alimento.');
+          const stock = response.data.inventoryItem;
+          return { ok: true, data: { ...response.data, item, inventoryItem: stock && normalizeInventoryRow(stock) } };
+        }, 'No se pudo guardar el alimento.');
+        if (save) settleFoodSave(save, result.ok ? savedRows(save.base, result.data) : save.base);
+        else if (result.ok) putFood(result.data.item.id, savedRows(readFood(get(), result.data.item.id), result.data));
+        return result;
+      });
+    },
 
     // The backend checks everything before writing: either the whole recipe is saved or nothing is.
     saveRecipe: payload => write(() => guarded<WriteResult<SavedRecipe>>(async () => {

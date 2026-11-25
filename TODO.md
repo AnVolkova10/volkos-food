@@ -233,14 +233,31 @@ Objetivo: que lo de todos los días ande sin trabas.
 
 Trabajo: solo en la app, salvo el guardado de un alimento, que pide una versión nueva del backend. Tamaño: chico (siete arreglos chicos y uno mediano). Va antes del Sprint 11, porque crear un alimento desde la receta usa ese mismo guardado.
 
-- [ ] Al guardar un alimento editado, que no se trabe la cocina. La causa (revisión del 24/11): se guardan en fila el alimento, el stock y cada precio, unos 3 a 4 segundos por pedido, con el formulario bloqueado, y los demás cambios esperan su turno. Propuesta: un solo pedido, como `saveRecipe`.
-- [ ] Al tocar afuera del panel de un alimento, a veces no se cierra.
-- [ ] El panel de agregar o editar, de un alimento o de una receta, entra desde la izquierda aunque está a la derecha, y el rebote es tosco: que entre de su lado y suave.
-- [ ] La animación de la mesa da un salto al final, entre el movimiento y cómo queda.
-- [ ] La bandeja que se inclina con el mouse tapa cosas: los dibujos tapan el título «Frutas y verduras» y la esquina de arriba (captura en Notion).
-- [ ] Buscar también por identificador: «soy» encuentra la soja.
-- [ ] En el identificador, un espacio se vuelve guion bajo.
-- [ ] En la ficha, que el − y el + vayan de a una porción en lo que se mide en porciones: pan de pancho, salchichas, arroz, cereales, yerba, café… (Ángela, 24/11). Hoy van de a ¼ de envase y caen en múltiplos de ¼: el pan de pancho pasa de 0,67 a 0,5 paquetes. Con el paso de una porción, el stock guarda porciones enteras y queda exacto. Compras, el formulario y Cocinar tienen su propio paso, y no cambian. Lo que se mide en gramos va en el Sprint 13.
+Ángela contestó las dudas el 25/11: lo que no contestó va como lo propuso Claude.
+
+- [x] Al guardar un alimento editado, que no se trabe la cocina. La causa (revisión del 24/11): se guardan en fila el alimento, el stock y cada precio, unos 3 a 4 segundos por pedido, con el formulario bloqueado, y los demás cambios esperan su turno. Propuesta: un solo pedido, como `saveRecipe`. Decidido el 25/11:
+  - un solo pedido, `saveItem`, en una versión nueva del backend, la 24, que manda solo lo que cambió;
+  - el panel se cierra apenas se toca «Guardar» y se guarda por detrás (Ángela: hoy queda trabado hasta que se guarda);
+  - si falla, avisa y vuelve a abrir el panel con lo que se escribió.
+
+  Hecho el 25/11. Versión 24 publicada con el procedimiento de siempre: implementación temporal, las escrituras de prueba, limpieza y comparación (solo cambió la fecha de la salsa de soja). En Google, el alimento con su stock y su precio tarda unos 3 segundos en un pedido; antes eran tres pedidos, unos 10 segundos. Cómo queda:
+  - al editar, la mesa muestra el cambio en el acto, y al llegar la respuesta avisa «cambios guardados»;
+  - se manda solo lo que se tocó en el formulario desde que se abrió. Así no se pisa una cantidad cambiada en la mesa, o una receta cocinada, mientras tanto;
+  - si la planilla lo rechaza, la mesa vuelve a como estaba y avisa por qué. Si no hay otro panel abierto, el panel se vuelve a abrir con lo escrito; si hay otro, lo escrito espera a la próxima vez que se edite ese alimento;
+  - de paso, el panel de editar abre siempre al día: antes, al reabrir el mismo alimento, mostraba lo que había quedado de la vez anterior, aunque la cantidad hubiera cambiado en la mesa;
+  - un alimento nuevo también va en un solo pedido, pero espera la respuesta: «Guardar y cargar otro» vacía el formulario recién cuando se guardó. Si Ángela quiere que también se cierre en el acto, es un cambio chico;
+  - `addItem`, `updateItem` y `upsertItemPrice` siguen en el backend para las pestañas abiertas antes; la app ya no los usa.
+- [ ] Al tocar afuera del panel de un alimento, a veces no se cierra. Hoy se cierra solo con el fondo de la mesa o una bandeja: que se cierre con cualquier toque afuera, y que tocar otro alimento abra el suyo.
+- [ ] El panel de agregar o editar, de un alimento o de una receta, entra desde la izquierda aunque está a la derecha, y el rebote es tosco: que entre de su lado y suave. La causa (25/11): al abrirse, el navegador enfoca el primer campo cuando el panel todavía está afuera y corre todo para mostrarlo, 520 px de costado en la compu y para abajo en el celular.
+- [ ] La animación de la mesa da un salto al final, entre el movimiento y cómo queda. Pasa en la compu; en el celular es fluido (Ángela, 25/11). Ángela cree que es por los datos que llegan después de la copia guardada, y se ve como un corrimiento de pocos píxeles. No es grave si no se arregla.
+- [ ] Pocos cuadros por segundo al mover la bandeja con el mouse o al elegir un alimento (Ángela, 25/11, junto con el anterior): ver qué se puede hacer.
+- [ ] La bandeja que se inclina con el mouse tapa cosas: los dibujos tapan el título «Frutas y verduras» y la esquina de arriba (captura en Notion). El movimiento queda igual.
+- [ ] Buscar también por identificador: «soy» encuentra la soja. En el buscador de la mesa y en el de ingredientes de la receta.
+- [ ] En el identificador, un espacio se vuelve guion bajo. En el del alimento, el de la receta y el del grupo; de paso, las mayúsculas pasan a minúsculas y se van las tildes, que la regla tampoco permite.
+- [ ] En la ficha, que el − y el + vayan de a una porción en lo que se mide en porciones: pan de pancho, salchichas, arroz, cereales, yerba, café… (Ángela, 24/11). Hoy van de a ¼ de envase y caen en múltiplos de ¼: el pan de pancho pasa de 0,67 a 0,5 paquetes. Con el paso de una porción, el stock guarda porciones enteras y queda exacto. Compras, el formulario y Cocinar tienen su propio paso, y no cambian. Lo que se mide en gramos va en el Sprint 13. Decidido el 25/11 (Ángela: «sí a la propuesta»):
+  - la ficha muestra porciones, «4 porciones», con el − y el + de a una, y abajo en chico los envases, «0,67 paquetes»;
+  - un número roto se redondea en el primer toque: el pan de pancho (3,996) pasa a 3 o a 5, y el café (62,5) a 62 o a 63;
+  - el ajo, que se mide en dientes, va igual: de a un diente.
 
 ## Sprint 11 - Recetas: el formulario y cocinar
 

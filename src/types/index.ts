@@ -192,10 +192,8 @@ export type AppsScriptAction =
   | 'migrateSchema'
   | 'getBootstrap'
   | 'updateInventoryItem'
-  | 'updateItem'
-  | 'upsertItemPrice'
   | 'consumeInventory'
-  | 'addItem'
+  | 'saveItem'
   | 'saveRecipe';
 
 export type AppsScriptRequestMethod = 'GET' | 'POST';
@@ -231,23 +229,18 @@ export type UpdateInventoryItemResponseData = {
   inventoryItem: InventoryItem | null;
 };
 
-export type AddItemResponseData = {
-  item: Item | null;
-};
-
 // The recipe as the reads give it, and its rows when the save sent them (null when it did not touch them).
 export type SaveRecipeResponseData = {
   recipe: RecipeRow | null;
   recipeItems: RecipeItem[] | null;
 };
 
-export type UpdateItemResponseData = {
+// The food as the reads give it, with the id it has now, and the stock row and the prices the save wrote.
+export type SaveItemResponseData = {
   item: Item | null;
   previousItemId: string;
-};
-
-export type UpsertItemPriceResponseData = {
-  itemPrice: ItemPrice | null;
+  inventoryItem: InventoryItem | null;
+  itemPrices: ItemPrice[];
 };
 
 export type CookRecipeResponseData = {
@@ -272,10 +265,6 @@ export type AddItemPayload = {
   track?: ItemTrack | '';
   container?: string;
   content?: number | null;
-};
-
-export type UpdateItemPayload = AddItemPayload & {
-  originalId: string;
 };
 
 // A recipe's columns as a save sends them.
@@ -320,6 +309,18 @@ export type UpsertItemPricePayload = {
   notes?: string;
   active?: boolean;
 };
+
+// What a food's save changes of its stock: an amount, a state, a due date, or several.
+export type StockChange = { quantity?: number; state?: StockState; dueDate?: string };
+
+// One market's price as a food's save sends it.
+export type PriceChange = { market: string; price: number; quantity: number; unit: string; notes: string };
+
+// saveItem (version 24): without originalId it creates the food with its stock and its prices; with it, it edits that
+// one, and of `item` only what is sent changes. `stock` and `prices` are optional: what is not sent stays.
+export type SaveItemPayload =
+  | { originalId?: undefined; item: AddItemPayload; stock?: StockChange; prices?: PriceChange[] }
+  | { originalId: string; item?: Partial<AddItemPayload>; stock?: StockChange; prices?: PriceChange[] };
 
 // A quantity, a state, or both: a food followed by state sends only its state.
 export type UpdateInventoryItemPayload = {

@@ -1,15 +1,11 @@
 import type {
-  AddItemPayload,
-  AddItemResponseData,
   BootstrapResponseData,
   ConsumeInventoryPayload,
   ConsumeInventoryResponseData,
+  SaveItemPayload,
+  SaveItemResponseData,
   SaveRecipePayload,
   SaveRecipeResponseData,
-  UpdateItemPayload,
-  UpdateItemResponseData,
-  UpsertItemPricePayload,
-  UpsertItemPriceResponseData,
   UpdateInventoryItemPayload,
   UpdateInventoryItemResponseData,
 } from '@/types';
@@ -32,12 +28,13 @@ export function updateInventoryItem(payload: UpdateInventoryItemPayload) {
   });
 }
 
-export function addItem(payload: AddItemPayload) {
-  return requestAppsScript<AddItemResponseData, AddItemPayload>({
-    action: 'addItem',
+// A food with its stock and its prices in one request: create or edit (version 24).
+export function saveItem(payload: SaveItemPayload) {
+  return requestAppsScript<SaveItemResponseData, SaveItemPayload>({
+    action: 'saveItem',
     method: 'POST',
     payload,
-    fallbackData: { item: null },
+    fallbackData: { item: null, previousItemId: payload.originalId ?? '', inventoryItem: null, itemPrices: [] },
   });
 }
 
@@ -48,24 +45,6 @@ export function saveRecipe(payload: SaveRecipePayload) {
     method: 'POST',
     payload,
     fallbackData: { recipe: null, recipeItems: null },
-  });
-}
-
-export function updateItem(payload: UpdateItemPayload) {
-  return requestAppsScript<UpdateItemResponseData, UpdateItemPayload>({
-    action: 'updateItem',
-    method: 'POST',
-    payload,
-    fallbackData: { item: null, previousItemId: payload.originalId },
-  });
-}
-
-export function upsertItemPrice(payload: UpsertItemPricePayload) {
-  return requestAppsScript<UpsertItemPriceResponseData, UpsertItemPricePayload>({
-    action: 'upsertItemPrice',
-    method: 'POST',
-    payload,
-    fallbackData: { itemPrice: null },
   });
 }
 
@@ -81,10 +60,8 @@ export function consumeInventory(payload: ConsumeInventoryPayload) {
 
 export const foodApi = {
   getBootstrap,
-  addItem,
+  saveItem,
   saveRecipe,
-  updateItem,
-  upsertItemPrice,
   updateInventoryItem,
   consumeInventory,
 };

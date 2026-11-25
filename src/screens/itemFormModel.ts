@@ -1,7 +1,7 @@
 // Rules of the food form: validation and the payloads the backend expects. A measured food is typed in containers
 // (its stock and its minimum) and saved in its measure, with the size of the container the form says.
-import { NON_PURCHASABLE_ITEM_KINDS } from '@/consts';
-import { stockStatus, storedFromShown, trackOf } from '@/domain/measures';
+import { NON_PURCHASABLE_ITEM_KINDS } from '../consts/index.ts';
+import { stockStatus, storedFromShown, trackOf } from '../domain/measures.ts';
 import type {
   AddItemPayload,
   FieldOption,
@@ -10,13 +10,15 @@ import type {
   ItemKind,
   ItemPrice,
   ItemTrack,
+  PriceChange,
+  SaveItemPayload,
+  StockChange,
   StockState,
   UpdateInventoryItemPayload,
-  UpdateItemPayload,
   UpsertItemPricePayload,
 } from '@/types';
-import { toDateInput } from '@/utils/dates';
-import { editableQuantity } from '@/utils/quantity';
+import { toDateInput } from '../utils/dates.ts';
+import { editableQuantity } from '../utils/quantity.ts';
 
 export type ItemPriceFormValue = {
   price: string;
@@ -194,14 +196,58 @@ export function buildAddItemPayload(form: ItemFormValues): AddItemPayload {
   };
 }
 
-export function buildUpdateItemPayload(
-  form: ItemFormValues,
-  originalId: string,
-): UpdateItemPayload {
-  return {
-    ...buildAddItemPayload(form),
-    originalId,
+// What saving the form sends, in one request (saveItem, version 24). A new food sends all of it. An edit sends only
+// what changed since the form opened (`baseline`): its columns, its stock and its prices touched here, so what
+// changed meanwhile somewhere else, an amount on the table or a recipe cooked, is not written over. Null when an edit
+// changed nothing.
+export function buildSaveItemPayload(form: ItemFormValues, edit?: { originalId: string; baseline: ItemFormValues }): SaveItemPayload | null {
+  const item = buildAddItemPayload(form);
+  const stock = form.addInitialStock ? stockChangeOf(form) : null;
+  const prices = priceChangesOf(form);
+  if (!edit) {
+    return { item, ...(stock ? { stock: withoutEmptyDate(stock) } : {}), ...(prices.length ? { prices } : {}) };
+  }
+
+  const before = buildAddItemPayload(edit.baseline);
+  const itemChanges = Object.fromEntries(
+    Object.entries(item).filter(([field, value]) => JSON.stringify(value) !== JSON.stringify(before[field as keyof AddItemPayload])),
+  ) as Partial<AddItemPayload>;
+  const stockBefore = edit.baseline.addInitialStock ? stockChangeOf(edit.baseline) : null;
+  const stockChanges = stock ? changedStock(stock, stockBefore) : null;
+  const pricesBefore = priceChangesOf(edit.baseline);
+  const priceChanges = prices.filter(price => !pricesBefore.some(old => JSON.stringify(old) === JSON.stringify(price)));
+
+  const payload: SaveItemPayload = {
+    originalId: edit.originalId,
+    ...(Object.keys(itemChanges).length ? { item: itemChanges } : {}),
+    ...(stockChanges ? { stock: stockChanges } : {}),
+    ...(priceChanges.length ? { prices: priceChanges } : {}),
   };
+  return payload.item || payload.stock || payload.prices ? payload : null;
+}
+
+// The stock as the form says it: a state for what goes by state, an amount for the rest, and its due date.
+function stockChangeOf(form: ItemFormValues): StockChange {
+  const { quantity, state } = buildInventoryPayload(form, '', '');
+  return { ...(state ? { state } : { quantity }), dueDate: form.inventoryDueDate.trim() };
+}
+
+// Of the stock, what differs from what the form opened with; all of it when there was no stock to start with. A
+// date left as it was is not sent, so its cell stays a date.
+function changedStock(now: StockChange, before: StockChange | null): StockChange | null {
+  if (!before) return withoutEmptyDate(now);
+  const changes = Object.fromEntries(
+    Object.entries(now).filter(([field, value]) => value !== before[field as keyof StockChange]),
+  ) as StockChange;
+  return Object.keys(changes).length ? changes : null;
+}
+
+const withoutEmptyDate = ({ dueDate, ...stock }: StockChange): StockChange => (dueDate ? { ...stock, dueDate } : stock);
+
+function priceChangesOf(form: ItemFormValues): PriceChange[] {
+  return buildItemPricePayloads(form, '').map(({ market, price, quantity, unit, notes }) => ({
+    market, price, quantity: quantity ?? 1, unit: unit ?? '', notes: notes ?? '',
+  }));
 }
 
 // The stock row to save: a state for what goes by state, an amount for the rest.

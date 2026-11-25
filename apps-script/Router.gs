@@ -60,6 +60,7 @@ function handleAction(method, action, payload, key) {
     'addItem',
     'updateItem',
     'upsertItemPrice',
+    'saveItem',
     'saveRecipe',
     'consumeInventory',
   ];
@@ -125,6 +126,10 @@ function handleWriteAction(spreadsheet, action, payload) {
 
   if (action === 'upsertItemPrice') {
     return upsertItemPrice(spreadsheet, payload, action);
+  }
+
+  if (action === 'saveItem') {
+    return saveItem(spreadsheet, payload, action);
   }
 
   if (action === 'saveRecipe') {

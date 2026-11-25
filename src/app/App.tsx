@@ -52,7 +52,10 @@ function Kitchen() {
   const lastSync = useStore(selectLastSync);
   const [busy, setBusy] = useState(false);
   const [visited, setVisited] = useState({ item: false, recipe: false });
-  const [editId, setEditId] = useState<string>();
+  // Each time a food's editor opens it starts from the food as it is now, not from what was left in it last time
+  // (or from what a save the sheet refused left, which the form takes back itself).
+  const [itemEdit, setItemEdit] = useState<{ id: string; session: number }>();
+  const [editingItemId, setEditingItemId] = useState<string>();
   // Each time a recipe's editor opens it starts from the recipe as it is, not from what was left in it last time.
   const [recipeEdit, setRecipeEdit] = useState<{ id: string; session: number }>();
   const [editingRecipe, setEditingRecipe] = useState(false);
@@ -71,7 +74,10 @@ function Kitchen() {
   const openCopyId = panel === 'copia' ? route.params.id : undefined;
 
   // Remember what was opened so a closing panel keeps its content while it slides away.
-  if (openEditId && openEditId !== editId) setEditId(openEditId);
+  if (openEditId !== editingItemId) {
+    setEditingItemId(openEditId);
+    if (openEditId) setItemEdit(current => ({ id: openEditId, session: (current?.session ?? 0) + 1 }));
+  }
   if (addingItem && !visited.item) setVisited(current => ({ ...current, item: true }));
   if (addingRecipe && !visited.recipe) setVisited(current => ({ ...current, recipe: true }));
   if (Boolean(openRecipeEditId) !== editingRecipe) {
@@ -137,7 +143,7 @@ function Kitchen() {
         </Sheet>
       ) : null}
       <Sheet open={Boolean(openEditId)} title="Editar" busy={busy} onClose={close}>
-        {editId ? <ItemForm key={editId} itemId={editId} onBusyChange={openEditId ? setBusy : undefined} onDone={closePanel} /> : null}
+        {itemEdit ? <ItemForm key={`${itemEdit.id}:${itemEdit.session}`} itemId={itemEdit.id} open={Boolean(openEditId)} onDone={closePanel} /> : null}
       </Sheet>
       {visited.recipe ? (
         <Sheet open={addingRecipe} title="Nueva receta" busy={busy} wide onClose={close}>

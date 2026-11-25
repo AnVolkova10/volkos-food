@@ -37,6 +37,7 @@ const CLASP = '@google/clasp@3.4.1';
 const TEST_DESCRIPTION = 'temporal: prueba antes de pasar la app';
 const ZZ_ITEM = 'zz_prueba';
 const ZZ_ITEM_2 = 'zz_prueba_2';
+const ZZ_ITEM_3 = 'zz_prueba_3';
 const ZZ_RECIPE = 'zz_prueba_receta';
 const ZZ_RECIPE_2 = 'zz_prueba_receta_2';
 const USAGE = `Usage: npm run backend:release -- <command>
@@ -199,7 +200,7 @@ async function reads(target = 'test') {
 
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
 const firstError = response => response.errors?.[0]?.code;
-// The write actions on zz_ rows, in an order where each call builds on the last; nine calls are refusals on purpose.
+// The write actions on zz_ rows, in an order where each call builds on the last; eleven calls are refusals on purpose.
 // ZZ_RECIPE only names the recipe consumeInventory answers with: it is never created.
 export const WRITES = [
   // Version 19 removed the recipe actions of one row at a time: they answer «unknown action» and write nothing.
@@ -238,6 +239,12 @@ export const WRITES = [
   // Version 22: «uno o más de estos», which 21 refuses.
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipeItems: [{ itemId: ZZ_ITEM_2, quantity: 10, groupId: 'zz', groupRule: 'one_or_more' }, { itemId: ZZ_ITEM, groupId: 'zz', groupRule: 'one_or_more' }] }, r => r.ok && r.data.recipeItems.map(row => `${row.groupRule}/${row.requirement}`).join() === 'one_or_more/required,one_or_more/required'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { active: false } }, r => r.ok && r.data.recipe.active === false && r.data.recipe.name === 'ZZ receta 2'],
+  // Version 24: a food with its stock and its prices in one request. A refusal that writes nothing, a create with
+  // both, an edit of only what changed (the name and the amount), and an edit that leaves the measure as it was.
+  ['saveItem', { item: { id: ZZ_ITEM_3, name: 'ZZ prueba 3', kind: 'ingredient', cat: 'other', unit: 'unit' }, prices: [{ market: 'zz', price: -1 }] }, r => !r.ok && firstError(r) === 'invalid_number'],
+  ['saveItem', { item: { id: ZZ_ITEM_3, name: 'ZZ prueba 3', kind: 'ingredient', cat: 'other', unit: 'unit', low: 1, market: ['zz'] }, stock: { quantity: 2 }, prices: [{ market: 'zz', price: 5, quantity: 1 }] }, r => r.ok && r.data.item.low === 1 && r.data.inventoryItem.quantity === 2 && r.data.itemPrices[0].price === 5],
+  ['saveItem', { originalId: ZZ_ITEM_3, item: { name: 'ZZ prueba 3b' }, stock: { quantity: 1 } }, r => r.ok && r.data.item.name === 'ZZ prueba 3b' && r.data.item.low === 1 && r.data.inventoryItem.quantity === 1 && r.data.itemPrices.length === 0],
+  ['saveItem', { originalId: ZZ_ITEM_3, item: { track: 'measure', content: 0 } }, r => !r.ok && firstError(r) === 'invalid_number'],
 ];
 
 async function writeCheck(target = 'test') {
@@ -293,6 +300,9 @@ function cleanup() {
     ['Inventory', `itemId=${ZZ_ITEM}`, '--force'],
     ['Items', `id=${ZZ_ITEM}`, '--force'],
     ['Items', `id=${ZZ_ITEM_2}`, '--force'],
+    ['ItemPrices', `itemId=${ZZ_ITEM_3}`, '--all', '--force'],
+    ['Inventory', `itemId=${ZZ_ITEM_3}`, '--force'],
+    ['Items', `id=${ZZ_ITEM_3}`, '--force'],
   ];
   for (const [tab, ...selector] of rows) {
     const preview = runSheets(['delete', tab, ...selector]);
