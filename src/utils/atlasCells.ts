@@ -15,7 +15,7 @@ export const ATLAS_CELLS: [string, number][] = [
   ['chickpeas', 79], ['chocolate_cereal', 88], ['cinnamon', 88], ['cling_film', 79],
   ['coarse_salt', 88], ['cocoa_powder', 88], ['coffee', 88], ['cooked_lentils', 60],
   ['corn', 88], ['cornstarch', 88], ['cream_cheese', 87], ['creamy_corn', 79],
-  ['crushed_red_pepper', 88], ['crushed_tomatoes', 79], ['cumin', 89], ['curry', 89],
+  ['crushed_red_pepper', 90], ['crushed_tomatoes', 79], ['cumin', 89], ['curry', 89],
   ['dissected_tomato', 75], ['dulce_de_leche', 83], ['egg', 88], ['eggplant', 88],
   ['empanada_wrappers', 86], ['fennel', 88], ['flavored_rice', 89], ['frying_pan', 64],
   ['garlic', 78], ['garlic_parsley', 76], ['ginger', 88], ['grated_cheese', 83],
