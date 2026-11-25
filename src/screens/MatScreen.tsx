@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
@@ -99,20 +99,32 @@ export function MatScreen() {
   const selected = entries.find(entry => entry.item.id === selectedId) ?? null;
   const flat = phone || !layout.fits;
 
-  // The table leans a little towards the pointer, like tilting a tray.
+  // The table leans a little towards the pointer, like tilting a tray. On each frame only the table's own transform
+  // changes: the foods stand at the table's resting tilt and lean the few degrees of the pointer with it, which cannot
+  // be seen. Before, the tilt went through custom properties the whole table inherits, so the browser restyled each of
+  // its elements on every frame, and turning every food to keep facing the viewer cost half the frames (measured on
+  // 25/11, Ángela: few frames a second). Where the tilt is lives on across cards, so closing one never makes the
+  // table snap back.
+  const hasMat = itemsStatus.loaded && inventoryStatus.loaded && entries.length > 0;
+  const tilt = useRef({ target: { x: 0, y: 0 }, current: { x: 0, y: 0 } });
   useEffect(() => {
     const stageElement = stage.current;
     const matElement = mat.current;
-    if (!stageElement || !matElement || flat || selectedId) return;
+    if (!stageElement || !matElement) return;
+    const lean = (rx: number, ry: number) => {
+      matElement.style.transform = rx === BASE_TILT && ry === 0 ? '' : `translateY(calc(var(--lift) * -1)) translateZ(calc(var(--depth) * -1)) rotateX(${rx}deg) rotateY(${ry}deg)`;
+    };
+    // A flat table does not lean, and stands up again straight.
+    if (flat) { tilt.current = { target: { x: 0, y: 0 }, current: { x: 0, y: 0 } }; lean(BASE_TILT, 0); return; }
+    // While a card is open the table stays as it was.
+    if (selectedId) return;
     if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let frameId = 0;
-    const target = { x: 0, y: 0 };
-    const current = { x: 0, y: 0 };
+    const { target, current } = tilt.current;
     const tick = () => {
       current.x += (target.x - current.x) * 0.08;
       current.y += (target.y - current.y) * 0.08;
-      matElement.style.setProperty('--rx', `${BASE_TILT - current.y * 4}deg`);
-      matElement.style.setProperty('--ry', `${current.x * 4}deg`);
+      lean(BASE_TILT - current.y * 4, current.x * 4);
       frameId = Math.abs(target.x - current.x) + Math.abs(target.y - current.y) > 0.002 ? requestAnimationFrame(tick) : 0;
     };
     const move = (event: PointerEvent) => {
@@ -129,7 +141,7 @@ export function MatScreen() {
       stageElement.removeEventListener('pointerleave', leave);
       cancelAnimationFrame(frameId);
     };
-  }, [flat, selectedId]);
+  }, [flat, hasMat, selectedId]);
 
   // A tap anywhere outside the card closes it (Ángela, 25/11): on the toolbar, the header or the margins, not only on
   // the cloth. A food opens its own card, and a panel or a notice on top leaves the card as it is. A click, not a
@@ -162,11 +174,14 @@ export function MatScreen() {
     setSelectedId(null);
     try { localStorage.setItem(GROUPING_KEY, next); } catch { /* storage unavailable */ }
   };
-  const select = (id: string, element: HTMLElement) => {
-    if (selectedId === id) { setSelectedId(null); return; }
+  // The same function on every render, so choosing a food redraws only the two foods that change, not all of them.
+  const selectedNow = useRef(selectedId);
+  useEffect(() => { selectedNow.current = selectedId; }, [selectedId]);
+  const select = useCallback((id: string, element: HTMLElement) => {
+    if (selectedNow.current === id) { setSelectedId(null); return; }
     setAnchor(element.getBoundingClientRect());
     setSelectedId(id);
-  };
+  }, []);
 
   const loaded = itemsStatus.loaded && inventoryStatus.loaded;
   const loadError = itemsStatus.error ?? inventoryStatus.error;
@@ -183,7 +198,7 @@ export function MatScreen() {
             event.preventDefault();
             if (!firstMatch) return;
             const element = mat.current?.querySelector<HTMLElement>(`[data-item="${CSS.escape(firstMatch.entry.item.id)}"]`);
-            if (element) { setSelectedId(null); requestAnimationFrame(() => select(firstMatch.entry.item.id, element)); }
+            if (element) { setAnchor(element.getBoundingClientRect()); setSelectedId(firstMatch.entry.item.id); }
           }}
         >
           <Icon name="search" size={18} />
@@ -276,7 +291,7 @@ type MatObjectProps = {
   onSelect: (id: string, element: HTMLElement) => void;
 };
 
-function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect }: MatObjectProps) {
+const MatObject = memo(function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect }: MatObjectProps) {
   const { item, row, out, low, dueInDays } = entry;
   const stack = stackFor(item, row);
   const badge = badgeFor(item, row);
@@ -315,4 +330,4 @@ function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect
       </button>
     </div>
   );
-}
+});

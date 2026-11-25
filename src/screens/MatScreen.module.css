@@ -33,6 +33,7 @@
 .flat .lift { animation: none; }
 
 .mat {
+  /* The resting tilt; the pointer's lean is written on the table's own transform (MatScreen.tsx). */
   --rx: 21deg; --ry: 0deg;
   position: relative; flex: none; border-radius: 28px;
   background:
@@ -85,7 +86,8 @@
 .object {
   position: absolute; inset: 0; display: block; border-radius: 14px;
   transform-style: preserve-3d; transform-origin: 50% 88%;
-  /* Undo the table's tilt so every object faces whoever is looking. */
+  /* Undo the table's resting tilt so every object faces whoever is looking. The pointer leans only the table: the
+     objects lean its few degrees with it, which cannot be seen, and that keeps the leaning smooth (MatScreen.tsx). */
   transform: rotateY(calc(var(--ry) * -1)) rotateX(calc(var(--rx) * -1));
   transition: translate .3s var(--spring), scale .3s var(--spring);
   animation: pop .55s var(--spring) backwards; animation-delay: calc(var(--i) * 9ms + 200ms);
