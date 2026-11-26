@@ -189,6 +189,7 @@ test('the drawings notice: active foods without a drawing, and drawings whose fo
   const { missing, orphans } = drawingsNotice(items, ['egg', 'lime', 'pumpkin']);
   assert.deepEqual(missing.map(item => item.id), ['oven'], 'an archived food without a drawing is not counted');
   assert.deepEqual(orphans, ['pumpkin'], 'renamed to butternut_squash on 22/11: its drawing no longer had a food');
+  assert.deepEqual(drawingsNotice(items, ['egg', 'recipe_book', 'pizza']).orphans, [], 'the drawings of the app itself are no food');
 });
 
 test('check lists the active foods without a drawing and still passes', async () => {

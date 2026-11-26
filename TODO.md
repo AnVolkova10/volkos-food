@@ -490,7 +490,7 @@ Objetivo: que la app quede lista para usar todos los días desde el celular.
 
 Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 
-Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño de celular (390 y 360 px). Lo que Ángela no contestó va como lo propuso Claude: lo nuevo no se hace y Compras queda como está, salvo el encabezado, que Ángela reportó para toda la app.
+Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño de celular (390 y 360 px). Lo que Ángela no contestó va como lo propuso Claude: lo nuevo no se hace y Compras queda como está, salvo el encabezado, que Ángela reportó para toda la app. En Compras también se ven el dado más chico, que es uno solo para toda la app, y sus rueditas, que ahora giran (ítem 2).
 
 - [x] Una pasada completa por el celular, donde se va a descontar y cocinar, para que la interfaz móvil quede muy linda. Lo que encontró el recorrido y se arregla:
   - el encabezado («volkosfood» y actualizar) queda sobre el texto al bajar, sin fondo: en Recetas, en una receta y en Compras, y en la compu también (Ángela lo reportó el 26/11: «queda raro»);
@@ -507,13 +507,13 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - el encabezado: al bajar, una franja del naranja del piso, un poco transparente, queda detrás de «volkosfood» y de los botones. Pasa en el celular y en la compu, también en Compras. Arriba de todo se ve igual que antes. La primera versión difuminaba el encabezado mismo, y eso subía la barra de abajo del celular al borde de arriba; la prueba lo agarró antes de publicar;
   - el dado mide 56 px en el celular (medía 66) y se aparta mientras está abierto «Agregar»;
   - la mesa del celular baja sola hasta lo primero que encuentra la búsqueda;
-  - la mesa sube lo que se tocó por encima de la ficha, también en la última fila;
+  - la mesa sube lo que se tocó por encima de la ficha, también en la última fila. Al cerrar la ficha, la mesa se desliza hasta su lugar; la primera versión saltaba 166 px en la última fila, y la prueba del cierre lo agarró;
   - la mesa vuelve arriba al cambiar entre Tipo y Lugar, y deja lugar al final para el dado;
   - en 360 px, «Lugar» entra entero;
   - en una receta, el − y el + de las porciones se pueden tocar desde 6 px alrededor, y un «Hay» largo va abajo del nombre, a la derecha;
   - el buscador de la mesa tiene letra de 16 px en el celular;
   - probado en la app publicable con toques de verdad, en 390 × 844, 360 × 740 y la compu en 1536 × 740.
-- [x] Un loader animado, lindo y profesional. Decidido el 26/11 (Ángela): la naranja del ícono, que salta. Uno solo para todo lo que espera la planilla, con su dibujo en un archivo propio para que Fable lo pueda rehacer; los botones siguen con su ruedita. No hay pantalla de carga al abrir. Compras sigue con su ruedita, porque no se toca. Hecho el 26/11 (`src/components/Loader.tsx` y su `.module.css`):
+- [x] Un loader animado, lindo y profesional. Decidido el 26/11 (Ángela): la naranja del ícono, que salta. Uno solo para todo lo que espera la planilla, con su dibujo en un archivo propio para que Fable lo pueda rehacer; los botones siguen con su ruedita. No hay pantalla de carga al abrir. Compras sigue con su ruedita, porque no se toca; desde este sprint, la ruedita gira (ver abajo). Hecho el 26/11 (`src/components/Loader.tsx` y su `.module.css`):
   - la naranja salta, se aplasta al caer y su sombra se achica mientras está arriba. Aparece recién a los 0,15 s, así una lectura rápida no la llega a mostrar;
   - está en la mesa sin copia guardada («Poniendo la mesa…», en lugar de los tres puntitos), en Recetas, en una receta y sus ingredientes, en Cocinar mientras trae el stock y en «Editar» un alimento. En el formulario de la receta va en chico, al lado de su texto;
   - la naranja es una copia chica del dibujo de la mesa, de menos de 4 KB, que viaja dentro de la app: se ve al instante aunque los dibujos de la mesa todavía no hayan llegado;
@@ -535,7 +535,7 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
 - [x] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11). Decidido el 26/11 (Ángela): los hace Astra en la próxima tanda; un recetario para «Receta», una pizza para «Para compartir», un tupper con comida para «Para la semana» y una vianda para «Para llevar». La naranja grande para el ícono no va. Hecho el 26/11:
   - el pedido para Astra quedó escrito en «Cosas por cerrar», junto con lo que ya esperaba: diez dibujos, una tanda;
   - los cuatro están conectados con el dibujo que reemplazan (`drawnOr`, en `src/utils/foodArtwork.ts`): aparecen solos cuando Astra los pone en el atlas, y hasta entonces se ven la sartén, la harina para pizza, el hummus y el papel aluminio;
-  - lo que falta, que Astra los dibuje, sigue en «Cosas por cerrar».
+  - lo que falta, que Astra los dibuje, sigue en «Cosas por cerrar». `npm run sheets -- check` no toma esos cuatro dibujos por alimentos borrados.
 
 ## Cosas por cerrar
 

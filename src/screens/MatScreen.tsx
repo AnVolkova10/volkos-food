@@ -22,7 +22,8 @@ const TILT_ROOM = 1.1;
 const PERSPECTIVE = 1900;
 
 const storage = { order: STORAGE_ORDER, label: displayLabel };
-// What the die covers at the bottom of a phone's table (src/components/RandomButton.module.css), with some air.
+// What the die covers at the bottom of a phone's table (src/components/RandomButton.module.css), with some air: the
+// stage's own room at its end on a phone (MatScreen.module.css, .scrolls), which has to say the same.
 const DIE_ROOM = 72;
 // A food's slot: where it sits, which does not move when the food is chosen and rises.
 const slotOf = (mat: HTMLElement | null, id: string) => mat?.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"]`)?.parentElement ?? null;
@@ -222,7 +223,17 @@ export function MatScreen() {
   useEffect(() => {
     const stageElement = stage.current;
     if (!stageElement) return;
-    if (!selectedId) { stageElement.style.removeProperty('--card-room'); return; }
+    if (!selectedId) {
+      const room = parseFloat(stageElement.style.getPropertyValue('--card-room'));
+      if (!room) return;
+      // Closing gives the room back. The table first glides down to where it can stay: taking the room at once made
+      // it jump 166 px at its last row.
+      const limit = stageElement.scrollHeight - stageElement.clientHeight - Math.max(0, room - DIE_ROOM);
+      if (stageElement.scrollTop <= limit) { stageElement.style.removeProperty('--card-room'); return; }
+      stageElement.scrollTo({ top: limit, behavior: motion() });
+      const timer = window.setTimeout(() => stageElement.style.removeProperty('--card-room'), motion() === 'smooth' ? 450 : 0);
+      return () => window.clearTimeout(timer);
+    }
     if (!phone) return;
     const frameId = requestAnimationFrame(() => {
       const card = document.querySelector<HTMLElement>('[data-card]');

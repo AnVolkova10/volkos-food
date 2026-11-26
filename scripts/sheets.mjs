@@ -26,7 +26,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
-import { DRAWN_IDS } from '../src/utils/foodArtwork.ts';
+import { APP_DRAWINGS, DRAWN_IDS } from '../src/utils/foodArtwork.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const GOOGLE_API = 'https://sheets.googleapis.com/v4';
@@ -290,14 +290,14 @@ async function check(client) {
 }
 
 // The drawings (docs/DESIGN_DIRECTION.md, «Ilustraciones») go by id: the active foods that have none, and drawings
-// whose food is no longer in the sheet, as when an id is renamed. A notice, never a failure: new foods wait for the
-// next batch, which Ángela asks for at about 10 (24/11).
+// whose food is no longer in the sheet, as when an id is renamed; the app's own drawings (Sprint 14) are no food. A
+// notice, never a failure: new foods wait for the next batch, which Ángela asks for at about 10 (24/11).
 export function drawingsNotice(items, drawn = DRAWN_IDS) {
   const has = new Set(drawn);
   const ids = new Set(items.map(item => item.id));
   return {
     missing: items.filter(item => item.id && !isArchived(item) && !has.has(item.id)),
-    orphans: drawn.filter(id => !ids.has(id)),
+    orphans: drawn.filter(id => !ids.has(id) && !APP_DRAWINGS.includes(id)),
   };
 }
 

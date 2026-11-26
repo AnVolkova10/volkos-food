@@ -170,7 +170,8 @@
   .search input { font-size: 16px; }
   .search kbd { display: none; }
   .stage { margin: 0 8px 8px; }
-  /* Room at the end for the die, and while a food's card is open, for lifting what is under it (MatScreen.tsx). */
+  /* Room at the end for the die (DIE_ROOM in MatScreen.tsx), and while a food's card is open, for lifting what is
+     under it. */
   .scrolls { padding-bottom: max(72px, var(--card-room, 0px)); }
   .banner { margin: 0 12px 8px; }
   .tray { border-radius: 12px; }
