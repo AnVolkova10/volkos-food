@@ -327,11 +327,18 @@ Trabajo: app, y una versión del backend para las preparaciones que se producen.
 - [x] Básicos a mano en el formulario de la receta: la sal y los que se elijan, en chico, para sumarlos con un clic sin buscarlos (Ángela, 24/11, por la sal que va en casi todas las recetas). Decidido el 25/11: sal, aceite y ajo (Ángela). Los utensilios no, porque son pocos y se eligen fácil en «Utensilios». Se cambian en Ajustes, en cada dispositivo.
 
   Hecho el 25/11: «A mano», arriba del buscador, con un chip chico por alimento y su dibujo. Un toque lo suma con su cantidad (punto 3) y otro lo saca; el chip se marca mientras está en la receta. En Ajustes, «A mano en las recetas» los lista con una cruz para sacarlos y un desplegable para sumar otro (`src/store/useRecipeStaples.ts`). Probado en compu y en celular, también después de recargar.
-- [ ] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11; estaba en el backlog). Decidido el 25/11:
+- [x] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11; estaba en el backlog). Decidido el 25/11:
   - el mismo buscador de la receta, sin lo que la receta ya lleva;
   - lo elegido va en «Algo más», con su cantidad, y se descuenta con el resto en el mismo pedido;
   - lo que va por estado también se puede sumar: no se descuenta y aparece en «¿Quedó poco de algo?»;
   - vale solo para esa vez: la receta no cambia.
+
+  Hecho el 25/11 (`buildCookExtra`, en `src/domain/cooking.ts`), sin tocar el backend: `consumeInventory` ya descuenta cualquier alimento. Probado en compu y en celular, cocinando el mate con un huevo y la sal:
+  - la cantidad arranca como un ingrediente nuevo de receta (punto 3), multiplicada por las porciones que se cocinan, y se saca con una cruz;
+  - si no alcanza el stock, avisa como con lo de la receta y no descuenta nada;
+  - lo que va por estado aparece después en «¿Quedó poco de algo?», aunque dijera «no hay», porque se acaba de usar;
+  - en el buscador, Enter suma el primero que encontró y deja la búsqueda vacía para el siguiente. Antes, en la receta, Enter mandaba el formulario; al cocinar habría descontado;
+  - de paso, las cantidades al cocinar dicen «1 porción» y no «1 porciones».
 - [ ] Preparaciones que se producen al cocinar y suman al stock (Notion, 24/11; estaba en el backlog). Por ejemplo, al terminar el hummus se marca cuántas porciones salieron y se suman al «Hummus de garbanzo», que hoy se carga a mano. La línea «y + que reste porciones» de esa nota es el − y el + de la ficha, que pasó al Sprint 10. Decidido el 25/11:
   - en la receta, en «Más detalles», qué deja para guardar y cuánto rinde;
   - al cocinarla, el panel la suma con lo que rinde (el doble si se cocina para 2), y se corrige con − y +. El descuento y lo que se suma van en un solo pedido: versión 25 del backend;

@@ -12,6 +12,8 @@
 .rowText strong { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rowText span { font-size: 13px; color: var(--ink-faint); }
 .plain { font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+/* «Agregar algo más» and the «Cerrar» of its finder: small, on the left. */
+.addMore { justify-self: start; }
 
 .done { display: grid; justify-items: center; gap: 12px; padding: 48px 12px; text-align: center; }
 .done h3 { font-family: var(--font-display); font-weight: 500; font-size: 32px; }

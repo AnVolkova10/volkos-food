@@ -29,12 +29,14 @@ export type CookReviewModel = {
   signature: string;
 };
 
-// What the person chose in the panel: amounts as typed, optional rows kept, the options chosen in each group.
+// What the person chose in the panel: amounts as typed, optional rows kept, the options chosen in each group, and
+// what else went in this time (buildCookExtra).
 export type CookSelection = {
   reviewModel: CookReviewModel;
   quantityByItemId: Record<string, string>;
   optionalSelectionByItemId: Record<string, boolean>;
   alternativeSelectionByGroupId: Record<string, string[]>;
+  extras?: CookReviewItem[];
 };
 
 type Kitchen = { items: Item[]; inventory: InventoryItem[]; recipeItems: RecipeItem[] };
@@ -107,6 +109,19 @@ export function buildCookReviewModel(recipeId: string, recipe: Recipe | null, da
   };
 }
 
+// Something the recipe does not take but went in this time (Ángela, 19/11 and 25/11), with the amount it starts at:
+// it is deducted with the rest, in the same request, and the recipe stays as it is. What goes by state is not
+// deducted; after cooking, a tap says how it was left, as with the recipe's own.
+export function buildCookExtra(item: Item, inventory: InventoryItem[], quantity: number | null): CookReviewItem {
+  return {
+    recipeItem: { recipeId: '', itemId: item.id, quantity, requirement: 'required', groupId: '', groupRule: '', notes: '' },
+    item,
+    inventoryItem: inventory.find(row => row.itemId === item.id && row.active) ?? null,
+    quantity: quantity ?? 0,
+    unit: item.unit,
+  };
+}
+
 // «Elegí uno», «Elegí dos», «Elegí uno o más», «Elegí hasta dos», «Opcional: hasta dos de estos». A required group
 // that can take fewer than its top is «uno o más», which never takes none, or has options that go by state.
 export function cookGroupHeading(group: CookReviewGroup) {
@@ -172,6 +187,7 @@ export function validateCookReview(options: CookSelection & { isCookable: boolea
     chosen.forEach(entry => checkTaken(entry, quantities, errors));
     checkGroupChoice(group, chosen.length, errors);
   });
+  (options.extras ?? []).filter(isDeducted).forEach(entry => checkTaken(entry, quantities, errors));
   return errors;
 }
 
@@ -188,6 +204,7 @@ export function buildConsumptionOverrides(options: CookSelection): CookRecipeCon
     ...model.requiredItems.map(take),
     ...model.optionalItems.map(entry => (options.optionalSelectionByItemId[entry.item.id] ? take(entry) : { itemId: entry.item.id, quantity: 0, unit: entry.unit })),
     ...model.alternativeGroups.flatMap(group => chosenOptions(group, options.alternativeSelectionByGroupId).map(take)),
+    ...(options.extras ?? []).filter(isDeducted).map(take),
   ];
 }
 
@@ -220,12 +237,14 @@ export function runningOutAfterCooking(items: Item[], changedRows: InventoryItem
 }
 
 // What the recipe uses that goes by state (the butter, the salt), once each and only while there is some: after
-// cooking, a tap says if it ran low or ran out. Nothing knows how much was used, so the person says it.
-export function stateItemsToMark(model: CookReviewModel): CookReviewItem[] {
+// cooking, a tap says if it ran low or ran out. Nothing knows how much was used, so the person says it. What was added
+// this time is offered whatever it said, since it was just used.
+export function stateItemsToMark(model: CookReviewModel, extras: CookReviewItem[] = []): CookReviewItem[] {
   const seen = new Set<string>();
-  return model.noDeductItems.filter(entry => {
+  const fromRecipe = model.noDeductItems.filter(entry => {
     if (!isByState(entry.item) || seen.has(entry.item.id)) return false;
     seen.add(entry.item.id);
     return stockStatus(entry.item, entry.inventoryItem) !== 'out';
   });
+  return [...fromRecipe, ...extras.filter(entry => isByState(entry.item) && !seen.has(entry.item.id))];
 }

@@ -7,26 +7,31 @@ import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
 import { COOKABLE_AVAILABILITY_STATES } from '@/consts';
 import { buildAvailableRecipes } from '@/domain/availability';
-import { formatMeasure, formatStock, isMeasured, recipeStep, splitRunningOut, stockStatus } from '@/domain/measures';
+import { formatMeasure, formatStock, isDeductible, isMeasured, recipeStep, splitRunningOut, stockStatus } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
-import type { CookRecipeResponseData } from '@/types';
-import { editableQuantity, unitLabel } from '@/utils/quantity';
+import type { CookRecipeResponseData, Item } from '@/types';
+import { editableQuantity, parseQuantity, roundQuantity, unitLabel } from '@/utils/quantity';
 import {
-  buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
+  buildConsumptionOverrides, buildCookExtra, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
   buildInitialQuantityState, cookGroupHeading, stateItemsToMark, toggleGroupOption, validateCookReview,
 } from '@/domain/cooking';
 import type { CookReviewItem } from '@/domain/cooking';
+import { FoodFinder } from './FoodFinder';
+import { suggestedQuantity } from './recipeFormModel';
 import forms from './forms.module.css';
 import styles from './CookPanel.module.css';
 
 // `factor`: the portions chosen over the ones the recipe makes; every amount is multiplied by it.
 type CookPanelProps = { recipeId: string; factor?: number; onBusyChange: (busy: boolean) => void; onClose: () => void };
 
+const NOTHING_PICKED: ReadonlySet<string> = new Set();
+
 // Review what a recipe takes from the kitchen before taking it.
 export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookPanelProps) {
   const items = useStore(state => state.items);
   const inventory = useStore(state => state.inventory);
   const recipeItems = useStore(state => state.recipeItems);
+  const recipes = useStore(state => state.recipes);
   const availableRecipe = useStore(state => state.availableRecipes.find(candidate => candidate.recipe.id === recipeId));
   const ready = useStore(state => state.status.items.loaded && state.status.recipeItems.loaded && state.status.inventory.fresh);
   const inventoryStatus = useStore(state => state.status.inventory);
@@ -43,6 +48,9 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
   const [result, setResult] = useState<CookRecipeResponseData | null>(null);
   // What goes by state and was there when cooking: kept as it was, so a tap on «No hay» does not hide the row.
   const [toMark, setToMark] = useState<CookReviewItem[]>([]);
+  // What else went in this time, by food, and whether its finder is open.
+  const [extraIds, setExtraIds] = useState<string[]>([]);
+  const [adding, setAdding] = useState(false);
 
   useEffect(() => { onBusyChange(isCooking); return () => onBusyChange(false); }, [isCooking, onBusyChange]);
 
@@ -57,16 +65,41 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
   );
   const isCookable = Boolean(scaled && COOKABLE_AVAILABILITY_STATES.includes(scaled.availabilityState));
 
+  // «Agregar algo más»: any food the recipe does not take, deducted with the rest (Ángela, 19/11 and 25/11).
+  const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  const extras = useMemo(() => extraIds.flatMap(itemId => {
+    const item = itemById.get(itemId);
+    return item?.active ? [buildCookExtra(item, inventory, null)] : [];
+  }), [extraIds, inventory, itemById]);
+  const inRecipe = useMemo(() => new Set(recipeItems.filter(row => row.recipeId === recipeId).map(row => row.itemId)), [recipeId, recipeItems]);
+  const candidates = useMemo(
+    () => items.filter(item => item.active && (item.kind === 'ingredient' || item.kind === 'prep') && !inRecipe.has(item.id) && !extraIds.includes(item.id)),
+    [extraIds, inRecipe, items],
+  );
+  // It starts like a new ingredient of a recipe (the amount the recipes use, or 1), times the portions cooked.
+  const addExtra = (item: Item) => {
+    const activeRecipeIds = new Set(recipes.filter(recipe => recipe.active).map(recipe => recipe.id));
+    const start = suggestedQuantity(item, recipeItems, activeRecipeIds);
+    setQuantities(current => ({ ...current, [item.id]: start === null ? '' : editableQuantity(roundQuantity(start * factor)) }));
+    setExtraIds(current => [...current, item.id]);
+    setAdding(false);
+  };
+  const removeExtra = (itemId: string) => setExtraIds(current => current.filter(id => id !== itemId));
+
   useEffect(() => {
     if (!model.recipe || !ready || result || signature === model.signature) return;
-    setQuantities(Object.fromEntries(Object.entries(buildInitialQuantityState(model)).map(([itemId, value]) => [itemId, value.replace('.', ',')])));
+    // A fresh read starts the recipe's rows again; what else went in keeps its amounts.
+    setQuantities(current => ({
+      ...Object.fromEntries(Object.entries(current).filter(([itemId]) => extraIds.includes(itemId))),
+      ...Object.fromEntries(Object.entries(buildInitialQuantityState(model)).map(([itemId, value]) => [itemId, value.replace('.', ',')])),
+    }));
     setOptionals(buildInitialOptionalSelectionState(model));
     setAlternatives(buildInitialAlternativeSelectionState(model));
     setSignature(model.signature);
-  }, [model, ready, result, signature]);
+  }, [extraIds, model, ready, result, signature]);
 
   const validationErrors = validateCookReview({
-    reviewModel: model, quantityByItemId: quantities, optionalSelectionByItemId: optionals, alternativeSelectionByGroupId: alternatives, isCookable,
+    reviewModel: model, quantityByItemId: quantities, optionalSelectionByItemId: optionals, alternativeSelectionByGroupId: alternatives, extras, isCookable,
   });
   const visibleErrors = hasTriedSubmit ? validationErrors : [];
   const setQuantity = (itemId: string, value: string) => setQuantities(current => ({ ...current, [itemId]: value }));
@@ -78,11 +111,11 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
     setProblem(null);
     if (validationErrors.length > 0) return;
     setIsCooking(true);
-    const marks = stateItemsToMark(model);
+    const marks = stateItemsToMark(model, extras);
     const outcome = await cookRecipe({
       recipeId,
       consumptionOverrides: buildConsumptionOverrides({
-        reviewModel: model, quantityByItemId: quantities, optionalSelectionByItemId: optionals, alternativeSelectionByGroupId: alternatives,
+        reviewModel: model, quantityByItemId: quantities, optionalSelectionByItemId: optionals, alternativeSelectionByGroupId: alternatives, extras,
       }),
     });
     setIsCooking(false);
@@ -174,6 +207,30 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
           );
         })}
 
+        {extras.length > 0 ? (
+          <section className={styles.section}>
+            <h3>Algo más</h3>
+            {extras.map(entry => (isDeductible(entry.item)
+              ? <CookRow key={entry.item.id} entry={entry} quantity={quantities[entry.item.id] ?? ''} onQuantity={value => setQuantity(entry.item.id, value)} onRemove={() => removeExtra(entry.item.id)} />
+              : (
+                <div key={entry.item.id} className={styles.row}>
+                  <FoodVisual className={styles.art} id={entry.item.id} category={entry.item.cat} kind={entry.item.kind} />
+                  <div className={styles.rowText}><strong>{entry.item.name}</strong><span>No se descuenta: al terminar, decís si quedó poco</span></div>
+                  <button type="button" className={ui.icon} onClick={() => removeExtra(entry.item.id)} aria-label={`Quitar ${entry.item.name}`}><Icon name="close" size={18} /></button>
+                </div>
+              )))}
+          </section>
+        ) : null}
+        {adding ? (
+          <section className={styles.section}>
+            <h3>¿Qué más usaste?</h3>
+            <FoodFinder items={candidates} selectedIds={NOTHING_PICKED} onPick={addExtra} label="Buscar qué más usaste" />
+            <button type="button" className={`${ui.quiet} ${ui.small} ${styles.addMore}`} onClick={() => setAdding(false)}>Cerrar</button>
+          </section>
+        ) : (
+          <button type="button" className={`${ui.quiet} ${ui.small} ${styles.addMore}`} onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Agregar algo más</button>
+        )}
+
         {model.noDeductItems.length > 0 ? (
           <section className={styles.section}>
             <h3>No se descuenta: al terminar, decís si quedó poco</h3>
@@ -219,7 +276,7 @@ function StateMarks({ entries }: { entries: CookReviewItem[] }) {
   );
 }
 
-function CookRow({ entry, quantity, onQuantity, choice }: { entry: CookReviewItem; quantity: string; onQuantity: (value: string) => void; choice?: Choice }) {
+function CookRow({ entry, quantity, onQuantity, choice, onRemove }: { entry: CookReviewItem; quantity: string; onQuantity: (value: string) => void; choice?: Choice; onRemove?: () => void }) {
   const off = Boolean(choice && !choice.checked);
   const measure = entry.inventoryItem && isMeasured(entry.item) ? formatMeasure(entry.item, entry.inventoryItem.quantity) : '';
   return (
@@ -230,7 +287,8 @@ function CookRow({ entry, quantity, onQuantity, choice }: { entry: CookReviewIte
         <strong>{entry.item.name}</strong>
         <span>{entry.inventoryItem ? `Hay ${formatStock(entry.item, entry.inventoryItem)}${measure ? ` · ${measure}` : ''}` : 'No hay'}</span>
       </div>
-      <Stepper value={quantity} onChange={onQuantity} step={recipeStep(entry.unit)} label={`Cuánto ${entry.item.name} usaste`} unit={unitLabel(entry.unit)} disabled={off} />
+      <Stepper value={quantity} onChange={onQuantity} step={recipeStep(entry.unit)} label={`Cuánto ${entry.item.name} usaste`} unit={unitLabel(entry.unit, parseQuantity(quantity) ?? 2)} disabled={off} />
+      {onRemove ? <button type="button" className={ui.icon} onClick={onRemove} aria-label={`Quitar ${entry.item.name}`}><Icon name="close" size={18} /></button> : null}
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  buildConsumptionOverrides, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
+  buildConsumptionOverrides, buildCookExtra, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
   buildInitialQuantityState, consumptionsToSend, runningOutAfterCooking, stateItemsToMark, validateCookReview,
 } from '../src/domain/cooking.ts';
 import { stockStatus } from '../src/domain/measures.ts';
@@ -113,6 +113,35 @@ test('after cooking, what goes by state and is still there is offered once each,
   assert.deepEqual(stateItemsToMark(model).map(entry => entry.item.id), ['butter', 'soy_sauce'], 'not the tool, not the bread');
   set(tabs, 'Inventory', 'soy_sauce', { state: 'out' });
   assert.deepEqual(stateItemsToMark(panel(appData(tabs), 'toast').model).map(entry => entry.item.id), ['butter'], 'what is already gone is not offered');
+});
+
+// Sprint 11: «Agregar algo más», a food the recipe does not take, for this time only (Ángela, 19/11 and 25/11).
+test('something else that went in is deducted with the rest; what goes by state is marked after cooking', () => {
+  const tabs = byState(kitchen());
+  const data = appData(tabs);
+  const reviewModel = buildCookReviewModel('butter_pasta', data.recipes.find(recipe => recipe.id === 'butter_pasta'), data);
+  const food = id => data.items.find(candidate => candidate.id === id);
+  const egg = buildCookExtra(food('egg'), data.inventory, 2);
+  const soy = buildCookExtra(food('soy_sauce'), data.inventory, null);
+  const selection = {
+    reviewModel, quantityByItemId: { ...buildInitialQuantityState(reviewModel), egg: '2' }, optionalSelectionByItemId: {}, alternativeSelectionByGroupId: {}, extras: [egg, soy],
+  };
+  assert.deepEqual(validateCookReview({ ...selection, isCookable: true }), []);
+  const sent = consumptionsToSend(buildConsumptionOverrides(selection));
+  assert.deepEqual(list(sent), [['pasta', 0.3], ['egg', 2]], 'the soy sauce goes by state: not sent');
+  assert.deepEqual(stateItemsToMark(reviewModel, [egg, soy]).map(entry => entry.item.id), ['butter', 'soy_sauce']);
+  // What was added is offered after cooking even if it said «no hay»: it was just used.
+  const gone = buildCookExtra({ ...food('soy_sauce') }, data.inventory.map(row => (row.itemId === 'soy_sauce' ? { ...row, state: 'out' } : row)), null);
+  assert.deepEqual(stateItemsToMark(reviewModel, [gone]).map(entry => entry.item.id), ['butter', 'soy_sauce']);
+  // More than there is stops it, as with the recipe's own rows; an empty amount too.
+  assert.deepEqual(validateCookReview({ ...selection, quantityByItemId: { ...selection.quantityByItemId, egg: '30' }, isCookable: true }), ['Huevo: no hay cantidad suficiente.']);
+  assert.deepEqual(validateCookReview({ ...selection, quantityByItemId: { ...selection.quantityByItemId, egg: '' }, isCookable: true }), ['Huevo: la cantidad debe ser mayor a 0.']);
+  // The backend takes it as it is: one request, the recipe's food and the extra.
+  const backend = loadBackend({ tabs });
+  const response = backend.post('consumeInventory', { recipeId: 'butter_pasta', consumptions: sent });
+  assert.equal(response.ok, true, JSON.stringify(response.errors));
+  const stock = Object.fromEntries(backend.rows('Inventory').map(cells => [cells.itemId, cells.quantity]));
+  assert.deepEqual({ pasta: stock.pasta, egg: stock.egg }, { pasta: 2.1, egg: 20 });
 });
 
 // What the panel sends, applied by the backend: the stock it leaves.

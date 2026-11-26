@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import ui from '@/components/ui.module.css';
@@ -56,12 +56,20 @@ export function FoodFinder({ items, selectedIds, onPick, label, kinds = false, o
   };
   // A pill shows its tray or place, so a search in the way goes.
   const choose = (next: string | null) => { setGroup(next); setSearch(''); toTop(); };
+  // Enter takes the first one found and clears the search for the next, instead of sending the form around the finder
+  // (saving the recipe, or cooking).
+  const takeFirst = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    const first = typed ? view.groups[0]?.items[0] : undefined;
+    if (first && !selectedIds.has(first.id)) { onPick(first); setSearch(''); }
+  };
 
   return (
     <div className={forms.finder}>
       {children}
       <div className={forms.finderBar}>
-        <input className={ui.input} type="search" value={search} onChange={event => { setSearch(event.target.value); setGroup(null); }} placeholder="Buscar en tu cocina" aria-label={label} autoComplete="off" />
+        <input className={ui.input} type="search" value={search} onChange={event => { setSearch(event.target.value); setGroup(null); }} onKeyDown={takeFirst} placeholder="Buscar en tu cocina" aria-label={label} autoComplete="off" enterKeyHint="done" />
         {kinds ? (
           <div className={ui.segmented} role="radiogroup" aria-label="Tipo de elemento">
             {KINDS.map(option => <button key={option.value} type="button" role="radio" className={ui.segment} aria-checked={kind === option.value} onClick={() => { setKind(option.value); setGroup(null); toTop(); }}>{option.label}</button>)}
