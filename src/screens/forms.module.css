@@ -77,6 +77,10 @@
   animation: tick .25s var(--spring);
 }
 .emptyTiles { grid-column: 1 / -1; padding: 18px 8px; text-align: center; font-size: 14px; color: var(--ink-faint); }
+/* «+ Nuevo»: a food the kitchen does not have yet, made without leaving the recipe. */
+.newTile { color: var(--accent-ink); }
+.tile > .newMark { display: grid; place-items: center; width: 48px; height: 48px; border: 2px dashed currentColor; border-radius: 14px; opacity: .75; }
+.newTile:hover > .newMark { opacity: 1; }
 
 .rows { display: grid; gap: 8px; }
 .row { display: grid; gap: 10px; padding: 10px 12px; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-s); animation: rise-in .28s var(--ease); }

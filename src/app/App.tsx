@@ -8,6 +8,7 @@ import { Toasts } from '@/components/Toasts';
 import ui from '@/components/ui.module.css';
 import { ItemForm } from '@/screens/ItemForm';
 import { MatScreen } from '@/screens/MatScreen';
+import { useNewFood } from '@/screens/newFood';
 import { RecipeDetailScreen } from '@/screens/RecipeDetailScreen';
 import { RecipeForm } from '@/screens/RecipeForm';
 import { RecipesScreen } from '@/screens/RecipesScreen';
@@ -16,7 +17,7 @@ import { ShoppingScreen } from '@/screens/ShoppingScreen';
 import { selectLastSync, selectSyncing, useStore } from '@/store/useStore';
 import { timeAgo } from '@/utils/dates';
 import { Gate } from './Gate';
-import { closePanel, navigate, openPanel, useRoute } from './router';
+import { closePanel, closeSubPanel, navigate, openPanel, useRoute } from './router';
 import styles from './App.module.css';
 
 const SECTIONS: { path: string; label: string; icon: IconName }[] = [
@@ -72,6 +73,9 @@ function Kitchen() {
   const openRecipeEditId = panel === 'receta' ? route.params.id : undefined;
   const addingRecipe = panel === 'receta' && !openRecipeEditId;
   const openCopyId = panel === 'copia' ? route.params.id : undefined;
+  // A new food over the recipe being written, which waits below as it was.
+  const newFood = useNewFood(state => state.request);
+  const addingFood = Boolean(panel) && route.params.sub === 'alimento';
 
   // Remember what was opened so a closing panel keeps its content while it slides away.
   if (openEditId !== editingItemId) {
@@ -98,6 +102,8 @@ function Kitchen() {
     return () => document.removeEventListener('visibilitychange', refreshIfStale);
   }, [loadAll]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [route.path]);
+  // After a reload there is no recipe waiting for the food: the address forgets it.
+  useEffect(() => { if (addingFood && !newFood) closeSubPanel(); }, [addingFood, newFood]);
 
   const close = () => { if (!busy) closePanel(); };
 
@@ -157,6 +163,12 @@ function Kitchen() {
         {recipeCopy ? (
           <RecipeForm key={`${recipeCopy.id}:${recipeCopy.session}`} copyOf={recipeCopy.id} onBusyChange={openCopyId ? setBusy : undefined}
             onSaved={id => navigate(`/receta/${encodeURIComponent(id)}`, {}, { replace: true })} />
+        ) : null}
+      </Sheet>
+      <Sheet open={addingFood && Boolean(newFood)} title="Nuevo alimento" busy={busy} onClose={closeSubPanel}>
+        {newFood ? (
+          <ItemForm key={newFood.session} suggestedName={newFood.name} suggestedKind={newFood.kind} onBusyChange={addingFood ? setBusy : undefined}
+            onCreated={newFood.onCreated} onDone={closeSubPanel} />
         ) : null}
       </Sheet>
       <Sheet open={panel === 'ajustes'} title="Ajustes" onClose={closePanel}>

@@ -59,7 +59,8 @@ export function goBack(fallbackPath: string, fallbackParams: Record<string, stri
   else navigate(fallbackPath, fallbackParams, { replace: true });
 }
 
-const PANEL_KEYS = ['panel', 'id', 'nombre'];
+// `sub` is a second panel over the open one: a new food from a recipe.
+const PANEL_KEYS = ['panel', 'id', 'nombre', 'sub'];
 
 const withoutPanel = (params: Record<string, string>) =>
   Object.fromEntries(Object.entries(params).filter(([key]) => !PANEL_KEYS.includes(key)));
@@ -74,4 +75,18 @@ export function closePanel() {
   if (currentState().panel) { history.back(); return; }
   const { path, params } = getRoute();
   navigate(path, withoutPanel(params), { replace: true });
+}
+
+// A panel over the open one gets its own history entry, so «back» closes only it and the one below stays as it was.
+export function openSubPanel(sub: string) {
+  const { path, params } = getRoute();
+  if (params.sub === sub) return;
+  navigate(path, { ...params, sub }, { panel: true });
+}
+
+export function closeSubPanel() {
+  const { path, params } = getRoute();
+  if (!params.sub) return;
+  if (currentState().panel) { history.back(); return; }
+  navigate(path, { ...params, sub: undefined }, { replace: true });
 }

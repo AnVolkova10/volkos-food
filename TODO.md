@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 23 (25/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 24 (25/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -293,12 +293,38 @@ Objetivo: cargar una receta sin salir de ella, y que cocinar deje la cocina al d
 
 Trabajo: app, y una versión del backend para las preparaciones que se producen. Tamaño: grande.
 
-- [ ] Crear un alimento sin salir del formulario de la receta. Usa el guardado del Sprint 10.
-- [ ] Al buscar un alimento para la receta, poder dividirlos por tipo o por lugar.
-- [ ] Que la cantidad de un ingrediente nuevo arranque en una porción, y no vacía como hoy (Ángela, 24/11). Si el alimento ya está en otras recetas, arranca en la cantidad que más se usa ahí, como media palta; si no, en 1. Cuando exista la porción de cada alimento (Sprint 13), arranca en esa.
-- [ ] Básicos a mano en el formulario de la receta: la sal y los que se elijan, en chico, para sumarlos con un clic sin buscarlos (Ángela, 24/11, por la sal que va en casi todas las recetas).
-- [ ] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11; estaba en el backlog).
-- [ ] Preparaciones que se producen al cocinar y suman al stock (Notion, 24/11; estaba en el backlog). Por ejemplo, al terminar el hummus se marca cuántas porciones salieron y se suman al «Hummus de garbanzo», que hoy se carga a mano. La línea «y + que reste porciones» de esa nota es el − y el + de la ficha, que pasó al Sprint 10.
+Ángela contestó las dudas el 25/11: lo que no contestó va como lo propuso Claude.
+
+- [x] Crear un alimento sin salir del formulario de la receta. Usa el guardado del Sprint 10. Decidido el 25/11:
+  - al final de los dibujos, «+ Nuevo», con lo que se escribió en el buscador;
+  - abre el formulario completo de alimento, el mismo de «Agregar › Alimento», encima de la receta y sin «Guardar y cargar otro» (Ángela: «completo»). La receta queda como estaba, también al editarla o duplicarla;
+  - espera la respuesta de la planilla, porque una receta no puede llevar un alimento que la planilla no tiene, y vuelve a la receta con el alimento puesto en «Qué lleva»;
+  - en el celular, «atrás» cierra solo el formulario de arriba.
+
+  Hecho el 25/11: el formulario de arriba tiene su lugar en la dirección (`openSubPanel`, en `src/app/router.ts`) y sabe a qué receta va el alimento (`src/screens/newFood.ts`). Probado en compu y en celular, con la receta nueva y editando una:
+  - abre con el nombre buscado, y «atrás» o Escape cierran solo ese formulario: la receta sigue con lo que tenía escrito;
+  - al guardar vuelve a la receta con el alimento ya puesto;
+  - desde «Utensilios» o «Insumos», lo que se crea es eso;
+  - si el nombre ya está en la cocina, el aviso de siempre ofrece «Sumarlo a la receta» en lugar de abrirlo.
+- [ ] Al buscar un alimento para la receta, poder dividirlos por tipo o por lugar. Decidido el 25/11, con Ángela eligiendo entre dos dibujos:
+  - «Tipo | Lugar», con las bandejas y los lugares de la mesa, en su orden;
+  - una fila de pastillas: se toca «Lácteos» o «Heladera» y se ve solo eso; con «Todo», todo, con un título por bandeja o lugar;
+  - lo que se terminó queda en su bandeja, no en «Se terminó», y la búsqueda busca en todo;
+  - «Alimentos | Utensilios | Insumos» queda.
+- [ ] Que la cantidad de un ingrediente nuevo arranque en una porción, y no vacía como hoy (Ángela, 24/11). Si el alimento ya está en otras recetas, arranca en la cantidad que más se usa ahí, como media palta; si no, en 1. Cuando exista la porción de cada alimento (Sprint 13), arranca en esa. Decidido el 25/11:
+  - si dos cantidades se usan lo mismo, va la más chica: la manteca, con 10 g y 30 g, arranca en 10;
+  - lo que se mide en gramos o mililitros y no está en ninguna receta queda vacío hasta el Sprint 13, porque 1 sería 1 gramo.
+- [ ] Básicos a mano en el formulario de la receta: la sal y los que se elijan, en chico, para sumarlos con un clic sin buscarlos (Ángela, 24/11, por la sal que va en casi todas las recetas). Decidido el 25/11: sal, aceite y ajo (Ángela). Los utensilios no, porque son pocos y se eligen fácil en «Utensilios». Se cambian en Ajustes, en cada dispositivo.
+- [ ] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11; estaba en el backlog). Decidido el 25/11:
+  - el mismo buscador de la receta, sin lo que la receta ya lleva;
+  - lo elegido va en «Algo más», con su cantidad, y se descuenta con el resto en el mismo pedido;
+  - lo que va por estado también se puede sumar: no se descuenta y aparece en «¿Quedó poco de algo?»;
+  - vale solo para esa vez: la receta no cambia.
+- [ ] Preparaciones que se producen al cocinar y suman al stock (Notion, 24/11; estaba en el backlog). Por ejemplo, al terminar el hummus se marca cuántas porciones salieron y se suman al «Hummus de garbanzo», que hoy se carga a mano. La línea «y + que reste porciones» de esa nota es el − y el + de la ficha, que pasó al Sprint 10. Decidido el 25/11:
+  - en la receta, en «Más detalles», qué deja para guardar y cuánto rinde;
+  - al cocinarla, el panel la suma con lo que rinde (el doble si se cocina para 2), y se corrige con − y +. El descuento y lo que se suma van en un solo pedido: versión 25 del backend;
+  - el hummus se guarda en gramos, en potes de 250 g: se marca en potes, de a ¼, como en la ficha, hasta que el Sprint 13 dé porciones a lo que se mide en gramos;
+  - una tanda de hummus rinde 1 pote, y se cambia en la receta. Claude lo carga por la API.
 
 ## Sprint 12 - Diseño de Recetas y Compras
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
+import { openSubPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { IdInput } from '@/components/IdInput';
@@ -18,6 +19,7 @@ import {
   createRecipeItemFormRow, mergeOptions, moveRowToGroup, updateGroupSettings, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
+import { useNewFood } from './newFood';
 import forms from './forms.module.css';
 
 type RecipeFormProps = {
@@ -126,6 +128,14 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
       ? current.recipeItems.filter(row => row.itemId !== item.id)
       : [...current.recipeItems, createRecipeItemFormRow(item)],
   }));
+  const addItem = (item: Item) => setForm(current => (current.recipeItems.some(row => row.itemId === item.id)
+    ? current
+    : { ...current, recipeItems: [...current.recipeItems, createRecipeItemFormRow(item)] }));
+  // A food the kitchen does not have yet: its form opens over the recipe, and once the sheet has it, it is in the recipe.
+  const askNewFood = () => {
+    useNewFood.getState().ask({ name: search.trim(), kind: kind === 'food' ? undefined : kind, onCreated: addItem });
+    openSubPanel('alimento');
+  };
   const reset = () => {
     setForm(createInitialFormValues());
     setHasTriedSubmit(false);
@@ -236,7 +246,11 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
                   {item.name}
                 </button>
               ))}
-              {matching.length === 0 ? <p className={forms.emptyTiles}>{activeItems.length === 0 ? 'Primero cargá alimentos en tu cocina.' : search ? `No hay «${search.trim()}» acá.` : 'Nada de este tipo todavía.'}</p> : null}
+              {matching.length === 0 ? <p className={forms.emptyTiles}>{activeItems.length === 0 ? 'Primero cargá alimentos en tu cocina.' : search ? `No hay «${search.trim()}» en tu cocina.` : 'Nada de este tipo todavía.'}</p> : null}
+              <button type="button" className={`${forms.tile} ${forms.newTile}`} onClick={askNewFood}>
+                <span className={forms.newMark}><Icon name="plus" size={22} /></span>
+                {search.trim() ? `Agregar «${search.trim()}»` : 'Nuevo'}
+              </button>
             </div>
           </div>
           {form.recipeItems.length > 0 ? (

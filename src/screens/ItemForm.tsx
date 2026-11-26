@@ -13,7 +13,7 @@ import {
 } from '@/consts';
 import { formatStock } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
-import type { FieldOption, ItemKind, ItemTrack, SaveItemPayload } from '@/types';
+import type { FieldOption, Item, ItemKind, ItemTrack, SaveItemPayload } from '@/types';
 import { guessByName } from '@/utils/foodArtwork';
 import type { FoodFamily } from '@/utils/foodArtwork';
 import { formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
@@ -31,9 +31,13 @@ import forms from './forms.module.css';
 type ItemFormProps = {
   itemId?: string;
   suggestedName?: string;
+  // What a recipe's finder was showing: a tool or a supply is created as one.
+  suggestedKind?: ItemKind;
   // Whether this form is the panel open now: an edit takes back what a refused save left only then.
   open?: boolean;
   onBusyChange?: (busy: boolean) => void;
+  // A new food for a recipe: it goes there once the sheet has it, and the form makes one food, not one after another.
+  onCreated?: (item: Item) => void;
   onDone: () => void;
 };
 
@@ -68,7 +72,7 @@ function saveEditInBackground(itemId: string, payload: SaveItemPayload, values: 
   });
 }
 
-export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onDone }: ItemFormProps) {
+export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, onBusyChange, onCreated, onDone }: ItemFormProps) {
   const formId = useId();
   const items = useStore(state => state.items);
   const inventory = useStore(state => state.inventory);
@@ -152,7 +156,13 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
   applyNameRef.current = applyName;
   useEffect(() => {
     if (suggestedName) { applyNameRef.current(capitalize(suggestedName)); nameInput.current?.focus(); }
-  }, [suggestedName]);
+    // What the name suggests gives way to the kind the finder was showing.
+    if (suggestedKind) {
+      categoryWasChosen.current = true;
+      setForm(current => (current.kind === suggestedKind ? current
+        : { ...current, kind: suggestedKind, cat: '', low: isNonPurchasableItemKind(suggestedKind) ? '0' : current.low }));
+    }
+  }, [suggestedName, suggestedKind]);
 
   const track = effectiveTrack(form);
   const isNonPurchasable = isNonPurchasableItemKind(form.kind);
@@ -244,7 +254,11 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
       if (!saved.ok) { setProblem(saved.error.message); requestAnimationFrame(() => summary.current?.focus()); return; }
       const savedItem = saved.data.item;
       reset();
-      if (addAnother) {
+      if (onCreated) {
+        notify('ok', `${savedItem.name} ya está en la mesa`);
+        onCreated(savedItem);
+        onDone();
+      } else if (addAnother) {
         setJustSaved(savedItem.name);
         requestAnimationFrame(() => { nameInput.current?.focus(); nameInput.current?.closest('[class*="body"]')?.scrollTo({ top: 0, behavior: 'smooth' }); });
       } else {
@@ -304,7 +318,9 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
         {twin ? (
           <div className={ui.warning} role="status">
             Ya tenés {twin.name}{twinStock ? ` (${formatStock(twin, twinStock)})` : ''}.
-            <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => openPanel('alimento', twin.id)}>Abrirlo</button>
+            {onCreated
+              ? <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => { onCreated(twin); onDone(); }}>Sumarlo a la receta</button>
+              : <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => openPanel('alimento', twin.id)}>Abrirlo</button>}
           </div>
         ) : null}
 
@@ -433,7 +449,7 @@ export function ItemForm({ itemId, suggestedName, open = true, onBusyChange, onD
         <button className={ui.button} type="submit" value="finish" disabled={disabled}>
           {isSubmitting ? <><span className={ui.spinner} /> Guardando…</> : isEdit ? 'Guardar cambios' : 'Guardar'}
         </button>
-        {!isEdit ? <button className={ui.quiet} type="submit" value="another" disabled={disabled}>Guardar y cargar otro</button> : null}
+        {!isEdit && !onCreated ? <button className={ui.quiet} type="submit" value="another" disabled={disabled}>Guardar y cargar otro</button> : null}
       </div>
     </form>
   );
