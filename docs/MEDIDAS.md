@@ -48,6 +48,18 @@ Por la foto del 18/11, confirmado el 19/11.
 | Especiero | el chico del condimentero | curry |
 | Pote de plástico | pote redondo de plástico | pimienta, pimentón ahumado, nueces |
 
+Desde el Sprint 13 (Ángela, 26/11), cinco más:
+
+| Envase | Qué va ahí |
+| --- | --- |
+| Frasco largo | el condimento de limón y pimienta y las alcaparras |
+| Frasco chico | las pasas de uva |
+| Tupper grande | todavía nada: se elige en el formulario |
+| Tupper chico | todavía nada: se elige en el formulario |
+| Lata | para lo que va por estado: las harinas de lentejas y de arvejas |
+
+Los cuatro primeros sirven para lo que se mide y para lo que va por estado. La lata ya estaba para lo que se mide. Los dibujos de esos alimentos en su envase nuevo van en la próxima tanda de Astra.
+
 ## Los 61 alimentos
 
 ### Se cuentan (22)

@@ -80,6 +80,20 @@ export const MEASURE_UNIT_OPTIONS: FieldOption[] = [
   { value: 'clove', label: 'dientes' },
 ]
 
+// The jars and tuppers of the kitchen (docs/MEDIDAS.md). The long jar, the small jar and the two tuppers came with
+// Sprint 13 (Ángela, 26/11): the long one is the lemon and pepper seasoning's, the small one the raisins'.
+const KITCHEN_JARS: FieldOption[] = [
+  { value: 'big glass flask', label: 'Frasco grande' },
+  { value: 'medium glass flask', label: 'Frasco mediano' },
+  { value: 'long flask', label: 'Frasco largo' },
+  { value: 'small flask', label: 'Frasco chico' },
+  { value: 'plastic flask', label: 'Pote de plástico' },
+]
+const TUPPERS: FieldOption[] = [
+  { value: 'big tupper', label: 'Tupper grande' },
+  { value: 'small tupper', label: 'Tupper chico' },
+]
+
 // What a measured food comes in.
 export const CONTAINER_OPTIONS: FieldOption[] = [
   { value: 'package', label: 'Paquete' },
@@ -89,18 +103,17 @@ export const CONTAINER_OPTIONS: FieldOption[] = [
   { value: 'bag', label: 'Bolsa' },
   { value: 'head', label: 'Cabeza' },
   { value: 'can', label: 'Lata' },
-  { value: 'big glass flask', label: 'Frasco grande' },
-  { value: 'medium glass flask', label: 'Frasco mediano' },
-  { value: 'plastic flask', label: 'Pote de plástico' },
+  ...KITCHEN_JARS,
+  ...TUPPERS,
 ]
 
-// The jars of the kitchen (docs/MEDIDAS.md), for what goes by state.
+// Where what goes by state lives: a jar, a tupper or its can, as the lentil and pea flours (Ángela, 26/11).
 export const JAR_OPTIONS: FieldOption[] = [
   { value: '', label: 'Sin frasco' },
-  { value: 'big glass flask', label: 'Frasco grande' },
-  { value: 'medium glass flask', label: 'Frasco mediano' },
-  { value: 'plastic flask', label: 'Pote de plástico' },
+  ...KITCHEN_JARS,
   { value: 'spice jar', label: 'Especiero' },
+  ...TUPPERS,
+  { value: 'can', label: 'Lata' },
 ]
 
 export const ITEM_KIND_OPTIONS: FieldOption<ItemKind>[] = [
@@ -173,6 +186,10 @@ export const ITEM_UNIT_OPTIONS: FieldOption[] = [
   { value: 'plastic flask', label: 'Pote de plástico' },
   { value: 'big glass flask', label: 'Frasco grande' },
   { value: 'spice jar', label: 'Especiero' },
+  { value: 'long flask', label: 'Frasco largo' },
+  { value: 'small flask', label: 'Frasco chico' },
+  { value: 'big tupper', label: 'Tupper grande' },
+  { value: 'small tupper', label: 'Tupper chico' },
   { value: 'package', label: 'Paquete' },
   { value: 'small box', label: 'Cajita' },
   { value: 'carton', label: 'Cartón' },

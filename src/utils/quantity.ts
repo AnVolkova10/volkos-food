@@ -2,7 +2,7 @@
 // follow how they are tracked (src/domain/measures.ts).
 const COUNTABLE_UNITS = new Set([
   'unit', 'unidad', 'unidades', 'u', 'units', 'bag', 'slice', 'flask',
-  'medium glass flask', 'plastic flask', 'big glass flask', 'spice jar',
+  'medium glass flask', 'plastic flask', 'big glass flask', 'spice jar', 'long flask', 'small flask', 'big tupper', 'small tupper',
   'package', 'small box', 'carton', 'box', 'head', 'can', 'wrapper', 'roll', 'bunch', 'bottle',
 ]);
 
@@ -15,6 +15,10 @@ const UNIT_LABELS: Record<string, [singular: string, plural: string]> = {
   'plastic flask': ['pote de plástico', 'potes de plástico'],
   'big glass flask': ['frasco grande', 'frascos grandes'],
   'spice jar': ['especiero', 'especieros'],
+  'long flask': ['frasco largo', 'frascos largos'],
+  'small flask': ['frasco chico', 'frascos chicos'],
+  'big tupper': ['tupper grande', 'tuppers grandes'],
+  'small tupper': ['tupper chico', 'tuppers chicos'],
   package: ['paquete', 'paquetes'],
   'small box': ['cajita', 'cajitas'],
   carton: ['cartón', 'cartones'],
