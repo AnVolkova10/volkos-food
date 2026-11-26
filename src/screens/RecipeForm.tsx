@@ -15,7 +15,7 @@ import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeItemGroupRule, RecipeRequirement } from '@/types';
 import {
   buildCopyFormValues, buildEditFormValues, buildSaveRecipePayload, carriesAmount, createAlternativeGroupId, createInitialFormValues, createOptionsFromValues,
-  createRecipeItemFormRow, mergeOptions, moveRowToGroup, updateGroupSettings, validateRecipeForm,
+  createRecipeItemFormRow, mergeOptions, moveRowToGroup, suggestedQuantity, updateGroupSettings, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
 import { FoodFinder } from './FoodFinder';
@@ -81,6 +81,7 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
   const activeItems = useMemo(() => items.filter(item => item.active).sort((a, b) => a.name.localeCompare(b.name, 'es')), [items]);
   // Every food, archived ones too, so a recipe being edited still names what it had.
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  const activeRecipeIds = useMemo(() => new Set(recipes.filter(recipe => recipe.active).map(recipe => recipe.id)), [recipes]);
   const selectedIds = useMemo(() => new Set(form.recipeItems.map(row => row.itemId)), [form.recipeItems]);
   // The id is typed, in English; an edit keeps the recipe's.
   const effectiveForm = { ...form, id: recipeId ?? form.id };
@@ -111,15 +112,17 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
   }));
   const updateGroupRule = (groupId: string, settings: Partial<Pick<RecipeItemFormRow, 'groupRule' | 'requirement'>>) =>
     setForm(current => ({ ...current, recipeItems: updateGroupSettings(current.recipeItems, groupId, settings) }));
+  // A new row starts with the amount the other recipes use, or 1 (Ángela, 24/11).
+  const newRow = (item: Item) => createRecipeItemFormRow(item, suggestedQuantity(item, recipeItems, activeRecipeIds));
   const toggleItem = (item: Item) => setForm(current => ({
     ...current,
     recipeItems: current.recipeItems.some(row => row.itemId === item.id)
       ? current.recipeItems.filter(row => row.itemId !== item.id)
-      : [...current.recipeItems, createRecipeItemFormRow(item)],
+      : [...current.recipeItems, newRow(item)],
   }));
   const addItem = (item: Item) => setForm(current => (current.recipeItems.some(row => row.itemId === item.id)
     ? current
-    : { ...current, recipeItems: [...current.recipeItems, createRecipeItemFormRow(item)] }));
+    : { ...current, recipeItems: [...current.recipeItems, newRow(item)] }));
   // A food the kitchen does not have yet: its form opens over the recipe, and once the sheet has it, it is in the recipe.
   const askNewFood = (name: string, kind: FinderKind) => {
     useNewFood.getState().ask({ name, kind: kind === 'food' ? undefined : kind, onCreated: addItem });

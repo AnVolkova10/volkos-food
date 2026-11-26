@@ -60,3 +60,8 @@ test('a search looks everywhere, the ones found by name first, and no pill is on
   assert.deepEqual(names(found.groups[0]), ['Arvejas congeladas', 'Hummus de garbanzo'], 'by id: frozen_peas, chickpea');
   assert.deepEqual(searchFinder(ITEMS, 'sal').map(item => item.name), ['Sal']);
 });
+
+test('a search among the foods also finds a utensil or a supply, instead of offering to create it', () => {
+  assert.deepEqual(names(view({ search: 'sarten' }).groups[0]), ['Sartén']);
+  assert.deepEqual(names(finderView(ITEMS, { kind: 'tool', search: 'papel', division: 'family', group: null }, STORAGE).groups[0]), ['Papel aluminio']);
+});

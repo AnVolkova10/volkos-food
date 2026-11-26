@@ -50,14 +50,15 @@ export function groupFinder(items: Item[], division: FinderDivision, storage: Fi
     .map(group => ({ ...group, items: [...group.items].sort(byName) }));
 }
 
-// Utensils and supplies are few: they go in one list, without trays.
+// Utensils and supplies are few: they go in one list, without trays. A search looks in all three, so «sartén» typed
+// among the foods finds the pan instead of offering to create it.
 export function finderView(items: Item[], state: FinderState, storage: FinderStorage): FinderView {
   const candidates = items.filter(item => finderKindOf(item) === state.kind);
   const groups = state.kind === 'food' ? groupFinder(candidates, state.division, storage) : [];
   const pills = groups.map(({ id, label }) => ({ id, label }));
   const searching = Boolean(state.search.trim());
   const chosen = !searching && groups.find(group => group.id === state.group);
-  if (searching) return { groups: [{ id: 'found', label: '', items: searchFinder(candidates, state.search) }], titled: false, pills, group: null };
+  if (searching) return { groups: [{ id: 'found', label: '', items: searchFinder(items, state.search) }], titled: false, pills, group: null };
   if (state.kind !== 'food') return { groups: [{ id: state.kind, label: '', items: [...candidates].sort(byName) }], titled: false, pills, group: null };
   if (chosen) return { groups: [chosen], titled: false, pills, group: chosen.id };
   return { groups, titled: true, pills, group: null };

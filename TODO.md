@@ -313,15 +313,17 @@ Trabajo: app, y una versión del backend para las preparaciones que se producen.
   - «Alimentos | Utensilios | Insumos» queda.
 
   Hecho el 25/11: el buscador pasó a ser un componente propio (`src/screens/FoodFinder.tsx`, con sus reglas en `foodFinderModel.ts`), que usa también el punto 5. Probado en 1920 × 950, 1536 × 740 y en el celular, con clics reales y la página sin desbordarse:
-  - al escribir vuelve a «Todo» y busca en todo; tocar una pastilla borra la búsqueda;
+  - al escribir vuelve a «Todo» y busca en todo, también en «Utensilios» e «Insumos»: «sartén» escrito entre los alimentos encuentra la sartén, en vez de ofrecer crearla. Tocar una pastilla borra la búsqueda;
   - con «Todo», el título de cada bandeja queda fijo arriba mientras se baja;
   - «Utensilios» e «Insumos» van sin pastillas, porque son pocos;
   - cada dispositivo recuerda si se divide por tipo o por lugar;
   - la lista de dibujos creció un poco, de 236 a 300 px, o menos en pantallas bajas;
   - en el celular las pastillas van en su propio renglón y se deslizan de costado.
-- [ ] Que la cantidad de un ingrediente nuevo arranque en una porción, y no vacía como hoy (Ángela, 24/11). Si el alimento ya está en otras recetas, arranca en la cantidad que más se usa ahí, como media palta; si no, en 1. Cuando exista la porción de cada alimento (Sprint 13), arranca en esa. Decidido el 25/11:
+- [x] Que la cantidad de un ingrediente nuevo arranque en una porción, y no vacía como hoy (Ángela, 24/11). Si el alimento ya está en otras recetas, arranca en la cantidad que más se usa ahí, como media palta; si no, en 1. Cuando exista la porción de cada alimento (Sprint 13), arranca en esa. Decidido el 25/11:
   - si dos cantidades se usan lo mismo, va la más chica: la manteca, con 10 g y 30 g, arranca en 10;
   - lo que se mide en gramos o mililitros y no está en ninguna receta queda vacío hasta el Sprint 13, porque 1 sería 1 gramo.
+
+  Hecho el 25/11 (`suggestedQuantity`, en `src/screens/recipeFormModel.ts`). Cuentan solo las recetas activas, y una receta con el alimento en dos filas cuenta el total, como en todo lo demás. Los insumos tampoco llevan cantidad de entrada, porque al cocinar no se descuentan. Probado con la cocina de hoy: limón 0,5; manteca 10 g; leche 50 ml; crema 150 ml; tomate, arroz y ajo, 1; la sal y la sartén, sin cantidad. Un alimento creado desde la receta (punto 1) arranca igual.
 - [ ] Básicos a mano en el formulario de la receta: la sal y los que se elijan, en chico, para sumarlos con un clic sin buscarlos (Ángela, 24/11, por la sal que va en casi todas las recetas). Decidido el 25/11: sal, aceite y ajo (Ángela). Los utensilios no, porque son pocos y se eligen fácil en «Utensilios». Se cambian en Ajustes, en cada dispositivo.
 - [ ] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11; estaba en el backlog). Decidido el 25/11:
   - el mismo buscador de la receta, sin lo que la receta ya lleva;

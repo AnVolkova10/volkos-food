@@ -12,7 +12,7 @@ import type {
   SaveRecipePayload,
 } from '@/types';
 import { GROUP_RULE_COUNT, countWord, groupSettings, rowsByGroup } from '../domain/groups.ts';
-import { isByState } from '../domain/measures.ts';
+import { isByState, isDeductible } from '../domain/measures.ts';
 import { combineRepeatedRows } from '../domain/recipeRows.ts';
 
 // Each row of a group carries the group's rule and requirement, as in the sheet: the form changes them for the whole
@@ -67,11 +67,12 @@ export function carriesAmount(item: Pick<Item, 'kind' | 'track' | 'content'>) {
   return item.kind !== 'tool' && !isByState(item);
 }
 
-export function createRecipeItemFormRow(item: Item): RecipeItemFormRow {
+// `quantity`: where it starts, from suggestedQuantity; nothing leaves it empty.
+export function createRecipeItemFormRow(item: Item, quantity: number | null = null): RecipeItemFormRow {
   return {
     localId: item.id,
     itemId: item.id,
-    quantity: '',
+    quantity: toText(quantity),
     requirement: 'required',
     groupId: '',
     groupRule: '',
@@ -99,6 +100,25 @@ export function updateGroupSettings(rows: RecipeItemFormRow[], groupId: string, 
 
 // Numbers as the form shows them: a decimal comma, nothing for no value.
 const toText = (value: number | null) => (value === null ? '' : String(value).replace('.', ','));
+
+// Measures where 1 is next to nothing: until each food has its portion (Sprint 13), 1 would be 1 gram.
+const BY_WEIGHT_OR_VOLUME = new Set(['g', 'ml', 'kg', 'l']);
+
+// Where a new ingredient starts (Ángela, 24/11 and 25/11): the amount the other recipes use most, as half an avocado,
+// the smaller one when two are used as often; with no recipe to go by, 1. What goes by state, utensils and supplies
+// take no amount, and grams and millilitres with no recipe to go by stay empty. A recipe with the food in two rows
+// counts their total, as everything that reads it does.
+export function suggestedQuantity(item: Item, recipeItems: RecipeItem[], activeRecipeIds: ReadonlySet<string>): number | null {
+  if (!isDeductible(item)) return null;
+  const uses = new Map<number, number>();
+  for (const row of combineRepeatedRows(recipeItems.filter(candidate => candidate.itemId === item.id && activeRecipeIds.has(candidate.recipeId)))) {
+    if (row.quantity === null || !(row.quantity > 0)) continue;
+    uses.set(row.quantity, (uses.get(row.quantity) ?? 0) + 1);
+  }
+  const [best] = [...uses].sort(([a, timesA], [b, timesB]) => timesB - timesA || a - b);
+  if (best) return best[0];
+  return BY_WEIGHT_OR_VOLUME.has(item.unit.trim().toLowerCase()) ? null : 1;
+}
 
 // A recipe to edit, as the form holds it. A food the sheet repeats becomes one row with the total (E8): the form
 // keys its rows by food, and saving writes it once. A group whose rows disagree takes its first row's rule and
