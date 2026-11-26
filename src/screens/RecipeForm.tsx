@@ -9,8 +9,11 @@ import ui from '@/components/ui.module.css';
 import {
   DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS, RECIPE_GROUP_RULE_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS, RECIPE_REQUIREMENT_OPTIONS,
 } from '@/consts';
+import { Stepper } from '@/components/Stepper';
 import { GROUP_RULE_COUNT, countWord, groupHeading, takesMore } from '@/domain/groups';
-import { unitLabel } from '@/utils/quantity';
+import { isByState } from '@/domain/measures';
+import { yieldView } from '@/domain/yield';
+import { parseQuantity, unitLabel } from '@/utils/quantity';
 import { useRecipeStaples } from '@/store/useRecipeStaples';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeItemGroupRule, RecipeRequirement } from '@/types';
@@ -65,23 +68,25 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
   useEffect(() => { onBusyChange?.(isSaving); return () => onBusyChange?.(false); }, [isSaving, onBusyChange]);
   useEffect(() => { if (confirmingArchive) keepArchiving.current?.focus(); }, [confirmingArchive]);
 
+  // Every food, archived ones too, so a recipe being edited still names what it had.
+  const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+
   // A new recipe needs the real list of ids; an edit, the recipe as the sheet has it now, because saving replaces
   // all its ingredients and a stale copy would undo changes made elsewhere; a copy, both. All wait for this visit's read.
   const ready = itemsStatus.loaded && recipesStatus.fresh && (!(editing || copying) || recipeItemsStatus.fresh);
   if (editing && ready && original && loadedId !== recipeId) {
     setLoadedId(recipeId);
-    setForm(buildEditFormValues(original, recipeItems));
+    setForm(buildEditFormValues(original, recipeItems, itemById));
   }
   if (copying && ready && source && loadedId !== copyOf) {
     setLoadedId(copyOf);
-    setForm(buildCopyFormValues(source, recipeItems, recipes));
+    setForm(buildCopyFormValues(source, recipeItems, recipes, itemById));
   }
   const loaded = editing ? loadedId === recipeId : copying ? loadedId === copyOf : true;
   const lost = (editing && ready && !original) || (copying && ready && !source);
 
   const activeItems = useMemo(() => items.filter(item => item.active).sort((a, b) => a.name.localeCompare(b.name, 'es')), [items]);
-  // Every food, archived ones too, so a recipe being edited still names what it had.
-  const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
+  // The recipes a new ingredient's amount comes from.
   const activeRecipeIds = useMemo(() => new Set(recipes.filter(recipe => recipe.active).map(recipe => recipe.id)), [recipes]);
   // Salt, oil and garlic, or what was chosen in Ajustes on this device.
   const stapleIds = useRecipeStaples(state => state.ids);
@@ -265,6 +270,11 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
             <ChipsField label="Momento del día" values={form.meal} options={mealOptions} onChange={values => update('meal', values)} />
             <ChipsField label="Ideal para" values={form.occasion} options={RECIPE_OCCASION_OPTIONS} onChange={values => update('occasion', values)} />
             <ChipsField label="Sabor" values={form.flavor} options={RECIPE_FLAVOR_OPTIONS} onChange={values => update('flavor', values)} />
+            <YieldField
+              foods={activeItems.filter(item => item.kind === 'ingredient' || item.kind === 'prep')} itemById={itemById} itemId={form.yieldItemId} quantity={form.yieldQuantity}
+              invalid={visibleErrors.some(message => message.startsWith('Poné cuánto'))}
+              onChange={(yieldItemId, yieldQuantity) => setForm(current => ({ ...current, yieldItemId, yieldQuantity }))}
+            />
             <label className={ui.field}><span className={ui.label}>Notas</span><textarea className={ui.textarea} rows={2} value={form.notes} onChange={event => update('notes', event.target.value)} /></label>
           </div>
         </section>
@@ -365,6 +375,47 @@ function IngredientRow({ row, item, groupOptions, groupSize, open, onToggle, onU
         </div>
       ) : null}
     </article>
+  );
+}
+
+type YieldFieldProps = {
+  foods: Item[];
+  itemById: Map<string, Item>;
+  itemId: string;
+  quantity: string;
+  invalid: boolean;
+  onChange: (itemId: string, quantity: string) => void;
+};
+
+// What cooking it leaves to keep, as the hummus to its jar, and how much: as the food's card shows it, the hummus in
+// jars a quarter at a time (Ángela, 25/11). Choosing a food starts it at one.
+function YieldField({ foods, itemById, itemId, quantity, invalid, onChange }: YieldFieldProps) {
+  const item = itemId ? itemById.get(itemId) : undefined;
+  const preps = foods.filter(food => food.kind === 'prep');
+  const ingredients = foods.filter(food => food.kind === 'ingredient');
+  const view = item && !isByState(item) ? yieldView(item) : null;
+  const choose = (nextId: string) => {
+    const next = itemById.get(nextId);
+    onChange(nextId, next && !isByState(next) ? (nextId === itemId ? quantity : '1') : '');
+  };
+  return (
+    <div className={forms.group}>
+      <span className={ui.label}>Deja para guardar</span>
+      <div className={forms.yieldRow}>
+        <select className={ui.select} value={itemId} onChange={event => choose(event.target.value)} aria-label="Qué deja para guardar">
+          <option value="">Nada</option>
+          {item && !foods.includes(item) ? <option value={item.id}>{item.name} (archivado)</option> : null}
+          {preps.length > 0 ? <optgroup label="Preparaciones">{preps.map(food => <option key={food.id} value={food.id}>{food.name}</option>)}</optgroup> : null}
+          <optgroup label="Ingredientes">{ingredients.map(food => <option key={food.id} value={food.id}>{food.name}</option>)}</optgroup>
+        </select>
+        {view ? <Stepper value={quantity} onChange={value => onChange(itemId, value)} step={view.step} label="Cuánto rinde" unit={unitLabel(view.unit, parseQuantity(quantity) ?? 2)} invalid={invalid} /> : null}
+      </div>
+      <p className={ui.hint}>
+        {!item ? 'Si deja algo para guardar, como el hummus en su pote, al cocinarla se suma solo a tu cocina.'
+          : view ? `Al cocinarla se suma a ${item.name}, y lo que salió se corrige ahí.`
+          : `Al cocinarla, ${item.name} queda en «hay».`}
+      </p>
+    </div>
   );
 }
 

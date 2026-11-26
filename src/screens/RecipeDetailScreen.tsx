@@ -11,6 +11,7 @@ import { buildAvailableRecipes } from '@/domain/availability';
 import { dietLabel, recipeDiet } from '@/domain/diet';
 import { readInstructions } from '@/domain/instructions';
 import { formatStock, isByState } from '@/domain/measures';
+import { startingYield, yieldFood, yieldView } from '@/domain/yield';
 import { useStore } from '@/store/useStore';
 import type { AvailableRecipe } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
@@ -77,7 +78,11 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   const view = factor === 1 ? entry : buildAvailableRecipes({ items, inventory, recipes: [recipe], recipeItems }, () => factor)[0];
   const ready = isReady(view);
   const almost = isAlmost(view);
-  const diet = dietLabel(recipeDiet(recipeId, recipeItems, new Map(items.map(item => [item.id, item]))));
+  const itemById = new Map(items.map(item => [item.id, item]));
+  const diet = dietLabel(recipeDiet(recipeId, recipeItems, itemById));
+  // What cooking it leaves to keep, as the hummus to its jar, for the portions chosen.
+  const keeps = yieldFood(recipe, itemById);
+  const keepsAmount = keeps && !isByState(keeps) ? formatQuantity(startingYield(keeps, recipe.yieldQuantity, factor), yieldView(keeps).unit) : '';
   const restore = async () => {
     setRestoring(true);
     const result = await saveRecipe({ originalId: recipe.id, recipe: { active: true } });
@@ -157,6 +162,18 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
               );
             })}
             {others.map(section => <RowsSection key={section.title} title={section.title} rows={section.rows} entry={view} factor={factor} />)}
+            {keeps ? (
+              <section className={styles.section}>
+                <h2 className={page.sectionTitle}>Deja para guardar</h2>
+                <ul className={styles.rows}>
+                  <li className={styles.row}>
+                    <FoodVisual className={styles.art} id={keeps.id} category={keeps.cat} kind={keeps.kind} />
+                    <div className={styles.rowText}><strong>{keeps.name}</strong><span>{keepsAmount || 'Queda en «hay»'}</span></div>
+                    <span className={styles.state}><Icon name="plus" size={15} /> Se suma al cocinar</span>
+                  </li>
+                </ul>
+              </section>
+            ) : null}
           </div>
           {steps.length > 0 || recipe.notes ? (
             <div>

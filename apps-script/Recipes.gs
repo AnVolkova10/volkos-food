@@ -56,9 +56,16 @@ function saveRecipe(spreadsheet, payload, action) {
     }));
   }
 
+  // The foods are read once, and only when the save names some.
+  let itemById = null;
+  const items = function () {
+    itemById = itemById || indexBy(readItems(spreadsheet).rows, 'id');
+    return itemById;
+  };
   const rows = creating || hasOwn(payload, 'recipeItems')
-    ? checkRecipeRows(recipeId, payload.recipeItems, indexBy(readItems(spreadsheet).rows, 'id'), errors)
+    ? checkRecipeRows(recipeId, payload.recipeItems, items(), errors)
     : null;
+  if (changes.yieldItemId) checkYieldItem(changes, items(), errors);
 
   if (hasBlockingErrors(errors)) return refuse(errors);
 
@@ -132,6 +139,23 @@ function readRecipeChanges(fields, creating, errors) {
   if (sent('meal')) changes.meal = parseList(fields.meal);
   if (sent('active')) changes.active = parseBoolean(fields.active, true, RECIPES_SHEET_NAME, null, 'active', errors);
 
+  // What it leaves to keep (version 25): a food, checked by checkYieldItem, and how much of it in its own unit.
+  // Taking the food away takes the amount too.
+  if (sent('yieldItemId')) changes.yieldItemId = parseString(fields.yieldItemId);
+  if (sent('yieldQuantity')) {
+    changes.yieldQuantity = parseOptionalNumber(fields.yieldQuantity, RECIPES_SHEET_NAME, 'yieldQuantity', errors);
+    if (typeof changes.yieldQuantity === 'number' && changes.yieldQuantity <= 0) {
+      errors.push(createIssue({
+        tab: RECIPES_SHEET_NAME,
+        field: 'yieldQuantity',
+        severity: 'error',
+        code: 'invalid_number',
+        message: 'yieldQuantity tiene que ser mayor a 0.',
+      }));
+    }
+  }
+  if (hasOwn(changes, 'yieldItemId') && !changes.yieldItemId) changes.yieldQuantity = null;
+
   if (creating) {
     requireFields(changes, ['id', 'name'], RECIPES_SHEET_NAME, null, errors);
   } else if (hasOwn(changes, 'name') && !changes.name) {
@@ -139,6 +163,38 @@ function readRecipeChanges(fields, creating, errors) {
   }
 
   return changes;
+}
+
+// What a recipe leaves to keep is a food of the kitchen that cooking can add to: an active ingredient or preparation
+// (version 25). One that goes by state takes no amount: cooking marks it «hay».
+function checkYieldItem(changes, itemById, errors) {
+  const item = itemById[changes.yieldItemId];
+
+  if (!item || !item.active) {
+    errors.push(createIssue({
+      tab: RECIPES_SHEET_NAME,
+      id: changes.yieldItemId,
+      field: 'yieldItemId',
+      severity: 'error',
+      code: 'broken_reference',
+      message: 'yieldItemId no existe o está inactivo: ' + changes.yieldItemId + '.',
+    }));
+    return;
+  }
+
+  if (item.kind !== 'ingredient' && item.kind !== 'prep') {
+    errors.push(createIssue({
+      tab: RECIPES_SHEET_NAME,
+      id: changes.yieldItemId,
+      field: 'yieldItemId',
+      severity: 'error',
+      code: 'not_producible',
+      message: item.name + ' no se suma al cocinar: tiene que ser un ingrediente o una preparación.',
+    }));
+    return;
+  }
+
+  if (item.track === 'state') changes.yieldQuantity = null;
 }
 
 // A level from 1 to 5, empty for none. A word of before version 20 is read as its level.

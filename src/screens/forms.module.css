@@ -61,6 +61,10 @@
 .finder { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--well); }
 .finderBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .finderBar input { flex: 1 1 160px; min-height: 40px; }
+/* What a recipe leaves to keep: the food, and how much beside it when there is room. */
+.yieldRow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.yieldRow select { flex: 1 1 200px; min-width: 0; }
+
 /* Salt, oil and garlic at hand, small, above the finder (Ángela, 24/11 and 25/11). */
 .atHand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .atHandLabel { margin-right: 2px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint); }

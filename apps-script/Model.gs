@@ -292,6 +292,9 @@ function readRecipes(spreadsheet) {
       instructions: parseString(rawRow.instructions),
       notes: parseString(rawRow.notes),
       active: parseBoolean(rawRow.active, true, RECIPES_SHEET_NAME, rowNumber, 'active', fieldIssues),
+      // Version 25: what cooking it leaves to keep, as the hummus to its jar.
+      yieldItemId: parseString(rawRow.yieldItemId),
+      yieldQuantity: parseNumber(rawRow.yieldQuantity, null, RECIPES_SHEET_NAME, rowNumber, 'yieldQuantity', fieldIssues),
     };
 
     requireFields(recipe, ['id', 'name'], RECIPES_SHEET_NAME, rowNumber, rowErrors);

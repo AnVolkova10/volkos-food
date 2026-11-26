@@ -85,14 +85,21 @@ export type Recipe = {
   instructions: string;
   notes: string;
   active: boolean;
+  // What cooking it leaves to keep, as the hummus to its jar (backend 25): a food, and how much in its own unit
+  // (250 for a 250 g jar). Empty and null when it leaves nothing.
+  yieldItemId: string;
+  yieldQuantity: number | null;
 };
 
 // A recipe as the backend answers it: the level and the occasions come as the sheet's text («2», «everyday, sharing»),
 // so a tab of the app of before version 20 still reads them. The store turns it into a Recipe.
-export type RecipeRow = Omit<Recipe, 'difficulty' | 'occasion' | 'flavor'> & {
+export type RecipeRow = Omit<Recipe, 'difficulty' | 'occasion' | 'flavor' | 'yieldItemId' | 'yieldQuantity'> & {
   difficulty: string | number | null;
   occasion: string | string[];
   flavor?: string[];
+  // Not in a backend before version 25, nor in a copy saved by an app of before.
+  yieldItemId?: string;
+  yieldQuantity?: number | null;
 };
 
 // The amount is in the food's own unit: since version 20 the row carries none.
@@ -218,7 +225,11 @@ export type BootstrapResponseData = {
 export type ConsumeInventoryPayload = {
   recipeId: string;
   consumptions: { itemId: string; quantity: number; unit?: string }[];
+  // Backend 25: what the recipe leaves to keep, added in the same request. What goes by state takes no amount.
+  produced?: ProducedPayload[];
 };
+
+export type ProducedPayload = { itemId: string; quantity?: number; unit?: string };
 
 export type ConsumeInventoryResponseData = {
   recipeId: string;
@@ -281,6 +292,8 @@ export type RecipeFields = {
   instructions?: string;
   notes?: string;
   active?: boolean;
+  yieldItemId?: string;
+  yieldQuantity?: number | null;
 };
 
 // One ingredient as a save sends it; the recipe it belongs to is the one being saved.
@@ -340,4 +353,5 @@ export type CookRecipeConsumptionOverride = {
 export type CookRecipePayload = {
   recipeId: string;
   consumptionOverrides?: CookRecipeConsumptionOverride[];
+  produced?: ProducedPayload[];
 };

@@ -59,7 +59,8 @@ const ITEM_PRICES_HEADERS = [
   'active',
 ];
 
-// Since version 20 without img (the plate is drawn with the ingredients) and with flavor.
+// Since version 20 without img (the plate is drawn with the ingredients) and with flavor. Since version 25 with what
+// the recipe leaves to keep: a food (yieldItemId) and how much of it, in its own unit (yieldQuantity).
 const RECIPES_HEADERS = [
   'id',
   'name',
@@ -73,6 +74,8 @@ const RECIPES_HEADERS = [
   'instructions',
   'notes',
   'active',
+  'yieldItemId',
+  'yieldQuantity',
 ];
 
 // Since version 20 without unit: an amount is always in its food's unit.

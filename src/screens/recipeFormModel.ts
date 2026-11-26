@@ -14,6 +14,7 @@ import type {
 import { GROUP_RULE_COUNT, countWord, groupSettings, rowsByGroup } from '../domain/groups.ts';
 import { isByState, isDeductible } from '../domain/measures.ts';
 import { combineRepeatedRows } from '../domain/recipeRows.ts';
+import { yieldShown, yieldStored } from '../domain/yield.ts';
 
 // Each row of a group carries the group's rule and requirement, as in the sheet: the form changes them for the whole
 // group at once (updateGroupSettings), so they always agree.
@@ -42,6 +43,9 @@ export type RecipeFormValues = {
   notes: string;
   active: boolean;
   recipeItems: RecipeItemFormRow[];
+  // What it leaves to keep (backend 25): the food, and how much as its card shows it (jars of hummus).
+  yieldItemId: string;
+  yieldQuantity: string;
 };
 
 export function createInitialFormValues(): RecipeFormValues {
@@ -59,6 +63,8 @@ export function createInitialFormValues(): RecipeFormValues {
     notes: '',
     active: true,
     recipeItems: [],
+    yieldItemId: '',
+    yieldQuantity: '',
   };
 }
 
@@ -122,11 +128,15 @@ export function suggestedQuantity(item: Item, recipeItems: RecipeItem[], activeR
 
 // A recipe to edit, as the form holds it. A food the sheet repeats becomes one row with the total (E8): the form
 // keys its rows by food, and saving writes it once. A group whose rows disagree takes its first row's rule and
-// requirement, as everything that reads it does, and saving writes them so.
-export function buildEditFormValues(recipe: Recipe, recipeItems: RecipeItem[]): RecipeFormValues {
+// requirement, as everything that reads it does, and saving writes them so. `itemById` turns what it leaves to keep into the containers the form shows.
+export function buildEditFormValues(recipe: Recipe, recipeItems: RecipeItem[], itemById?: Map<string, Item>): RecipeFormValues {
   const rows = combineRepeatedRows(recipeItems.filter(row => row.recipeId === recipe.id));
   const settingsOf = new Map([...rowsByGroup(rows)].map(([groupId, members]) => [groupId, groupSettings(members)]));
+  const yieldItem = recipe.yieldItemId ? itemById?.get(recipe.yieldItemId) : undefined;
+  const yieldAmount = recipe.yieldQuantity ?? null;
   return {
+    yieldItemId: recipe.yieldItemId ?? '',
+    yieldQuantity: yieldItem && yieldAmount !== null ? toText(yieldShown(yieldItem, yieldAmount)) : '',
     id: recipe.id,
     name: recipe.name,
     description: recipe.description,
@@ -167,8 +177,8 @@ export function copyRecipeId(id: string, recipes: Pick<Recipe, 'id'>[]): string 
 
 // A copy to start a new recipe from: everything as the recipe has it, with «(copia)» in the name and the id of
 // copyRecipeId, written already in case only the name has to change. Saving it creates a new recipe.
-export function buildCopyFormValues(recipe: Recipe, recipeItems: RecipeItem[], recipes: Pick<Recipe, 'id'>[]): RecipeFormValues {
-  return { ...buildEditFormValues(recipe, recipeItems), id: copyRecipeId(recipe.id, recipes), name: `${recipe.name} (copia)`, active: true };
+export function buildCopyFormValues(recipe: Recipe, recipeItems: RecipeItem[], recipes: Pick<Recipe, 'id'>[], itemById?: Map<string, Item>): RecipeFormValues {
+  return { ...buildEditFormValues(recipe, recipeItems, itemById), id: copyRecipeId(recipe.id, recipes), name: `${recipe.name} (copia)`, active: true };
 }
 
 // `editingId`: the recipe being edited keeps its id, so it does not clash with itself.
@@ -195,6 +205,13 @@ export function validateRecipeForm(form: RecipeFormValues, recipes: Recipe[], it
     else if (item && carriesAmount(item) && amount === null) errors.push(`${name}: la cantidad debe ser un número mayor o igual a 0.`);
     if (row.groupId.trim() && !isSnakeCase(row.groupId.trim())) errors.push(`${name}: el identificador del grupo debe usar letras sin tildes, números y guiones bajos.`);
   });
+  // What it leaves to keep: a food of the kitchen, and how much unless it goes by state.
+  if (form.yieldItemId) {
+    const yieldItem = itemById.get(form.yieldItemId);
+    const amount = parseOptionalDecimal(form.yieldQuantity);
+    if (!yieldItem || !yieldItem.active) errors.push('Lo que deja para guardar ya no está en tu cocina: elegí otro, o nada.');
+    else if (!isByState(yieldItem) && !(typeof amount === 'number' && amount > 0)) errors.push(`Poné cuánto ${yieldItem.name} rinde la receta.`);
+  }
   // A group cannot take more options than it has.
   rowsByGroup(form.recipeItems.map(row => ({ ...row, groupId: row.groupId.trim() }))).forEach(members => {
     const count = GROUP_RULE_COUNT[members[0].groupRule || 'one_of'];
@@ -220,6 +237,7 @@ export function buildSaveRecipePayload(form: RecipeFormValues, itemById: Map<str
     flavor: form.flavor,
     instructions: form.instructions.trim(),
     notes: form.notes.trim(),
+    ...yieldFields(form, itemById),
   };
   const recipeItems: RecipeRowPayload[] = form.recipeItems.map((row) => {
     const groupId = row.groupId.trim();
@@ -237,6 +255,16 @@ export function buildSaveRecipePayload(form: RecipeFormValues, itemById: Map<str
   return editingId
     ? { originalId: editingId, recipe: fields, recipeItems }
     : { recipe: { id: form.id.trim(), ...fields, active: true }, recipeItems };
+}
+
+// What it leaves to keep, as the sheet keeps it: the amount in the food's own unit (1 jar of hummus is 250 g).
+function yieldFields(form: RecipeFormValues, itemById: Map<string, Item>): Pick<RecipeFields, 'yieldItemId' | 'yieldQuantity'> {
+  const item = form.yieldItemId ? itemById.get(form.yieldItemId) : undefined;
+  const amount = parseOptionalDecimal(form.yieldQuantity);
+  return {
+    yieldItemId: form.yieldItemId,
+    yieldQuantity: item && !isByState(item) && typeof amount === 'number' && amount > 0 ? yieldStored(item, amount) : null,
+  };
 }
 
 export function parseOptionalDecimal(value: string) {

@@ -56,6 +56,8 @@ test('a new recipe and all its ingredients are saved in one request, the recipe 
   assert.deepEqual(response.data.recipe, {
     id: 'rice_bowl', name: 'Arroz con huevo', description: '', servings: 1, time: 20, difficulty: '2', meal: ['lunch', 'dinner'],
     occasion: 'everyday', flavor: ['salty', 'umami'], instructions: 'Hervir el arroz.\nFreír el huevo.', notes: '', active: true, img: '',
+    // Version 25: what it leaves to keep, nothing here.
+    yieldItemId: '', yieldQuantity: null,
   });
   // Amounts in each food's own unit; what goes by state and the tools carry none; a group is «one of».
   assert.deepEqual(response.data.recipeItems.map(row => [row.itemId, row.quantity, row.requirement, row.groupId, row.groupRule, row.notes]), [

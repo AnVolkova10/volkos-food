@@ -17,7 +17,8 @@ test('the sheet as it was, with its old columns and without flavor, reads whole 
 
   const migrated = backend.get('migrateSchema');
   assert.equal(migrated.ok, true);
-  assert.deepEqual(migrated.data.addedHeaders, { Recipes: ['flavor'] });
+  // Since version 25 it also adds what a recipe leaves to keep.
+  assert.deepEqual(migrated.data.addedHeaders, { Recipes: ['flavor', 'yieldItemId', 'yieldQuantity'] });
   const read = backend.get('getBootstrap');
   assert.equal(read.ok, true);
   assert.deepEqual(read.errors.filter(issue => issue.severity === 'error'), []);

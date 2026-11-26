@@ -7,10 +7,11 @@ import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
 import { COOKABLE_AVAILABILITY_STATES } from '@/consts';
 import { buildAvailableRecipes } from '@/domain/availability';
-import { formatMeasure, formatStock, isDeductible, isMeasured, recipeStep, splitRunningOut, stockStatus } from '@/domain/measures';
+import { formatMeasure, formatStock, isByState, isDeductible, isMeasured, recipeStep, splitRunningOut, stockStatus } from '@/domain/measures';
+import { producedPayload, startingYield, yieldFood, yieldView } from '@/domain/yield';
 import { useStore } from '@/store/useStore';
 import type { CookRecipeResponseData, Item } from '@/types';
-import { editableQuantity, parseQuantity, roundQuantity, unitLabel } from '@/utils/quantity';
+import { editableQuantity, formatQuantity, parseQuantity, roundQuantity, unitLabel } from '@/utils/quantity';
 import {
   buildConsumptionOverrides, buildCookExtra, buildCookReviewModel, buildInitialAlternativeSelectionState, buildInitialOptionalSelectionState,
   buildInitialQuantityState, cookGroupHeading, stateItemsToMark, toggleGroupOption, validateCookReview,
@@ -46,6 +47,9 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
   const [isCooking, setIsCooking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [result, setResult] = useState<CookRecipeResponseData | null>(null);
+  // How much of what the recipe leaves came out, as typed; null until it is touched. And what was kept, for the end.
+  const [made, setMade] = useState<string | null>(null);
+  const [kept, setKept] = useState<{ item: Item; shown: number | null } | null>(null);
   // What goes by state and was there when cooking: kept as it was, so a tap on «No hay» does not hide the row.
   const [toMark, setToMark] = useState<CookReviewItem[]>([]);
   // What else went in this time, by food, and whether its finder is open.
@@ -86,6 +90,13 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
   };
   const removeExtra = (itemId: string) => setExtraIds(current => current.filter(id => id !== itemId));
 
+  // What the recipe leaves to keep, as the hummus to its jar (Ángela, 25/11): it starts at what the recipe yields
+  // times the portions, is corrected to what came out, and is added in the same request as the deductions.
+  const yieldItem = useMemo(() => yieldFood(availableRecipe?.recipe, itemById), [availableRecipe?.recipe, itemById]);
+  const yieldCounts = Boolean(yieldItem && !isByState(yieldItem));
+  const madeText = made ?? (yieldItem && yieldCounts ? editableQuantity(startingYield(yieldItem, availableRecipe?.recipe.yieldQuantity ?? null, factor)) : '');
+  const madeAmount = parseQuantity(madeText);
+
   useEffect(() => {
     if (!model.recipe || !ready || result || signature === model.signature) return;
     // A fresh read starts the recipe's rows again; what else went in keeps its amounts.
@@ -98,9 +109,12 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
     setSignature(model.signature);
   }, [extraIds, model, ready, result, signature]);
 
-  const validationErrors = validateCookReview({
-    reviewModel: model, quantityByItemId: quantities, optionalSelectionByItemId: optionals, alternativeSelectionByGroupId: alternatives, extras, isCookable,
-  });
+  const validationErrors = [
+    ...validateCookReview({
+      reviewModel: model, quantityByItemId: quantities, optionalSelectionByItemId: optionals, alternativeSelectionByGroupId: alternatives, extras, isCookable,
+    }),
+    ...(yieldItem && yieldCounts && madeAmount === null ? [`${yieldItem.name}: poné cuánto salió, por ejemplo 1.`] : []),
+  ];
   const visibleErrors = hasTriedSubmit ? validationErrors : [];
   const setQuantity = (itemId: string, value: string) => setQuantities(current => ({ ...current, [itemId]: value }));
 
@@ -112,26 +126,32 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
     if (validationErrors.length > 0) return;
     setIsCooking(true);
     const marks = stateItemsToMark(model, extras);
+    const produced = producedPayload(yieldItem, madeAmount);
     const outcome = await cookRecipe({
       recipeId,
       consumptionOverrides: buildConsumptionOverrides({
         reviewModel: model, quantityByItemId: quantities, optionalSelectionByItemId: optionals, alternativeSelectionByGroupId: alternatives, extras,
       }),
+      produced,
     });
     setIsCooking(false);
     if (!outcome.ok) { setProblem(outcome.error.message); return; }
     setHasTriedSubmit(false);
     setToMark(marks);
+    setKept(yieldItem && produced.length > 0 ? { item: yieldItem, shown: madeAmount } : null);
     setResult(outcome.data);
   };
 
   if (result) {
     const runningOut = splitRunningOut(result.lowStockWarnings);
+    // What was kept also comes back among the rows that changed: it is no deduction.
+    const deducted = result.inventory.filter(row => row.itemId !== kept?.item.id).length;
     return (
       <div className={styles.done} role="status">
         <span className={styles.doneMark}><Icon name="check" size={44} /></span>
         <h3>¡Buen provecho!</h3>
-        <p>{result.inventory.length === 0 ? 'No hubo nada que descontar.' : `Se descont${result.inventory.length === 1 ? 'ó 1 alimento' : `aron ${result.inventory.length} alimentos`} de tu cocina.`}</p>
+        <p>{deducted === 0 ? 'No hubo nada que descontar.' : `Se descont${deducted === 1 ? 'ó 1 alimento' : `aron ${deducted} alimentos`} de tu cocina.`}</p>
+        {kept ? <p>{isByState(kept.item) ? `${kept.item.name} quedó en «hay».` : `Se guardó ${formatQuantity(kept.shown ?? 0, yieldView(kept.item).unit)} de ${kept.item.name}.`}</p> : null}
         {runningOut.gone.length > 0 ? <p className={ui.warning}>Se terminó: {runningOut.gone.map(item => item.name).join(', ')}</p> : null}
         {runningOut.low.length > 0 ? <p className={ui.warning}>Queda poco de: {runningOut.low.map(item => item.name).join(', ')}</p> : null}
         {toMark.length > 0 ? <StateMarks entries={toMark} /> : null}
@@ -230,6 +250,23 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
         ) : (
           <button type="button" className={`${ui.quiet} ${ui.small} ${styles.addMore}`} onClick={() => setAdding(true)}><Icon name="plus" size={16} /> Agregar algo más</button>
         )}
+
+        {yieldItem ? (
+          <section className={styles.section}>
+            <h3>Se suma a tu cocina</h3>
+            <div className={styles.row}>
+              <FoodVisual className={styles.art} id={yieldItem.id} category={yieldItem.cat} kind={yieldItem.kind} />
+              <div className={styles.rowText}>
+                <strong>{yieldItem.name}</strong>
+                <span>{yieldCounts ? `Hay ${formatStock(yieldItem, inventory.find(row => row.itemId === yieldItem.id && row.active) ?? null)}` : 'Queda en «hay»'}</span>
+              </div>
+              {yieldCounts ? (
+                <Stepper value={madeText} onChange={setMade} step={yieldView(yieldItem).step} label={`Cuánto ${yieldItem.name} salió`}
+                  unit={unitLabel(yieldView(yieldItem).unit, madeAmount ?? 2)} invalid={hasTriedSubmit && madeAmount === null} />
+              ) : null}
+            </div>
+          </section>
+        ) : null}
 
         {model.noDeductItems.length > 0 ? (
           <section className={styles.section}>

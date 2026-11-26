@@ -135,6 +135,8 @@ export function normalizeRecipe(recipe: RecipeRow): Recipe {
     difficulty: level && [1, 2, 3, 4, 5].includes(level) ? (level as DifficultyLevel) : null,
     occasion: list(recipe.occasion),
     flavor: list(recipe.flavor),
+    yieldItemId: recipe.yieldItemId ?? '',
+    yieldQuantity: typeof recipe.yieldQuantity === 'number' && Number.isFinite(recipe.yieldQuantity) ? recipe.yieldQuantity : null,
   };
 }
 
@@ -526,10 +528,12 @@ export const useStore = create<Store>((set, get) => {
     }, 'No se pudo guardar la receta.')),
 
     // The cook panel decided what is deducted; the backend checks the stock and applies exactly that.
+    // Since backend 25 it also adds what the recipe leaves to keep, in the same request.
     cookRecipe: payload => write(() => guarded<WriteResult<CookRecipeResponseData>>(async () => {
       const consumptions = consumptionsToSend(payload.consumptionOverrides ?? []);
-      if (consumptions.length === 0) return { ok: true, data: { recipeId: payload.recipeId, inventory: [], lowStockWarnings: [] } };
-      const response = await foodApi.consumeInventory({ recipeId: payload.recipeId, consumptions });
+      const produced = payload.produced ?? [];
+      if (consumptions.length === 0 && produced.length === 0) return { ok: true, data: { recipeId: payload.recipeId, inventory: [], lowStockWarnings: [] } };
+      const response = await foodApi.consumeInventory({ recipeId: payload.recipeId, consumptions, ...(produced.length > 0 ? { produced } : {}) });
       if (!response.ok) return failed(response, 'No se pudo descontar la receta.');
       const changed = response.data.inventory.map(normalizeInventoryRow);
       set(state => ({ inventory: changed.reduce(upsertInventoryRow, state.inventory) }));

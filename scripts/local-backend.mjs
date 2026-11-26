@@ -29,6 +29,11 @@ const source = fileArgument !== -1
   : process.argv.includes('--fixture') ? { name: 'test kitchen', tabs: kitchen() } : latestBackup();
 const properties = { SPREADSHEET_ID: 'local', ...(process.env.LOCAL_WRITE_KEY ? { WRITE_KEY: process.env.LOCAL_WRITE_KEY } : {}) };
 const backend = loadBackend({ tabs: source.tabs, properties });
+// A backup taken before a release lacks the columns the code in this repo reads: they are added to the copy in memory,
+// as a release adds them to the sheet before its first read.
+const migrated = backend.get('migrateSchema', properties.WRITE_KEY ? { key: properties.WRITE_KEY } : {});
+const added = Object.entries(migrated.data?.addedHeaders ?? {}).map(([tab, headers]) => `${tab}: ${headers.join(', ')}`);
+if (added.length > 0) console.log(`Columns added in memory: ${added.join('; ')}`);
 
 createServer((request, response) => {
   const url = new URL(request.url, `http://localhost:${PORT}`);
