@@ -2,6 +2,7 @@
 // option, and on each pill what is chosen. Pure, so it can be tested without a browser.
 import { DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS } from '../consts/index.ts';
 import type { FieldOption } from '../types/index.ts';
+import { drawnOr } from '../utils/foodArtwork.ts';
 import type { Meal, RecipeFilters, RecipeOrder } from '../domain/recipeFinder.ts';
 
 export type FilterKey = 'order' | 'meal' | 'occasion' | 'flavor' | 'veg' | 'time' | 'difficulty';
@@ -35,11 +36,12 @@ export const OPTION_ART: Record<ListKey, Record<string, string>> = {
   },
   occasion: {
     everyday: 'egg',
-    // Until the drawings of the filters are reviewed, with the ones of the «Agregar» menu (Ángela, 25/11).
-    sharing: 'pizza_flour',
-    meal_prep: 'chickpea_hummus_prep',
+    // Three drawings of their own come in Astra's next batch (Ángela, 26/11): a pizza, a tupper with food and a lunch
+    // box. Until then, the table's.
+    sharing: drawnOr('pizza', 'pizza_flour'),
+    meal_prep: drawnOr('meal_prep_tupper', 'chickpea_hummus_prep'),
     craving: 'dulce_de_leche',
-    to_go: 'aluminum_foil',
+    to_go: drawnOr('lunchbox', 'aluminum_foil'),
     special: 'sweet_rose_wine',
   },
   flavor: {

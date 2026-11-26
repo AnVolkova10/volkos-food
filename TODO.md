@@ -531,7 +531,10 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - la imagen va con la dirección completa, `https://volkos-food.vercel.app`. Claude confirmó que ahí responde la app;
   - `noindex`: Google no la muestra en las búsquedas;
   - WhatsApp guarda un tiempo la vista previa de cada link: un link que ya se mandó antes puede seguir mostrando la vieja.
-- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11). Decidido el 26/11 (Ángela): los hace Astra en la próxima tanda; un recetario para «Receta», una pizza para «Para compartir», un tupper con comida para «Para la semana» y una vianda para «Para llevar». La naranja grande para el ícono no va.
+- [x] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11). Decidido el 26/11 (Ángela): los hace Astra en la próxima tanda; un recetario para «Receta», una pizza para «Para compartir», un tupper con comida para «Para la semana» y una vianda para «Para llevar». La naranja grande para el ícono no va. Hecho el 26/11:
+  - el pedido para Astra quedó escrito en «Cosas por cerrar», junto con lo que ya esperaba: diez dibujos, una tanda;
+  - los cuatro están conectados con el dibujo que reemplazan (`drawnOr`, en `src/utils/foodArtwork.ts`): aparecen solos cuando Astra los pone en el atlas, y hasta entonces se ven la sartén, la harina para pizza, el hummus y el papel aluminio;
+  - lo que falta, que Astra los dibuje, sigue en «Cosas por cerrar».
 
 ## Cosas por cerrar
 
@@ -551,10 +554,31 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
 - [ ] **La mesa en pantallas más bajas (25/11):** con los 164 alimentos de hoy, en una pantalla de 1366 × 768 o de 1366 × 900 la mesa ya no entra: se ve plana, sin inclinación, y con scroll. Ya pasaba antes del Sprint 10. En 1536 × 864 o más grande entra inclinada, aun con el navegador maximizado. Decide: Ángela, si hace falta otra cosa para esas pantallas. Default: queda así.
-- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan:
+- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan diez, una tanda:
   - los cinco alimentos que cambiaron de envase en el Sprint 13: el condimento de limón y pimienta y las alcaparras en frasco largo, las pasas en frasco chico, y las harinas de lentejas y de arvejas en lata;
-  - lo que vaya a los tuppers, cuando lo tengan;
-  - el hielo, que Ángela sumó el 25/11.
+  - el hielo, que Ángela sumó el 25/11;
+  - los cuatro dibujos de la app que eligió Ángela en el Sprint 14 (26/11): un recetario para «Receta» del menú «Agregar», y para los filtros, una pizza («Para compartir»), un tupper con comida («Para la semana») y una vianda («Para llevar»). Ya están conectados: aparecen solos cuando `npm run atlas -- pack` los pone en el atlas, y mientras tanto siguen los de hoy;
+  - lo que vaya a los tuppers, cuando lo tengan, queda para otra tanda.
+
+  El pedido, listo para pegarle a Astra (26/11):
+
+  > Necesito una tanda nueva de dibujos para volkosfood, con el estilo de siempre (`docs/DESIGN_DIRECTION.md`, «Ilustraciones»): una plancha de 4 × 4 con fondo transparente, un objeto por celda.
+  >
+  > Volvé a dibujar estos cinco en su envase nuevo; reemplazan a los que hay:
+  > 1. el condimento de limón y pimienta, en frasco largo (`lemon_and_pepper_seasoning`);
+  > 2. las alcaparras, en frasco largo (`capers`);
+  > 3. las pasas de uva, en frasco chico (`raisins`);
+  > 4. la harina de lentejas, en lata (`lentil_flour`);
+  > 5. la harina de arvejas, en lata (`pea_flour`).
+  >
+  > Y estos cinco nuevos:
+  > 6. el hielo (`ice`);
+  > 7. un recetario: un libro de recetas cerrado, sin texto (`recipe_book`);
+  > 8. una pizza entera (`pizza`);
+  > 9. un tupper con comida (`meal_prep_tupper`);
+  > 10. una vianda para llevar, que no se confunda con el tupper (`lunchbox`).
+  >
+  > Cuando esté, recortala con `npm run atlas -- cut <plancha> 4x4 <los ids en este orden> --replace`, rearmá el atlas con `npm run atlas -- pack` y anotá la tanda en `docs/ilustraciones/PENDIENTES.md`.
 - [ ] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes.
 - [ ] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario.
 - [x] **Filtros más modernos (25/11):** Ángela preguntó por una forma más amigable de mostrar los filtros del recetario. Claude propuso:

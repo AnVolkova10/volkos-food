@@ -16,6 +16,7 @@ import { SettingsPanel } from '@/screens/SettingsPanel';
 import { ShoppingScreen } from '@/screens/ShoppingScreen';
 import { selectLastSync, selectSyncing, useStore } from '@/store/useStore';
 import { timeAgo } from '@/utils/dates';
+import { drawnOr } from '@/utils/foodArtwork';
 import { Gate } from './Gate';
 import { closePanel, closeSubPanel, navigate, openPanel, useRoute } from './router';
 import styles from './App.module.css';
@@ -216,7 +217,8 @@ function AddMenu({ className = '', labelled = false }: { className?: string; lab
             <span><strong>Alimento</strong><small>O un utensilio, o un insumo</small></span>
           </button>
           <button type="button" role="menuitem" onClick={() => choose('receta')}>
-            <FoodVisual className={styles.addArt} id="frying_pan" />
+            {/* A recipe book of its own comes in Astra's next batch (Ángela, 26/11); until then, the pan. */}
+            <FoodVisual className={styles.addArt} id={drawnOr('recipe_book', 'frying_pan')} />
             <span><strong>Receta</strong><small>Con lo que ya tenés cargado</small></span>
           </button>
         </div>

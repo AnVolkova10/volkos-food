@@ -25,6 +25,10 @@ export function artworkFor(itemId: string): Artwork | null {
   return cells.get(itemId) ?? null;
 }
 
+// A drawing still to come, and the one that stands in for it: the app's own drawings that Astra makes (Sprint 14, the
+// «Agregar» menu and the recipe filters) show up as soon as `npm run atlas -- pack` puts them in the atlas.
+export const drawnOr = (id: string, meanwhile: string) => (cells.has(id) ? id : meanwhile);
+
 // Names of foods, each with the tray it suggests while a new food's name is typed (19/11). Only a suggestion for the
 // form: the drawing comes from the id.
 type KnownName = { aliases: string[]; family: FoodFamily };

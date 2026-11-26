@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { daysUntil, toDateInput } from '../src/utils/dates.ts';
-import { artworkFor, familyOf, guessByName } from '../src/utils/foodArtwork.ts';
+import { artworkFor, drawnOr, familyOf, guessByName } from '../src/utils/foodArtwork.ts';
 import { editableQuantity, formatQuantity, parseQuantity, quantityBadge, roundQuantity, stackOf } from '../src/utils/quantity.ts';
 import { badgeFor, formatMeasure, formatStock, splitRunningOut, stackFor, stockStatus, stockView, storedFromShown, toShown, toStored, trackOf } from '../src/domain/measures.ts';
 import { buildEntries, buildTable, OUT_GROUP } from '../src/utils/tableModel.ts';
@@ -85,7 +85,12 @@ test('a food\'s drawing comes from its id, never from its name', () => {
   assert.notEqual(artworkFor('oil').index, artworkFor('olive_oil').index, 'each food has its own');
   assert.equal(artworkFor('not_drawn_yet'), null);
   assert.equal(artworkFor('pumpkin'), null, 'butternut_squash since 22/11, with a drawing of its own');
-  assert.ok(artworkFor('orange') && artworkFor('frying_pan'), 'the icons of the menu');
+  assert.ok(artworkFor('orange') && artworkFor(drawnOr('recipe_book', 'frying_pan')), 'the icons of the menu');
+});
+
+test('a drawing still to come shows the one standing in for it, and itself once it is in the atlas', () => {
+  assert.equal(drawnOr('not_drawn_yet', 'egg'), 'egg');
+  assert.equal(drawnOr('egg', 'lemon'), 'egg');
 });
 
 test('typing a known name suggests its tray: the head noun wins', () => {
