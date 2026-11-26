@@ -1,0 +1,43 @@
+/* The orange that bounces (Loader.tsx). It lands squashed, stretches as it leaves the floor and slows at the top; its
+   shadow on the floor shrinks and fades while it is up. It shows a moment late, so a quick read never flashes it. */
+.loader {
+  display: grid; justify-items: center; gap: 12px; padding: 48px 16px; text-align: center;
+  animation: appear .3s ease-out .15s backwards;
+}
+.loader p { font-family: var(--font-display); font-size: 21px; line-height: 1.25; color: var(--ink); }
+.ball { position: relative; display: block; width: 64px; height: 114px; }
+.orange {
+  position: absolute; left: 0; bottom: 5px; width: 64px; height: 64px; transform-origin: 50% 100%;
+  animation: bounce .9s infinite;
+}
+.shadow {
+  position: absolute; left: 50%; bottom: 0; width: 52px; height: 12px; margin-left: -26px; border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(92 40 8 / .42), rgb(92 40 8 / 0));
+  animation: shadow .9s infinite;
+}
+
+/* Inline, next to its words, in a line of a form. */
+.inline { display: inline-flex; align-items: center; gap: 10px; padding: 0; }
+.inline p { font-family: var(--font-body); font-size: 15px; color: var(--ink-soft); }
+.inline .ball { width: 22px; height: 38px; }
+.inline .orange { bottom: 2px; width: 22px; height: 22px; }
+.inline .shadow { width: 18px; height: 5px; margin-left: -9px; }
+
+/* Its own, not global.css's fade-in: a CSS module renames the animations it names, so a global one never runs. */
+@keyframes appear { from { opacity: 0; } }
+@keyframes bounce {
+  0% { translate: 0 0; scale: 1.12 .88; animation-timing-function: cubic-bezier(.25, .7, .45, 1); }
+  14% { translate: 0 -12%; scale: .95 1.06; animation-timing-function: cubic-bezier(.3, .6, .5, 1); }
+  50% { translate: 0 -70%; scale: 1 1; animation-timing-function: cubic-bezier(.55, 0, .75, .45); }
+  88% { translate: 0 -10%; scale: .96 1.05; animation-timing-function: cubic-bezier(.5, 0, .9, .6); }
+  100% { translate: 0 0; scale: 1.12 .88; }
+}
+@keyframes shadow {
+  0%, 100% { scale: 1 1; opacity: 1; animation-timing-function: cubic-bezier(.25, .7, .45, 1); }
+  50% { scale: .5 .6; opacity: .35; animation-timing-function: cubic-bezier(.55, 0, .75, .45); }
+}
+
+/* Still, for whoever asks the system for less motion: the orange sits on its shadow. */
+@media (prefers-reduced-motion: reduce) {
+  .orange, .shadow { animation: none !important; }
+}

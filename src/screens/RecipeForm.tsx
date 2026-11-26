@@ -5,6 +5,7 @@ import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { IdInput } from '@/components/IdInput';
 import { pickPlateItems, RecipePlate } from '@/components/RecipePlate';
+import { Loader } from '@/components/Loader';
 import ui from '@/components/ui.module.css';
 import {
   DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS, RECIPE_GROUP_RULE_OPTIONS, RECIPE_MEAL_OPTIONS, RECIPE_OCCASION_OPTIONS, RECIPE_REQUIREMENT_OPTIONS,
@@ -195,11 +196,11 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
             <span>Puede que se haya borrado de la planilla.</span>
           </div>
         ) : !ready ? (
-          <div className={ui.notice} role="status">
-            {recipesStatus.error && !recipesStatus.loading
-              ? <>No pudimos leer tu recetario. <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => { void load('recipes', true); void load('items'); }}>Reintentar</button></>
-              : <><span className={ui.spinner} /> {editing || copying ? 'Trayendo la receta al día…' : 'Trayendo tu recetario al día…'}</>}
-          </div>
+          recipesStatus.error && !recipesStatus.loading ? (
+            <div className={ui.notice} role="status">
+              No pudimos leer tu recetario. <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => { void load('recipes', true); void load('items'); }}>Reintentar</button>
+            </div>
+          ) : <Loader inline label={editing || copying ? 'Trayendo la receta al día…' : 'Trayendo tu recetario al día…'} />
         ) : null}
         {problem || visibleErrors.length > 0 ? (
           <div className={ui.error} role="alert" ref={summary} tabIndex={-1}>

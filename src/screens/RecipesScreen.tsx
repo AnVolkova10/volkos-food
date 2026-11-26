@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { navigate, openPanel, previousScreen, useRoute } from '@/app/router';
 import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
+import { Loader } from '@/components/Loader';
 import ui from '@/components/ui.module.css';
 import { RECIPE_GROUP_LABELS } from '@/consts';
 import type { RecipeGroup } from '@/consts';
@@ -105,7 +106,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
             </div>
           ) : null}
 
-          {!status.loaded ? (status.loading ? <div className={page.loading} role="status"><span className={ui.spinner} /> Abriendo el recetario…</div> : null)
+          {!status.loaded ? (status.loading ? <Loader label="Abriendo el recetario…" /> : null)
             : recipes.length === 0 ? (
               <div className={page.empty}>
                 <RecipePlate className={page.emptyArt} items={ingredient ? [ingredient] : []} />

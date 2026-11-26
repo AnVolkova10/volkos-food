@@ -155,17 +155,12 @@
 .placeholder { display: grid; justify-items: center; gap: 14px; padding: 24px; text-align: center; animation: fade-in .4s ease-out; }
 .placeholder p:first-of-type { font-family: var(--font-display); font-size: 26px; }
 .placeholderArt { width: 96px; }
-.settingTable { display: flex; gap: 10px; }
-.settingTable i { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); opacity: .7; animation: bob 1s var(--ease) infinite alternate; }
-.settingTable i:nth-child(2) { animation-delay: .15s; }
-.settingTable i:nth-child(3) { animation-delay: .3s; }
 
 @keyframes lift-in { from { opacity: 0; } }
 @keyframes mat-in { from { transform: translateY(6%) translateZ(calc(var(--depth) * -1.7)) rotateX(52deg); } }
 @keyframes mat-in-flat { from { opacity: 0; transform: translateY(26px) scale(.97); } }
 @keyframes pop { from { opacity: 0; scale: .2; translate: 0 34%; } }
 @keyframes ping { 0% { transform: scale(1); opacity: .7; } 70%, 100% { transform: scale(2.6); opacity: 0; } }
-@keyframes bob { to { transform: translateY(-10px); opacity: .25; } }
 
 @media (max-width: 760px) {
   .toolbar { padding: 0 12px 8px; gap: 8px; }

@@ -6,6 +6,7 @@ import { Icon } from '@/components/Icon';
 import { IdInput } from '@/components/IdInput';
 import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
+import { Loader } from '@/components/Loader';
 import ui from '@/components/ui.module.css';
 import {
   CONTAINER_OPTIONS, COUNT_UNIT_OPTIONS, ITEM_CATEGORY_OPTIONS_BY_KIND, ITEM_DIET_OPTIONS, ITEM_KIND_OPTIONS, ITEM_MARKET_OPTIONS,
@@ -284,13 +285,13 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
 
   if (isEdit && !initialized) {
     const waitingFailed = (inventoryStatus.error && !inventoryStatus.loading) || (pricesStatus.error && !pricesStatus.loading);
+    if (!(itemsLoaded && !itemToEdit) && !waitingFailed) return <Loader label="Trayendo los datos al día…" />;
     return (
       <div className={forms.waiting} role="status">
-        {itemsLoaded && !itemToEdit ? <p>No encontramos ese alimento.</p>
-          : waitingFailed ? <>
-            <p>Para editar hace falta leer la planilla, y ahora no responde.</p>
-            <button type="button" className={ui.quiet} onClick={() => { void load('inventory', true); void load('itemPrices', true); }}>Reintentar</button>
-          </> : <><span className={ui.spinner} /><p>Trayendo los datos al día…</p></>}
+        {itemsLoaded && !itemToEdit ? <p>No encontramos ese alimento.</p> : <>
+          <p>Para editar hace falta leer la planilla, y ahora no responde.</p>
+          <button type="button" className={ui.quiet} onClick={() => { void load('inventory', true); void load('itemPrices', true); }}>Reintentar</button>
+        </>}
       </div>
     );
   }

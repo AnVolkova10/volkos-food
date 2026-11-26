@@ -5,6 +5,7 @@ import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import { RecipeStatePill } from '@/components/RecipeStatePill';
 import { Sheet } from '@/components/Sheet';
+import { Loader } from '@/components/Loader';
 import ui from '@/components/ui.module.css';
 import { DIFFICULTY_LABELS, RECIPE_FLAVOR_OPTIONS } from '@/consts';
 import { buildAvailableRecipes } from '@/domain/availability';
@@ -63,7 +64,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
         {back}
         <div className={book.book}>
           {availability.loading && !availability.fresh
-            ? <div className={page.loading} role="status"><span className={ui.spinner} /> Abriendo la receta…</div>
+            ? <Loader label="Abriendo la receta…" />
             : <div className={page.empty}><h2>No encontramos esa receta</h2><p>Puede que se haya archivado o que su identificador haya cambiado.</p></div>}
         </div>
       </div>
@@ -154,7 +155,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
             {notices.length > 0 ? <div className={ui.warning}><ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul></div> : null}
 
             <div className={styles.ingredients}>
-              {!recipeItemsStatus.loaded ? <div className={page.loading} role="status"><span className={ui.spinner} /> Trayendo los ingredientes…</div> : null}
+              {!recipeItemsStatus.loaded ? <Loader label="Trayendo los ingredientes…" /> : null}
               {main.length > 0 ? <RowsSection title={factor === 1 ? 'Ingredientes' : `Ingredientes para ${servings} ${servings === 1 ? 'porción' : 'porciones'}`} rows={main} entry={view} factor={factor} /> : null}
               {[...grouped.entries()].map(([groupId, groupRows]) => {
                 const group = describeGroup(groupId, groupRows, view);

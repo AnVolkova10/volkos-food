@@ -3,6 +3,7 @@ import type { CSSProperties } from 'react';
 import { openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
+import { Loader } from '@/components/Loader';
 import ui from '@/components/ui.module.css';
 import { useMatSettings } from '@/store/useMatSettings';
 import { useStore } from '@/store/useStore';
@@ -278,16 +279,13 @@ export function MatScreen() {
         data-tilted={(hasMat && !flat) || undefined}
       >
         {!loaded ? (
-          <div className={styles.placeholder} role="status">
-            {loadError && !loading ? <>
+          loadError && !loading ? (
+            <div className={styles.placeholder} role="status">
               <p>No pudimos traer tu cocina.</p>
               <p className={ui.hint}>{loadError.message}</p>
               <button type="button" className={ui.button} onClick={() => void loadAll(true)}><Icon name="refresh" size={18} /> Reintentar</button>
-            </> : <>
-              <span className={styles.settingTable} aria-hidden="true"><i /><i /><i /></span>
-              <p>Poniendo la mesa…</p>
-            </>}
-          </div>
+            </div>
+          ) : <Loader label="Poniendo la mesa…" />
         ) : entries.length === 0 ? (
           <div className={styles.placeholder}>
             <FoodVisual category="vegetable" className={styles.placeholderArt} />

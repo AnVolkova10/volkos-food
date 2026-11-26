@@ -513,7 +513,12 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - en una receta, el − y el + de las porciones se pueden tocar desde 6 px alrededor, y un «Hay» largo va abajo del nombre, a la derecha;
   - el buscador de la mesa tiene letra de 16 px en el celular;
   - probado en la app publicable con toques de verdad, en 390 × 844, 360 × 740 y la compu en 1536 × 740.
-- [ ] Un loader animado, lindo y profesional. Decidido el 26/11 (Ángela): la naranja del ícono, que salta. Uno solo para todo lo que espera la planilla, con su dibujo en un archivo propio para que Fable lo pueda rehacer; los botones siguen con su ruedita. No hay pantalla de carga al abrir. Compras sigue con su ruedita, porque no se toca.
+- [x] Un loader animado, lindo y profesional. Decidido el 26/11 (Ángela): la naranja del ícono, que salta. Uno solo para todo lo que espera la planilla, con su dibujo en un archivo propio para que Fable lo pueda rehacer; los botones siguen con su ruedita. No hay pantalla de carga al abrir. Compras sigue con su ruedita, porque no se toca. Hecho el 26/11 (`src/components/Loader.tsx` y su `.module.css`):
+  - la naranja salta, se aplasta al caer y su sombra se achica mientras está arriba. Aparece recién a los 0,15 s, así una lectura rápida no la llega a mostrar;
+  - está en la mesa sin copia guardada («Poniendo la mesa…», en lugar de los tres puntitos), en Recetas, en una receta y sus ingredientes, en Cocinar mientras trae el stock y en «Editar» un alimento. En el formulario de la receta va en chico, al lado de su texto;
+  - la naranja es una copia chica del dibujo de la mesa, de menos de 4 KB, que viaja dentro de la app: se ve al instante aunque los dibujos de la mesa todavía no hayan llegado;
+  - con «reducir movimiento», queda quieta sobre su sombra;
+  - probado en la app publicable con la planilla tardando 4 s, en el celular y en la compu.
 - [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. Aprobados el 26/11: «Mi cocina sobre la mesa: qué hay, qué falta y qué cocinar con eso.», la vista previa del link con la naranja sobre el crema y «volkosfood.», y que Google no la muestre en las búsquedas. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
   - la pestaña se llama «volkosfood», y la app instalada también;
   - el ícono es la naranja de la mesa (`docs/ilustraciones/dibujos/orange.webp`): sola en la pestaña, y sobre el crema de la app, con aire alrededor, en el celular (`public/icons/naranja-*`);

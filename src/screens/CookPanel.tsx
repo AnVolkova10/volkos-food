@@ -4,6 +4,7 @@ import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
+import { Loader } from '@/components/Loader';
 import ui from '@/components/ui.module.css';
 import { COOKABLE_AVAILABILITY_STATES } from '@/consts';
 import { buildAvailableRecipes } from '@/domain/availability';
@@ -161,14 +162,12 @@ export function CookPanel({ recipeId, factor = 1, onBusyChange, onClose }: CookP
   }
 
   if (!ready) {
-    return (
+    return inventoryStatus.error && !inventoryStatus.loading ? (
       <div className={forms.waiting} role="status">
-        {inventoryStatus.error && !inventoryStatus.loading ? <>
-          <p>Para descontar hace falta leer el stock de la planilla, y ahora no responde.</p>
-          <button type="button" className={ui.quiet} onClick={() => void load('inventory', true)}>Reintentar</button>
-        </> : <><span className={ui.spinner} /><p>Trayendo el stock al día…</p></>}
+        <p>Para descontar hace falta leer el stock de la planilla, y ahora no responde.</p>
+        <button type="button" className={ui.quiet} onClick={() => void load('inventory', true)}>Reintentar</button>
       </div>
-    );
+    ) : <Loader label="Trayendo el stock al día…" />;
   }
   if (!model.recipe) return <div className={forms.waiting}><p>No encontramos esa receta.</p></div>;
   if (!isCookable) return <div className={forms.waiting}><p>A esta receta todavía le falta algo. Mirá qué en su ficha.</p><button type="button" className={ui.quiet} onClick={onClose}>Volver</button></div>;
