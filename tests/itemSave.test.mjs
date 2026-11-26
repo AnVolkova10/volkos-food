@@ -115,3 +115,15 @@ test('a new food goes at the end, with its stock and its prices', () => {
   assert.deepEqual(shown.items.at(-1), { market: [], storage: '', diet: [], low: 0, notes: '', active: true, track: '', container: '', content: null, ...payload.item });
   assert.deepEqual(shown.inventory.at(-1), { itemId: 'tomato', quantity: 3, dueDate: '', updatedAt: '2026-11-25T12:00:00.000Z', active: true, state: '' });
 });
+
+// Sprint 11, backend 25: a recipe also names the food it leaves to keep, and a new id reaches it, both ways.
+test('a recipe that leaves the food to keep follows its new id; one that does not stays as it was', () => {
+  const recipe = (id, yieldItemId) => ({ id, name: id, yieldItemId, yieldQuantity: yieldItemId ? 4 : null });
+  const data = { ...kitchenData(), recipes: [recipe('rice_batch', 'rice'), recipe('omelette', 'egg'), recipe('salad', '')] };
+  const shown = writeFood(data, 'rice', applySave(readFood(data, 'rice'), { originalId: 'rice', item: { id: 'white_rice' } }, '2026-11-25T12:00:00.000Z'));
+  assert.deepEqual(shown.recipes.map(entry => [entry.id, entry.yieldItemId]), [['rice_batch', 'white_rice'], ['omelette', 'egg'], ['salad', '']]);
+  const back = writeFood(shown, 'white_rice', readFood(data, 'rice'));
+  assert.deepEqual(back.recipes, data.recipes);
+  // Without recipes in the data (an older caller), nothing about them is added.
+  assert.equal('recipes' in writeFood(kitchenData(), 'rice', readFood(kitchenData(), 'rice')), false);
+});

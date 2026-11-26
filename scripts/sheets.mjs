@@ -44,7 +44,7 @@ export const KEYS = {
 };
 // Where an id is written: renaming one rewrites all of these cells in the same call, so nothing points to the old id.
 export const REFERENCES = {
-  Items: [['Items', 'id'], ['Inventory', 'itemId'], ['ItemPrices', 'itemId'], ['RecipeItems', 'itemId']],
+  Items: [['Items', 'id'], ['Inventory', 'itemId'], ['ItemPrices', 'itemId'], ['RecipeItems', 'itemId'], ['Recipes', 'yieldItemId']],
   Recipes: [['Recipes', 'id'], ['RecipeItems', 'recipeId']],
 };
 // Columns the backend stopped asking for in version 20 (docs/AUDITORIA_PLANILLA.md): layout removes them, data and all.

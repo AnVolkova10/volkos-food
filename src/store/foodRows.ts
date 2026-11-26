@@ -1,9 +1,10 @@
 // The rows of one food as the app keeps them: its catalogue row, its active stock row and its active prices. A save of
 // a food (saveItem, version 24) changes them together: this is how its effect is shown before the sheet answers, how
 // the answer replaces it, and how it is undone if the sheet refuses it.
-import type { AddItemPayload, InventoryItem, Item, ItemPrice, RecipeItem, SaveItemPayload, SaveItemResponseData } from '@/types';
+import type { AddItemPayload, InventoryItem, Item, ItemPrice, Recipe, RecipeItem, SaveItemPayload, SaveItemResponseData } from '@/types';
 
-export type FoodData = { items: Item[]; inventory: InventoryItem[]; itemPrices: ItemPrice[]; recipeItems: RecipeItem[] };
+// `recipes`, when there, for what a recipe leaves to keep (backend 25): it names a food by its id too.
+export type FoodData = { items: Item[]; inventory: InventoryItem[]; itemPrices: ItemPrice[]; recipeItems: RecipeItem[]; recipes?: Recipe[] };
 export type FoodRows = { item: Item | null; stock: InventoryItem | null; prices: ItemPrice[] };
 
 const ITEM_DEFAULTS = { market: [], storage: '', diet: [], low: 0, notes: '', active: true, track: '', container: '', content: null } as const;
@@ -50,7 +51,15 @@ export function writeFood(data: FoodData, id: string, rows: FoodRows): FoodData 
     return [replacement];
   });
 
-  return { items, inventory, itemPrices: [...kept, ...wanted.filter(price => !placed.has(price))], recipeItems: rename(data.recipeItems) };
+  // A recipe that leaves this food to keep follows its new id, as the sheet does.
+  const recipes = data.recipes && next !== id
+    ? data.recipes.map(recipe => (recipe.yieldItemId === id ? { ...recipe, yieldItemId: next } : recipe))
+    : data.recipes;
+
+  return {
+    items, inventory, itemPrices: [...kept, ...wanted.filter(price => !placed.has(price))], recipeItems: rename(data.recipeItems),
+    ...(recipes ? { recipes } : {}),
+  };
 }
 
 // The food as a save leaves it: the columns, the stock and the prices it sends over what it had.

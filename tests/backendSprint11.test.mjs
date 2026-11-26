@@ -121,3 +121,16 @@ test('the request of before version 25, without `produced`, works as always', ()
   assert.deepEqual(response.data.inventory.map(entry => [entry.itemId, entry.quantity]), [['egg', 20]]);
   assert.equal(stockOf(backend, 'hummus')[0].quantity, 100);
 });
+
+test('a food that changes its id takes the recipes that leave it along, with saveItem and with updateItem', () => {
+  const tabs = withHummus();
+  edit(tabs.Recipes, { id: 'make_hummus' }, { yieldItemId: 'hummus', yieldQuantity: 250 });
+  const backend = loadBackend({ tabs });
+  assert.equal(backend.post('saveItem', { originalId: 'hummus', item: { id: 'chickpea_hummus' } }).ok, true);
+  assert.equal(recipe(backend, 'make_hummus').yieldItemId, 'chickpea_hummus');
+  assert.equal(stockOf(backend, 'chickpea_hummus')[0].quantity, 100);
+  const legacy = backend.post('updateItem', { originalId: 'chickpea_hummus', id: 'hummus_casero', name: 'Hummus', kind: 'prep', cat: 'cooked', unit: 'g', track: 'measure', container: 'plastic flask', content: 250, low: 0, active: true });
+  assert.equal(legacy.ok, true, JSON.stringify(legacy.errors));
+  assert.equal(recipe(backend, 'make_hummus').yieldItemId, 'hummus_casero');
+  assert.equal(bootstrapRecipe(backend, 'make_hummus').yieldItemId, 'hummus_casero');
+});

@@ -252,10 +252,12 @@ function findItemRows(sheet, headerMap, itemId) {
   return rows;
 }
 
+// Every cell that names a food by its id. Since version 25 a recipe also names what it leaves to keep.
 function replaceItemIdReferences(spreadsheet, previousItemId, nextItemId) {
   replaceSheetFieldValue(spreadsheet, INVENTORY_SHEET_NAME, INVENTORY_HEADERS, 'itemId', previousItemId, nextItemId);
   replaceSheetFieldValue(spreadsheet, ITEM_PRICES_SHEET_NAME, ITEM_PRICES_HEADERS, 'itemId', previousItemId, nextItemId);
   replaceSheetFieldValue(spreadsheet, RECIPE_ITEMS_SHEET_NAME, RECIPE_ITEMS_HEADERS, 'itemId', previousItemId, nextItemId);
+  replaceSheetFieldValue(spreadsheet, RECIPES_SHEET_NAME, RECIPES_HEADERS, 'yieldItemId', previousItemId, nextItemId);
 }
 
 function replaceSheetFieldValue(spreadsheet, sheetName, headers, field, previousValue, nextValue) {

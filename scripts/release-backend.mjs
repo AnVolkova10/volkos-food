@@ -38,6 +38,7 @@ const TEST_DESCRIPTION = 'temporal: prueba antes de pasar la app';
 const ZZ_ITEM = 'zz_prueba';
 const ZZ_ITEM_2 = 'zz_prueba_2';
 const ZZ_ITEM_3 = 'zz_prueba_3';
+const ZZ_ITEM_4 = 'zz_prueba_4';
 const ZZ_RECIPE = 'zz_prueba_receta';
 const ZZ_RECIPE_2 = 'zz_prueba_receta_2';
 const USAGE = `Usage: npm run backend:release -- <command>
@@ -253,6 +254,10 @@ export const WRITES = [
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { yieldItemId: ZZ_ITEM_3, yieldQuantity: 0 } }, r => !r.ok && firstError(r) === 'invalid_number'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { yieldItemId: ZZ_ITEM_3, yieldQuantity: 2 } }, r => r.ok && r.data.recipe.yieldItemId === ZZ_ITEM_3 && r.data.recipe.yieldQuantity === 2],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { name: 'ZZ receta 3' } }, r => r.ok && r.data.recipe.yieldItemId === ZZ_ITEM_3 && r.data.recipe.yieldQuantity === 2],
+  // A food that changes its id takes the recipe that leaves it along, and back.
+  ['saveItem', { originalId: ZZ_ITEM_3, item: { id: ZZ_ITEM_4 } }, r => r.ok && r.data.item.id === ZZ_ITEM_4],
+  ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { name: 'ZZ receta 3b' } }, r => r.ok && r.data.recipe.yieldItemId === ZZ_ITEM_4],
+  ['saveItem', { originalId: ZZ_ITEM_4, item: { id: ZZ_ITEM_3 } }, r => r.ok && r.data.item.id === ZZ_ITEM_3],
   ['consumeInventory', { recipeId: ZZ_RECIPE_2, consumptions: [], produced: [{ itemId: ZZ_ITEM_3, quantity: 2, unit: 'unit' }] }, r => r.ok && stockIn(r, ZZ_ITEM_3)?.quantity === 3],
   ['consumeInventory', { recipeId: ZZ_RECIPE_2, consumptions: [{ itemId: ZZ_ITEM_3, quantity: 9, unit: 'unit' }], produced: [{ itemId: ZZ_ITEM_3, quantity: 1, unit: 'unit' }] }, r => !r.ok && firstError(r) === 'not_enough_stock'],
   ['consumeInventory', { recipeId: ZZ_RECIPE_2, consumptions: [{ itemId: ZZ_ITEM_3, quantity: 1, unit: 'unit' }], produced: [{ itemId: ZZ_ITEM_2, quantity: 250, unit: 'g' }, { itemId: ZZ_ITEM }] }, r => r.ok && stockIn(r, ZZ_ITEM_3)?.quantity === 2 && stockIn(r, ZZ_ITEM_2)?.quantity === 250 && stockIn(r, ZZ_ITEM)?.state === 'ok'],
@@ -316,6 +321,10 @@ function cleanup() {
     ['ItemPrices', `itemId=${ZZ_ITEM_3}`, '--all', '--force'],
     ['Inventory', `itemId=${ZZ_ITEM_3}`, '--force'],
     ['Items', `id=${ZZ_ITEM_3}`, '--force'],
+    // Only if the rename back of version 25's check did not happen.
+    ['ItemPrices', `itemId=${ZZ_ITEM_4}`, '--all', '--force'],
+    ['Inventory', `itemId=${ZZ_ITEM_4}`, '--force'],
+    ['Items', `id=${ZZ_ITEM_4}`, '--force'],
   ];
   for (const [tab, ...selector] of rows) {
     const preview = runSheets(['delete', tab, ...selector]);
