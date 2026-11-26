@@ -11,6 +11,7 @@ import {
 } from '@/consts';
 import { GROUP_RULE_COUNT, countWord, groupHeading, takesMore } from '@/domain/groups';
 import { unitLabel } from '@/utils/quantity';
+import { useRecipeStaples } from '@/store/useRecipeStaples';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeItemGroupRule, RecipeRequirement } from '@/types';
 import {
@@ -82,6 +83,9 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
   // Every food, archived ones too, so a recipe being edited still names what it had.
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
   const activeRecipeIds = useMemo(() => new Set(recipes.filter(recipe => recipe.active).map(recipe => recipe.id)), [recipes]);
+  // Salt, oil and garlic, or what was chosen in Ajustes on this device.
+  const stapleIds = useRecipeStaples(state => state.ids);
+  const staples = useMemo(() => stapleIds.map(id => itemById.get(id)).filter((item): item is Item => Boolean(item?.active)), [itemById, stapleIds]);
   const selectedIds = useMemo(() => new Set(form.recipeItems.map(row => row.itemId)), [form.recipeItems]);
   // The id is typed, in English; an edit keeps the recipe's.
   const effectiveForm = { ...form, id: recipeId ?? form.id };
@@ -223,7 +227,9 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
 
         <div className={forms.group}>
           <span className={ui.label}>Qué lleva</span>
-          <FoodFinder key={finderKey} items={activeItems} selectedIds={selectedIds} onPick={toggleItem} label="Buscar qué lleva la receta" kinds onNew={askNewFood} />
+          <FoodFinder key={finderKey} items={activeItems} selectedIds={selectedIds} onPick={toggleItem} label="Buscar qué lleva la receta" kinds onNew={askNewFood}>
+            {staples.length > 0 ? <AtHand items={staples} selectedIds={selectedIds} onPick={toggleItem} /> : null}
+          </FoodFinder>
           {form.recipeItems.length > 0 ? (
             <div className={forms.rows}>
               {form.recipeItems.map(row => (
@@ -282,6 +288,20 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
         </>}
       </div>
     </form>
+  );
+}
+
+// What goes in almost every recipe, small, to put in or take out with a tap (Ángela, 24/11, for the salt).
+function AtHand({ items, selectedIds, onPick }: { items: Item[]; selectedIds: ReadonlySet<string>; onPick: (item: Item) => void }) {
+  return (
+    <div className={forms.atHand} role="group" aria-label="A mano">
+      <span className={forms.atHandLabel} aria-hidden="true">A mano</span>
+      {items.map(item => (
+        <button key={item.id} type="button" className={`${ui.chip} ${forms.atHandChip}`} aria-pressed={selectedIds.has(item.id)} onClick={() => onPick(item)}>
+          <FoodVisual className={forms.atHandArt} id={item.id} category={item.cat} kind={item.kind} />{item.name}
+        </button>
+      ))}
+    </div>
   );
 }
 

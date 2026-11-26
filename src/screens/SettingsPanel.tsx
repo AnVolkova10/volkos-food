@@ -7,9 +7,10 @@ import ui from '@/components/ui.module.css';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import { QUICK_MINUTES } from '@/domain/randomRecipe';
 import { useRandomSettings } from '@/store/useRandomSettings';
+import { useRecipeStaples } from '@/store/useRecipeStaples';
 import { RESOURCE_KEYS, selectSyncing, useStore } from '@/store/useStore';
 import type { ResourceKey } from '@/store/useStore';
-import type { DataIssue } from '@/types';
+import type { DataIssue, Item } from '@/types';
 import { timeAgo } from '@/utils/dates';
 import styles from './SettingsPanel.module.css';
 
@@ -71,6 +72,36 @@ function RandomSection() {
         <input type="checkbox" checked={quick} onChange={event => change({ quick: event.target.checked })} />
         Rápidas: {QUICK_MINUTES} minutos o menos
       </label>
+    </section>
+  );
+}
+
+// What the recipe form keeps at hand above its finder (Ángela, 25/11: salt, oil and garlic). Like the dice's checks,
+// for this device.
+function AtHandSection({ items }: { items: Item[] }) {
+  const { ids, change } = useRecipeStaples();
+  const active = items.filter(item => item.active);
+  const chosen = ids.map(id => active.find(item => item.id === id)).filter((item): item is Item => Boolean(item));
+  const others = active.filter(item => !ids.includes(item.id)).sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return (
+    <section>
+      <div className={styles.heading}><h3>A mano en las recetas</h3></div>
+      <p className={ui.hint}>Van arriba del buscador de la receta, para sumarlos con un toque. Valen para este dispositivo.</p>
+      {chosen.length > 0 ? (
+        <ul className={styles.list} style={{ marginTop: 10 }}>
+          {chosen.map(item => (
+            <li key={item.id}>
+              <FoodVisual className={styles.art} id={item.id} category={item.cat} kind={item.kind} />
+              <span className={styles.grow}><strong>{item.name}</strong></span>
+              <button type="button" className={ui.icon} aria-label={`Sacar ${item.name}`} onClick={() => change(ids.filter(id => id !== item.id))}><Icon name="close" size={18} /></button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <select className={ui.select} style={{ marginTop: 10 }} value="" aria-label="Sumar algo a mano" onChange={event => { if (event.target.value) change([...ids, event.target.value]); }}>
+        <option value="">Sumar otro…</option>
+        {others.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </select>
     </section>
   );
 }
@@ -168,6 +199,8 @@ export function SettingsPanel() {
       ) : null}
 
       <RandomSection />
+
+      <AtHandSection items={state.items} />
 
       <WriteKeySection notify={state.notify} reload={() => void state.loadAll(true)} />
 

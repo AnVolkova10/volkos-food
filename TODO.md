@@ -324,7 +324,9 @@ Trabajo: app, y una versión del backend para las preparaciones que se producen.
   - lo que se mide en gramos o mililitros y no está en ninguna receta queda vacío hasta el Sprint 13, porque 1 sería 1 gramo.
 
   Hecho el 25/11 (`suggestedQuantity`, en `src/screens/recipeFormModel.ts`). Cuentan solo las recetas activas, y una receta con el alimento en dos filas cuenta el total, como en todo lo demás. Los insumos tampoco llevan cantidad de entrada, porque al cocinar no se descuentan. Probado con la cocina de hoy: limón 0,5; manteca 10 g; leche 50 ml; crema 150 ml; tomate, arroz y ajo, 1; la sal y la sartén, sin cantidad. Un alimento creado desde la receta (punto 1) arranca igual.
-- [ ] Básicos a mano en el formulario de la receta: la sal y los que se elijan, en chico, para sumarlos con un clic sin buscarlos (Ángela, 24/11, por la sal que va en casi todas las recetas). Decidido el 25/11: sal, aceite y ajo (Ángela). Los utensilios no, porque son pocos y se eligen fácil en «Utensilios». Se cambian en Ajustes, en cada dispositivo.
+- [x] Básicos a mano en el formulario de la receta: la sal y los que se elijan, en chico, para sumarlos con un clic sin buscarlos (Ángela, 24/11, por la sal que va en casi todas las recetas). Decidido el 25/11: sal, aceite y ajo (Ángela). Los utensilios no, porque son pocos y se eligen fácil en «Utensilios». Se cambian en Ajustes, en cada dispositivo.
+
+  Hecho el 25/11: «A mano», arriba del buscador, con un chip chico por alimento y su dibujo. Un toque lo suma con su cantidad (punto 3) y otro lo saca; el chip se marca mientras está en la receta. En Ajustes, «A mano en las recetas» los lista con una cruz para sacarlos y un desplegable para sumar otro (`src/store/useRecipeStaples.ts`). Probado en compu y en celular, también después de recargar.
 - [ ] Al cocinar, «agregar algo más»: sumar un alimento que la receta no lleva, para descontarlo (pedido de Ángela, 19/11; estaba en el backlog). Decidido el 25/11:
   - el mismo buscador de la receta, sin lo que la receta ya lleva;
   - lo elegido va en «Algo más», con su cantidad, y se descuenta con el resto en el mismo pedido;

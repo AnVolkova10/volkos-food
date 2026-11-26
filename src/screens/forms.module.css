@@ -61,6 +61,12 @@
 .finder { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--well); }
 .finderBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .finderBar input { flex: 1 1 160px; min-height: 40px; }
+/* Salt, oil and garlic at hand, small, above the finder (Ángela, 24/11 and 25/11). */
+.atHand { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.atHandLabel { margin-right: 2px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint); }
+.atHandChip { min-height: 32px; padding: 0 12px 0 6px; font-size: 13px; }
+.atHandArt { width: 22px; }
+
 /* «Tipo | Lugar» and the pills of each tray or place, sliding sideways when they do not fit (Ángela, 25/11). */
 .division { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .division > [role='radiogroup']:first-child { flex: none; }
