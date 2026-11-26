@@ -5,7 +5,7 @@ import type { Item } from '@/types';
 import { familyOf } from '../utils/foodArtwork.ts';
 import type { FoodFamily } from '../utils/foodArtwork.ts';
 import { FAMILY_LABELS, FAMILY_ORDER } from '../utils/tableModel.ts';
-import { foodSearchText, nameHas, searchNeedle } from '../utils/text.ts';
+import { foodSearchText, nameHas, normalizeText, searchNeedle } from '../utils/text.ts';
 
 export type FinderKind = 'food' | 'tool' | 'supply';
 export type FinderDivision = 'family' | 'storage';
@@ -21,12 +21,14 @@ export function finderKindOf(item: Pick<Item, 'kind'>): FinderKind {
 
 const byName = (a: Item, b: Item) => a.name.localeCompare(b.name, 'es');
 
-// By name, id or category; the ones found by name first.
+// By name, id or category; the ones found by name first, and among them the ones whose name starts with it: Enter on
+// «limon» takes the lemon, not the lemon and pepper seasoning.
 export function searchFinder(items: Item[], search: string): Item[] {
   const needle = searchNeedle(search);
+  const rank = (item: Item) => (normalizeText(item.name).startsWith(needle) ? 0 : nameHas(item, needle) ? 1 : 2);
   return items
     .filter(item => foodSearchText(item, item.cat).includes(needle))
-    .sort((a, b) => Number(!nameHas(a, needle)) - Number(!nameHas(b, needle)) || byName(a, b));
+    .sort((a, b) => rank(a) - rank(b) || byName(a, b));
 }
 
 // The trays or the places of the mesa, in its order. What ran out stays in its own tray: here there is no «Se terminó».

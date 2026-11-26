@@ -150,6 +150,11 @@ Las 34 filas de hoy, con la misma cantidad en la medida nueva. Lo que va por est
 
 En «¡Buen provecho!» aparece lo que va por estado y usa la receta (la manteca, la sal), con un toque para marcar «queda poco» o «no hay». Lo que se cuenta o se mide ya se descontó solo.
 
+Desde el Sprint 11 (25/11), al cocinar también se puede:
+
+- sumar algo que la receta no lleva («Agregar algo más»): se descuenta en su medida, como lo de la receta, y si va por estado aparece en «¿Quedó poco de algo?»;
+- guardar lo que la receta deja, como el hummus: se marca como en la ficha, en potes de 250 g de a ¼, y la planilla lo suma en gramos. Lo que va por estado queda en «hay».
+
 ## Qué se puede cocinar (E16)
 
 Acordado el 19/11. Se cuenta lo obligatorio que falta: un alimento, algo por estado, un utensilio o un grupo «uno de» sin ninguna opción.

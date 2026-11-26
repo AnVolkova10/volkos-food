@@ -61,6 +61,11 @@ test('a search looks everywhere, the ones found by name first, and no pill is on
   assert.deepEqual(searchFinder(ITEMS, 'sal').map(item => item.name), ['Sal']);
 });
 
+test('a name that starts with the search goes before one that only has it: Enter on «limon» takes the lemon', () => {
+  const lemons = [food('lemon_and_pepper_seasoning', 'Condimento de limón y pimienta', 'seasoning', 'top right counter'), food('lemon', 'Limón', 'fruit', 'fridge'), food('limoncello', 'Licor', 'drink', 'fridge')];
+  assert.deepEqual(searchFinder(lemons, 'limon').map(item => item.name), ['Limón', 'Condimento de limón y pimienta', 'Licor']);
+});
+
 test('a search among the foods also finds a utensil or a supply, instead of offering to create it', () => {
   assert.deepEqual(names(view({ search: 'sarten' }).groups[0]), ['Sartén']);
   assert.deepEqual(names(finderView(ITEMS, { kind: 'tool', search: 'papel', division: 'family', group: null }, STORAGE).groups[0]), ['Papel aluminio']);

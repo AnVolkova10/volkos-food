@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 24 (25/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 25 (25/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -337,13 +337,21 @@ Trabajo: app, y una versión del backend para las preparaciones que se producen.
   - la cantidad arranca como un ingrediente nuevo de receta (punto 3), multiplicada por las porciones que se cocinan, y se saca con una cruz;
   - si no alcanza el stock, avisa como con lo de la receta y no descuenta nada;
   - lo que va por estado aparece después en «¿Quedó poco de algo?», aunque dijera «no hay», porque se acaba de usar;
-  - en el buscador, Enter suma el primero que encontró y deja la búsqueda vacía para el siguiente. Antes, en la receta, Enter mandaba el formulario; al cocinar habría descontado;
+  - en el buscador, Enter suma el primero que encontró y deja la búsqueda vacía para el siguiente. Antes, en la receta, Enter mandaba el formulario; al cocinar habría descontado. Va primero lo que empieza con lo escrito: «limon» trae el limón y no el condimento de limón y pimienta;
   - de paso, las cantidades al cocinar dicen «1 porción» y no «1 porciones».
-- [ ] Preparaciones que se producen al cocinar y suman al stock (Notion, 24/11; estaba en el backlog). Por ejemplo, al terminar el hummus se marca cuántas porciones salieron y se suman al «Hummus de garbanzo», que hoy se carga a mano. La línea «y + que reste porciones» de esa nota es el − y el + de la ficha, que pasó al Sprint 10. Decidido el 25/11:
+- [x] Preparaciones que se producen al cocinar y suman al stock (Notion, 24/11; estaba en el backlog). Por ejemplo, al terminar el hummus se marca cuántas porciones salieron y se suman al «Hummus de garbanzo», que hoy se carga a mano. La línea «y + que reste porciones» de esa nota es el − y el + de la ficha, que pasó al Sprint 10. Decidido el 25/11:
   - en la receta, en «Más detalles», qué deja para guardar y cuánto rinde;
   - al cocinarla, el panel la suma con lo que rinde (el doble si se cocina para 2), y se corrige con − y +. El descuento y lo que se suma van en un solo pedido: versión 25 del backend;
   - el hummus se guarda en gramos, en potes de 250 g: se marca en potes, de a ¼, como en la ficha, hasta que el Sprint 13 dé porciones a lo que se mide en gramos;
   - una tanda de hummus rinde 1 pote, y se cambia en la receta. Claude lo carga por la API.
+
+  Hecho el 25/11 (`src/domain/yield.ts`). Versión 25 publicada con el procedimiento de siempre: la implementación temporal sumó a Recetas las columnas `yieldItemId` y `yieldQuantity`; pasaron las escrituras de prueba, ahora también con lo que se suma al cocinar; después, limpieza y comparación con el backup del principio: cambiaron la fecha de la salsa de soja y las dos columnas nuevas, vacías. Cómo queda:
+  - en «Más detalles», «Deja para guardar»: el alimento, con las preparaciones primero, y cuánto rinde como lo muestra su ficha. La página de la receta lo muestra abajo de los ingredientes;
+  - al cocinarla, «Se suma a tu cocina» arranca en lo que rinde por las porciones elegidas y se corrige con − y +. «Cociné esto» descuenta y suma en un solo pedido: si algo falla, no escribe nada;
+  - lo que va por estado queda en «hay». Un alimento sin fila de stock recibe una nueva. El vencimiento no se toca;
+  - si cambia el identificador del alimento, la receta lo sigue, como el stock, los precios y los ingredientes. Lo encontró la revisión antes de publicar y va en la misma versión, con su test y su prueba en Google;
+  - la receta del hummus deja 1 pote de 250 g. Se cargó por la API el 25/11, después de publicar la versión, con backup antes y comparación después: cambiaron esas dos celdas y nada más;
+  - probado en la app publicable, en compu y en celular, con la cocina del backup de hoy: cada vez que se cocinó, el hummus sumó lo marcado (1 pote, 250 g; 1,5 potes, 375 g), y los ingredientes se descontaron en el mismo pedido.
 
 ## Sprint 12 - Diseño de Recetas y Compras
 
