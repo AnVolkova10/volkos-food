@@ -431,7 +431,7 @@ Trabajo: el modelo de medidas, en la app, en los datos y quizás en el backend. 
 Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
 
 - [x] Que la cantidad sea exacta y no termine en 3. Sigue pasando (24/11): lo que se mide se carga en envases de a ¼, y 4 panes de un paquete de 6 no se pueden escribir exactos. El pan de pancho quedó en 3,996 (0,666 × 6) y se ve «0,67 paquetes». Hecho el 26/11:
-  - lo que se mide de a uno (unidades, porciones, dientes) se escribe de a uno en la ficha, el formulario y «Lo comprado», con los envases al lado: «4 porciones · 0,67 paquetes». En Compras, la bolsa dice cuánto queda de la misma forma;
+  - lo que se mide de a uno (unidades, porciones, dientes) se escribe de a uno en la ficha, el formulario y «Lo comprado», con los envases al lado: «4 porciones · 0,67 paquetes». La bolsa de Compras sigue diciendo cuánto queda en envases, como antes, porque Ángela pidió no tocar Compras;
   - «Lo comprado» propone piezas enteras: 4 panes y un paquete son 10, y no 1,667 paquetes que se guardaban como 10,002;
   - una sola regla para leer piezas: un número a menos de un milésimo de envase de uno entero es ese entero. Una mitad o un tercio de verdad quedan como están;
   - si en el formulario se cambia la medida entre piezas y gramos, las cantidades se pasan solas: 4 panes son 0,667 paquetes de 6;
@@ -441,6 +441,7 @@ Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
   - la medida nueva «unidades», que va de a uno como las porciones y los dientes;
   - pasaron a unidades el pan de pancho, las salchichas, las salchichas veganas, los dos caldos y la Sopa Quick (Ángela, 26/11). Los números quedaron iguales: una porción era un pan, un cubo o un sobre, y ninguna receta los usa todavía;
   - la ficha dice «4 unidades» con «0,67 paquetes» abajo, y los caldos «12 unidades» con «1 cajita»;
+  - un alimento nuevo que pasa a «Se mide» arranca en gramos, como antes; «unidades» se elige en «Medida». La revisión del cierre encontró que arrancaba en unidades, y se arregló el mismo día;
   - se cambió en la planilla después de publicar la app que las entiende, con backup antes. La comparación después mostró solo esas seis celdas.
 - [x] Cuánto es una porción de lo que se mide en gramos o mililitros, para que el − y el + de la ficha vayan de a una porción también ahí: por ejemplo, 1 kg en 5 porciones de 200 g, que de 0,6 baja a 0,4 (Ángela, 24/11). Es un dato nuevo de cada alimento. También sirve para que un ingrediente nuevo arranque en una porción (Sprint 11). Hecho el 26/11:
   - el formulario la pide para lo que se mide en gramos o mililitros, debajo de «Viene en»: «1 porción = 200 g». Es opcional, y la ficha la muestra junto al envase («kg de 1 kg · porción de 200 g»);

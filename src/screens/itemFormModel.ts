@@ -1,7 +1,7 @@
 // Rules of the food form: validation and the payloads the backend expects. A measured food is typed in containers
 // (its stock and its minimum) and saved in its measure, with the size of the container the form says; what is measured
 // one at a time (units, portions, cloves) is typed in whole pieces, as it is saved (Sprint 13, 26/11).
-import { NON_PURCHASABLE_ITEM_KINDS } from '../consts/index.ts';
+import { CONTAINER_OPTIONS, COUNT_UNIT_OPTIONS, JAR_OPTIONS, MEASURE_UNIT_OPTIONS, NON_PURCHASABLE_ITEM_KINDS } from '../consts/index.ts';
 import { isPieceMeasure, stockStatus, storedFromShown, trackOf, wholeIfHair } from '../domain/measures.ts';
 import type {
   AddItemPayload,
@@ -88,6 +88,26 @@ export const INITIAL_FORM_VALUES: ItemFormValues = {
 
 // The unit each way of following a food starts with.
 export const DEFAULT_UNIT_BY_TRACK: Record<ItemTrack, string> = { count: 'unit', measure: 'g', state: 'unit' };
+
+const isOptionOf = (options: FieldOption[], value: string) => options.some(option => option.value === value);
+
+// Switching how a food is followed brings a unit and a container that fit it, keeping what still does. Counted in
+// units is not measured in units: a new food starts counted in units, and «Se mide» starts it in grams, as before
+// Sprint 13; «unidades» is picked in «Medida». Counted in portions stays in portions.
+export function trackFields(current: ItemFormValues, track: ItemTrack): Partial<ItemFormValues> {
+  if (track === current.track) return {};
+  if (track === 'measure') {
+    return {
+      track,
+      unit: current.unit !== 'unit' && isOptionOf(MEASURE_UNIT_OPTIONS, current.unit) ? current.unit : DEFAULT_UNIT_BY_TRACK.measure,
+      container: isOptionOf(CONTAINER_OPTIONS, current.container) ? current.container : 'package',
+    };
+  }
+  if (track === 'state') {
+    return { track, container: isOptionOf(JAR_OPTIONS, current.container) ? current.container : '' };
+  }
+  return { track, unit: isOptionOf(COUNT_UNIT_OPTIONS, current.unit) ? current.unit : DEFAULT_UNIT_BY_TRACK.count, container: '' };
+}
 
 // Tools are there or not: they are counted, whatever the form says.
 export function effectiveTrack(form: Pick<ItemFormValues, 'kind' | 'track'>): ItemTrack {

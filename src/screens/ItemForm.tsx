@@ -21,9 +21,9 @@ import { capitalize, normalizeText } from '@/utils/text';
 import { useItemDrafts } from './itemDrafts';
 import {
   buildEditFormValues, buildPricesByMarket, buildSaveItemPayload, createInitialPriceFormValue, createOptionsFromValues,
-  DEFAULT_UNIT_BY_TRACK, effectiveTrack, getExistingListOptions, getExistingSingleValueOptions, INITIAL_FORM_VALUES,
+  effectiveTrack, getExistingListOptions, getExistingSingleValueOptions, INITIAL_FORM_VALUES,
   isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf, retypedAmount, storedAmount,
-  takesPortion, toggleMultiValue, typedInPieces, updateDefaultPriceUnits, validateItemForm,
+  takesPortion, toggleMultiValue, trackFields, typedInPieces, updateDefaultPriceUnits, validateItemForm,
 } from './itemFormModel';
 import type { ItemFormValues, ItemPriceFormValue } from './itemFormModel';
 import forms from './forms.module.css';
@@ -478,21 +478,6 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
   );
 }
 
-// Switching how a food is followed brings a unit and a container that fit it, keeping what still does.
-function trackFields(current: ItemFormValues, track: ItemTrack): Partial<ItemFormValues> {
-  if (track === current.track) return {};
-  if (track === 'measure') {
-    return {
-      track,
-      unit: hasOption(MEASURE_UNIT_OPTIONS, current.unit) ? current.unit : DEFAULT_UNIT_BY_TRACK.measure,
-      container: hasOption(CONTAINER_OPTIONS, current.container) ? current.container : 'package',
-    };
-  }
-  if (track === 'state') {
-    return { track, container: hasOption(JAR_OPTIONS, current.container) ? current.container : '' };
-  }
-  return { track, unit: hasOption(COUNT_UNIT_OPTIONS, current.unit) ? current.unit : DEFAULT_UNIT_BY_TRACK.count, container: '' };
-}
 
 function ChipsField({ label, values, options, onChange }: { label: string; values: string[]; options: FieldOption[]; onChange: (values: string[]) => void }) {
   return (
