@@ -93,9 +93,10 @@
 @keyframes tick-in { from { scale: 0; } }
 
 @media (max-width: 760px) {
-  /* The row runs to the cloth's edges and fades at the right, so it reads as one that slides. */
+  /* The row runs to the screen's edges and fades at the right, so it reads as one that slides. Since Sprint 12 it lies
+     on the floor, above the book, where the page keeps 8 px at each side. */
   .scroller {
-    margin: 0 -16px; padding: 2px 16px 6px;
+    margin: 0 -8px; padding: 2px 8px 6px;
     mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 32px), transparent);
   }

@@ -17,6 +17,7 @@ import type { AvailableRecipe } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
 import { formatQuantity, roundQuantity } from '@/utils/quantity';
 import { CookPanel } from './CookPanel';
+import book from './book.module.css';
 import { buildNotices, buildRecipeDetailRows, describeGroup, getRowState, groupRowsByAlternative, isFoodRow } from './recipeDetailModel';
 import type { RecipeDetailRow } from './recipeDetailModel';
 import { getMissingText, isAlmost, isReady } from './recipesModel';
@@ -60,7 +61,7 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
     return (
       <div className={`${page.page} ${page.narrow}`}>
         {back}
-        <div className={page.cloth}>
+        <div className={book.book}>
           {availability.loading && !availability.fresh
             ? <div className={page.loading} role="status"><span className={ui.spinner} /> Abriendo la receta…</div>
             : <div className={page.empty}><h2>No encontramos esa receta</h2><p>Puede que se haya archivado o que su identificador haya cambiado.</p></div>}
@@ -107,22 +108,28 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   const missing = archived ? '' : getMissingText(view);
 
   return (
-    <div className={`${page.page} ${page.narrow}`}>
+    <div className={page.page}>
       {back}
-      <article className={page.cloth}>
-        {archived ? (
-          <div className={`${ui.notice} ${styles.archived}`} role="status">
-            <span><strong>Archivada.</strong> No aparece en Recetas ni se puede cocinar.</span>
-            <button type="button" className={`${ui.quiet} ${ui.small}`} disabled={restoring} onClick={() => void restore()}>
-              {restoring ? <span className={ui.spinner} /> : null} Recuperar
-            </button>
-          </div>
-        ) : null}
-        <header className={styles.hero}>
-          <RecipePlate className={styles.plate} items={plateItems(recipeId)} muted={archived || (!ready && !almost)} />
-          <div className={styles.heroText}>
-            {archived ? <span className={ui.pill}>Archivada</span> : <RecipeStatePill entry={view} />}
-            <h1 className={page.title}>{recipe.name}</h1>
+      {/* The recipe as an open book (Ángela, 25/11): the plate, what it is and what it takes on the left page; how it
+          is made on the right one. On a phone, one page. */}
+      <article className={`${book.book} ${book.twoPages}`}>
+        <div className={book.spread}>
+          <div className={book.page}>
+            {archived ? (
+              <div className={`${ui.notice} ${styles.archived}`} role="status">
+                <span><strong>Archivada.</strong> No aparece en Recetas ni se puede cocinar.</span>
+                <button type="button" className={`${ui.quiet} ${ui.small}`} disabled={restoring} onClick={() => void restore()}>
+                  {restoring ? <span className={ui.spinner} /> : null} Recuperar
+                </button>
+              </div>
+            ) : null}
+            <header className={styles.hero}>
+              <RecipePlate className={styles.plate} items={plateItems(recipeId)} muted={archived || (!ready && !almost)} />
+              <div className={styles.heroText}>
+                {archived ? <span className={ui.pill}>Archivada</span> : <RecipeStatePill entry={view} />}
+                <h1 className={`${page.title} ${styles.title}`}>{recipe.name}</h1>
+              </div>
+            </header>
             {recipe.description ? <p className={styles.description}>{recipe.description}</p> : null}
             <ul className={styles.meta}>
               {recipe.time ? <li><Icon name="clock" size={16} />{recipe.time} min</li> : null}
@@ -143,50 +150,48 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
               <button type="button" className={`${ui.quiet} ${styles.edit}`} onClick={() => openPanel('copia', recipe.id)}><Icon name="copy" size={17} /> Duplicar</button>
               {!ready && missing ? <span className={styles.missing}>{missing}</span> : null}
             </div>
-          </div>
-        </header>
 
-        {notices.length > 0 ? <div className={`${ui.warning} ${styles.notices}`}><ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul></div> : null}
+            {notices.length > 0 ? <div className={ui.warning}><ul>{notices.map(notice => <li key={notice}>{notice}</li>)}</ul></div> : null}
 
-        <div className={styles.columns}>
-          <div>
-            {!recipeItemsStatus.loaded ? <div className={page.loading} role="status"><span className={ui.spinner} /> Trayendo los ingredientes…</div> : null}
-            {main.length > 0 ? <RowsSection title={factor === 1 ? 'Ingredientes' : `Ingredientes para ${servings} ${servings === 1 ? 'porción' : 'porciones'}`} rows={main} entry={view} factor={factor} /> : null}
-            {[...grouped.entries()].map(([groupId, groupRows]) => {
-              const group = describeGroup(groupId, groupRows, view);
-              return (
-                <section key={groupId} className={styles.section}>
-                  <h2 className={page.sectionTitle}>{group.heading}{group.lack ? <span>{group.lack}</span> : null}</h2>
-                  <ul className={`${styles.rows} ${styles.alternatives}`}>{groupRows.map(row => <Row key={row.recipeItem.itemId} row={row} entry={view} factor={factor} />)}</ul>
+            <div className={styles.ingredients}>
+              {!recipeItemsStatus.loaded ? <div className={page.loading} role="status"><span className={ui.spinner} /> Trayendo los ingredientes…</div> : null}
+              {main.length > 0 ? <RowsSection title={factor === 1 ? 'Ingredientes' : `Ingredientes para ${servings} ${servings === 1 ? 'porción' : 'porciones'}`} rows={main} entry={view} factor={factor} /> : null}
+              {[...grouped.entries()].map(([groupId, groupRows]) => {
+                const group = describeGroup(groupId, groupRows, view);
+                return (
+                  <section key={groupId} className={styles.section}>
+                    <h2 className={page.sectionTitle}>{group.heading}{group.lack ? <span>{group.lack}</span> : null}</h2>
+                    <ul className={`${styles.rows} ${styles.alternatives}`}>{groupRows.map(row => <Row key={row.recipeItem.itemId} row={row} entry={view} factor={factor} />)}</ul>
+                  </section>
+                );
+              })}
+              {others.map(section => <RowsSection key={section.title} title={section.title} rows={section.rows} entry={view} factor={factor} />)}
+              {keeps ? (
+                <section className={styles.section}>
+                  <h2 className={page.sectionTitle}>Deja para guardar</h2>
+                  <ul className={styles.rows}>
+                    <li className={styles.row}>
+                      <FoodVisual className={styles.art} id={keeps.id} category={keeps.cat} kind={keeps.kind} />
+                      <div className={styles.rowText}><strong>{keeps.name}</strong><span>{keepsAmount || 'Queda en «hay»'}</span></div>
+                      <span className={styles.state}><Icon name="plus" size={15} /> Se suma al cocinar</span>
+                    </li>
+                  </ul>
                 </section>
-              );
-            })}
-            {others.map(section => <RowsSection key={section.title} title={section.title} rows={section.rows} entry={view} factor={factor} />)}
-            {keeps ? (
-              <section className={styles.section}>
-                <h2 className={page.sectionTitle}>Deja para guardar</h2>
-                <ul className={styles.rows}>
-                  <li className={styles.row}>
-                    <FoodVisual className={styles.art} id={keeps.id} category={keeps.cat} kind={keeps.kind} />
-                    <div className={styles.rowText}><strong>{keeps.name}</strong><span>{keepsAmount || 'Queda en «hay»'}</span></div>
-                    <span className={styles.state}><Icon name="plus" size={15} /> Se suma al cocinar</span>
-                  </li>
-                </ul>
-              </section>
-            ) : null}
-          </div>
-          {steps.length > 0 || recipe.notes ? (
-            <div>
-              {steps.length > 0 ? <>
-                <h2 className={page.sectionTitle}>Preparación{byline ? <span className={styles.byline}>{byline}</span> : null}</h2>
-                <ol className={styles.steps}>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
-              </> : null}
-              {recipe.notes ? <>
-                <h2 className={page.sectionTitle}>Notas</h2>
-                <p className={styles.notes}>{recipe.notes}</p>
-              </> : null}
+              ) : null}
             </div>
-          ) : null}
+          </div>
+
+          <div className={`${book.page} ${styles.method}`}>
+            {steps.length > 0 ? <section>
+              <h2 className={`${page.sectionTitle} ${styles.methodTitle}`}>Preparación{byline ? <span className={styles.byline}>{byline}</span> : null}</h2>
+              <ol className={styles.steps}>{steps.map((step, index) => <li key={index}>{step}</li>)}</ol>
+            </section> : null}
+            {recipe.notes ? <section>
+              <h2 className={page.sectionTitle}>Notas</h2>
+              <p className={styles.notes}>{recipe.notes}</p>
+            </section> : null}
+            {steps.length === 0 && !recipe.notes ? <p className={styles.blank}>Todavía sin preparación: se escribe en «Editar».</p> : null}
+          </div>
         </div>
       </article>
 

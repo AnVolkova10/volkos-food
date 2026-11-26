@@ -1,24 +1,52 @@
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
-.card {
-  display: flex; align-items: center; gap: 16px; padding: 14px 18px 14px 14px; border-radius: 22px; text-align: left;
-  background: var(--paper); box-shadow: var(--shadow-s);
-  transition: transform .28s var(--spring), box-shadow .28s;
-  animation: rise-in .5s var(--ease) backwards; animation-delay: calc(var(--i) * 45ms + 80ms);
+/* The recipe book's index (Sprint 12, Ángela, 25/11): the title and «Nueva receta» on the left page, the search on
+   the right one, and the recipes chapter after chapter, from the left page on to the right one. */
+.head { align-items: center; row-gap: 14px; margin-bottom: 26px; }
+.titleRow { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.add { flex: none; }
+.search { justify-self: end; width: min(320px, 100%); }
+
+.index { columns: 2; column-gap: var(--spine); }
+.chapter { --chapter: var(--ink-soft); }
+.chapter[data-group='ready'] { --chapter: var(--ok); }
+.chapter[data-group='greengrocer'] { --chapter: var(--greengrocer); }
+.chapter[data-group='almost'] { --chapter: var(--warn); }
+.chapter[data-group='later'] { --chapter: #7d6655; }
+.chapterTitle {
+  display: flex; align-items: center; gap: 10px; margin: 0 0 8px; break-after: avoid;
+  font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--chapter);
 }
-.card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
-.card:active { transform: scale(.985); }
-.plate { width: 104px; transition: rotate .5s var(--spring), scale .3s var(--spring); }
-.card:hover .plate { rotate: 14deg; scale: 1.05; }
-.body { display: grid; justify-items: start; gap: 6px; min-width: 0; }
-.name { font-family: var(--font-display); font-weight: 500; font-size: 21px; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
-.note { font-size: 13.5px; line-height: 1.35; color: var(--ink-soft); }
-.meta { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 13px; color: var(--ink-faint); }
-.meta span { display: inline-flex; align-items: center; gap: 4px; }
+.chapterTitle::before { content: ''; width: 20px; height: 3px; border-radius: 2px; background: currentColor; }
+.chapterTitle span { font-variant-numeric: tabular-nums; opacity: .65; }
+.chapter + .chapter .chapterTitle { margin-top: 26px; }
+
+.entry {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 8px 10px 8px 4px; border-radius: 14px; text-align: left;
+  break-inside: avoid; transition: background-color .2s;
+  animation: rise-in .5s var(--ease) backwards; animation-delay: calc(var(--i) * 40ms + 80ms);
+}
+@media (hover: hover) { .entry:hover { background: rgb(74 43 24 / .045); } }
+.entry:active { background: rgb(74 43 24 / .07); }
+.plate { flex: none; width: 66px; transition: rotate .5s var(--spring), scale .3s var(--spring); }
+@media (hover: hover) { .entry:hover .plate { rotate: 14deg; scale: 1.05; } }
+.entryText { display: grid; gap: 3px; flex: 1; min-width: 0; }
+/* The name, the dots and the minutes, on the name's last line. */
+.line { display: flex; align-items: flex-end; gap: 6px; }
+.name { font-family: var(--font-display); font-weight: 500; font-size: 20px; line-height: 1.2; letter-spacing: -.005em; overflow-wrap: anywhere; }
+.leader { flex: 1 1 18px; min-width: 18px; margin-bottom: 6px; border-bottom: 2px dotted rgb(74 43 24 / .28); }
+.time { flex: none; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.note { font-size: 13.5px; line-height: 1.35; color: var(--chapter); }
+.chapter[data-group='ready'] .note { color: var(--ink-soft); }
+.meta { font-size: 12.5px; color: var(--ink-faint); }
 button.withChip { gap: 8px; }
 
-@media (max-width: 760px) {
-  .grid { grid-template-columns: 1fr; gap: 10px; }
-  .plate { width: 84px; }
-  .card { padding: 12px 14px 12px 12px; gap: 14px; }
-  .name { font-size: 19px; }
+@media (max-width: 900px) {
+  .index { columns: 1; }
+  .head { margin-bottom: 18px; }
+  .search { justify-self: stretch; width: 100%; }
+  /* «Nueva receta» is a round + next to the title. */
+  .add { width: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+  .addText { display: none; }
+  .titleRow { justify-content: space-between; }
+  .plate { width: 58px; }
+  .name { font-size: 18.5px; }
 }

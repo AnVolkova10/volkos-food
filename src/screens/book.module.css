@@ -1,0 +1,66 @@
+/* The recipe book (Sprint 12, Ángela, 25/11): an open book on the floor. On a computer, two pages with the spine
+   between them; on a phone, one page. The pages under the top ones show at the bottom edge, over the cover. */
+.book {
+  --spine: 76px;
+  --page-x: 48px;
+  position: relative; padding: 40px var(--page-x) 52px; border-radius: 5px 5px 8px 8px;
+  background:
+    repeating-linear-gradient(0deg, rgb(140 96 48 / .022) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #fffaf2 0%, #fbf1e2 100%);
+  box-shadow:
+    0 1px 0 #f1e3cb, 0 3px 0 #e8d6b8, 0 5px 0 #dfc8a2,
+    0 8px 0 2px #8f4325,
+    0 40px 60px -26px rgb(92 40 8 / .62);
+}
+/* Two pages: the fold runs down the middle, darkest at the spine. */
+.twoPages::before {
+  content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 120px; translate: -50% 0; pointer-events: none;
+  background: linear-gradient(90deg,
+    transparent 0%, rgb(110 60 20 / .05) 30%, rgb(110 60 20 / .14) 48%, rgb(90 46 14 / .22) 50%,
+    rgb(110 60 20 / .14) 52%, rgb(110 60 20 / .05) 70%, transparent 100%);
+}
+
+/* What sits on two pages: the left page, then the right one. */
+.spread { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--spine); align-items: start; }
+.page { display: grid; gap: 22px; align-content: start; min-width: 0; }
+
+/* The bookmarks on the top edge: one per group of recipes, in its colour; the one open lies on the page. */
+.holder { position: relative; margin-top: 46px; }
+.tabs {
+  position: absolute; bottom: 100%; right: var(--page-x, 48px); display: flex; gap: 4px; max-width: calc(100% - 32px);
+  overflow-x: auto; scrollbar-width: none; padding-top: 6px;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  --tab: var(--ink-soft); --tab-soft: #efe3d1;
+  flex: none; display: inline-flex; align-items: baseline; gap: 6px; padding: 7px 14px 8px; border-radius: 10px 10px 0 0;
+  background: var(--tab-soft); color: var(--tab); font-size: 13.5px; font-weight: 600; white-space: nowrap;
+  box-shadow: inset 0 -8px 7px -7px rgb(74 43 24 / .22);
+  transform: translateY(3px); transition: transform .2s var(--spring), background-color .2s, color .2s;
+}
+.tab span { font-variant-numeric: tabular-nums; font-size: 12px; opacity: .72; }
+@media (hover: hover) { .tab:hover { transform: translateY(0); } }
+.tab[aria-checked='true'] { background: var(--tab); color: #fffaf2; box-shadow: none; transform: translateY(1px); }
+.tab[data-group='all'] { --tab: var(--ink); }
+.tab[data-group='ready'] { --tab: var(--ok); --tab-soft: var(--ok-soft); }
+.tab[data-group='greengrocer'] { --tab: var(--greengrocer); --tab-soft: var(--greengrocer-soft); }
+.tab[data-group='almost'] { --tab: var(--warn); --tab-soft: var(--warn-soft); }
+.tab[data-group='later'] { --tab: #7d6655; --tab-soft: #ebe1d5; }
+
+@media (max-width: 900px) {
+  .book {
+    --page-x: 18px;
+    padding: 26px var(--page-x) 34px; border-radius: 4px 9px 9px 4px;
+    box-shadow:
+      1px 1px 0 #f1e3cb, 3px 2px 0 #e8d6b8, 5px 3px 0 #dfc8a2,
+      7px 4px 0 1px #8f4325,
+      0 30px 46px -24px rgb(92 40 8 / .6);
+  }
+  .twoPages::before { display: none; }
+  .spread { grid-template-columns: minmax(0, 1fr); row-gap: 30px; }
+  .holder { margin-top: 40px; }
+  /* The bookmarks slide sideways when they do not fit; the chapters below say how many there are. */
+  .tabs { left: 10px; right: auto; max-width: calc(100% - 20px); }
+  .tab { padding: 7px 11px 8px; font-size: 13px; }
+  .tab span { display: none; }
+}

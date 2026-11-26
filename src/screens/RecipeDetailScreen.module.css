@@ -1,6 +1,8 @@
-.hero { display: flex; align-items: center; gap: 32px; margin-bottom: 8px; }
-.plate { width: 190px; animation: plate-in .7s var(--spring) backwards; }
+/* The left page of the open recipe (Sprint 12): the plate beside the name, then what it is, then what it takes. */
+.hero { display: flex; align-items: center; gap: 24px; }
+.plate { flex: none; width: 140px; animation: plate-in .7s var(--spring) backwards; }
 .heroText { display: grid; justify-items: start; gap: 10px; min-width: 0; }
+.title { font-size: clamp(30px, 3.1vw, 40px); }
 .description { font-size: 17px; line-height: 1.5; color: var(--ink-soft); }
 .meta { display: flex; flex-wrap: wrap; gap: 6px; }
 .meta li { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 12px; border-radius: 999px; background: rgb(74 43 24 / .08); font-size: 14px; font-weight: 500; color: var(--ink-soft); }
@@ -9,10 +11,12 @@
 .cta .edit { min-width: 0; padding: 0 18px; }
 .archived { align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .missing { font-size: 14px; color: var(--warn); font-weight: 500; }
-.notices { margin-top: 18px; }
-
-.columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px 40px; margin-top: 12px; }
-.columns > :only-child { grid-column: 1 / -1; }
+.ingredients { display: grid; gap: 6px; }
+.ingredients :global(h2) { margin-top: 18px; }
+/* The right page: how it is made. */
+.method { gap: 8px; }
+.methodTitle { margin-top: 4px; }
+.blank { padding: 40px 12px; text-align: center; font-size: 15px; color: var(--ink-faint); }
 .section + .section { margin-top: 4px; }
 .rows { display: grid; gap: 6px; }
 .alternatives { padding: 6px; border-radius: 20px; outline: 1.5px dashed rgb(109 76 57 / .34); outline-offset: -1px; }
@@ -42,7 +46,7 @@
 @media (max-width: 760px) {
   .hero { flex-direction: column; align-items: flex-start; gap: 16px; }
   .plate { width: 132px; }
-  .columns { grid-template-columns: 1fr; }
+  .blank { padding: 8px 0; text-align: left; }
   .cta button { flex: 1; }
   /* «Cocinar» across; «Editar» and «Duplicar» share the row below. */
   .cta button:first-child { flex-basis: 100%; }

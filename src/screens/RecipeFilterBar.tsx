@@ -30,12 +30,14 @@ type Props = {
   open: FilterKey | null;
   onFilters: (filters: RecipeFilters) => void;
   onOrders: (orders: RecipeOrder[]) => void;
+  // At the end of the row, such as «Con huevo» from a food's card.
+  extra?: ReactNode;
 };
 
 // The filters of the recipe book, as Ángela chose them on 25/11: a row of pills under the search; each one opens a
 // panel with its options, drawn with foods of the table, and says what is chosen. On a phone the row slides sideways
 // and the panel comes up from below.
-export function RecipeFilterBar({ filters, orders, meal, shown, open, onFilters, onOrders }: Props) {
+export function RecipeFilterBar({ filters, orders, meal, shown, open, onFilters, onOrders, extra }: Props) {
   const pills = useRef(new Map<FilterKey, HTMLButtonElement>());
   const count = countFilters(filters);
   const press = (key: FilterKey) => {
@@ -84,6 +86,7 @@ export function RecipeFilterBar({ filters, orders, meal, shown, open, onFilters,
           disabled={!count} aria-hidden={count ? undefined : true} tabIndex={count ? undefined : -1} onClick={() => onFilters(NO_FILTERS)}>
           <Icon name="close" size={15} /> Sacar filtros
         </button>
+        {extra}
       </div>
       {open && open !== 'veg' ? (
         <FilterPanel which={open} anchor={pills.current.get(open) ?? null} filters={filters} orders={orders} meal={meal} shown={shown}

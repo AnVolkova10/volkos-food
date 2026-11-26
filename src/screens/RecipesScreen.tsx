@@ -3,7 +3,6 @@ import type { CSSProperties } from 'react';
 import { navigate, openPanel, useRoute } from '@/app/router';
 import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
-import { RecipeStatePill } from '@/components/RecipeStatePill';
 import ui from '@/components/ui.module.css';
 import { RECIPE_GROUP_LABELS } from '@/consts';
 import type { RecipeGroup } from '@/consts';
@@ -17,6 +16,7 @@ import { normalizeText } from '@/utils/text';
 import { useHour } from '@/utils/useHour';
 import { isFilterKey, RecipeFilterBar } from './RecipeFilterBar';
 import { getMissingText, getStockNote, groupOf, isAlmost, isReady } from './recipesModel';
+import book from './book.module.css';
 import page from './page.module.css';
 import styles from './RecipesScreen.module.css';
 
@@ -58,86 +58,103 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
   const shown = visible.reduce((sum, group) => sum + group.entries.length, 0);
   let order = 0;
 
+  const hasRecipes = status.loaded && recipes.length > 0;
   return (
     <div className={page.page}>
-      <div className={page.cloth}>
-        <header className={page.head}>
-          <h1 className={page.title}>Recetas</h1>
-          <div className={page.headTools}>
-            <input className={`${ui.input} ${page.search}`} type="search" value={search} onChange={event => change({ search: event.target.value })} placeholder="Buscar una receta" aria-label="Buscar una receta" />
-            <button type="button" className={ui.button} onClick={() => openPanel('receta')}><Icon name="plus" size={18} /> Nueva receta</button>
-          </div>
-        </header>
-
-        {status.error && !status.loading ? (
-          <div className={page.stack}>
-            <div className={ui.warning} role="status">
-              {status.loaded ? 'No pudimos actualizar qué se puede cocinar: esto es lo último que se guardó.' : status.error.message}
-              <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => void load('availableRecipes', true)}>Reintentar</button>
-            </div>
+      {/* The filters lie on the floor, above the book, as the table's search does (Ángela, 25/11). */}
+      {hasRecipes ? (
+        <RecipeFilterBar filters={filters} orders={orders} meal={meal} shown={shown} open={openFilter}
+          onFilters={next => change({ filters: next })} onOrders={next => change({ orders: next })}
+          extra={ingredient ? (
+            <button type="button" className={`${ui.chip} ${styles.withChip}`} aria-pressed="true" onClick={() => navigate('/recetas', {}, { replace: true })} aria-label={`Quitar filtro: con ${ingredient.name}`}>
+              Con {ingredient.name} <Icon name="close" size={14} />
+            </button>
+          ) : null} />
+      ) : null}
+      <div className={book.holder}>
+        {/* The groups as bookmarks on the top edge, each in its colour (Ángela, 25/11). */}
+        {hasRecipes ? (
+          <div className={book.tabs} role="radiogroup" aria-label="Qué recetas ver">
+            <button type="button" role="radio" className={book.tab} data-group="all" aria-checked={filter === 'all'} onClick={() => change({ group: 'all' })}>Todas <span>{found.length}</span></button>
+            {groups.map(group => (
+              <button key={group.key} type="button" role="radio" className={book.tab} data-group={group.key} aria-checked={filter === group.key} onClick={() => change({ group: group.key })}>
+                {group.label} <span>{group.entries.length}</span>
+              </button>
+            ))}
           </div>
         ) : null}
-
-        {!status.loaded ? (status.loading ? <div className={page.loading} role="status"><span className={ui.spinner} /> Abriendo el recetario…</div> : null)
-          : recipes.length === 0 ? (
-            <div className={page.empty}>
-              <RecipePlate className={page.emptyArt} items={ingredient ? [ingredient] : []} />
-              <h2>{ingredient ? `Ninguna receta lleva ${ingredient.name}` : 'El recetario está vacío'}</h2>
-              {ingredient ? <button type="button" className={ui.quiet} onClick={() => navigate('/recetas', {}, { replace: true })}>Ver todas</button> : null}
-              <button type="button" className={ui.button} onClick={() => openPanel('receta')}><Icon name="plus" size={18} /> Nueva receta</button>
+        <article className={`${book.book} ${book.twoPages}`}>
+          <header className={`${book.spread} ${styles.head}`}>
+            <div className={styles.titleRow}>
+              <h1 className={page.title}>Recetario</h1>
+              <button type="button" className={`${ui.button} ${ui.small} ${styles.add}`} onClick={() => openPanel('receta')} aria-label="Nueva receta">
+                <Icon name="plus" size={18} /><span className={styles.addText}>Nueva receta</span>
+              </button>
             </div>
-          ) : <>
-            <RecipeFilterBar filters={filters} orders={orders} meal={meal} shown={shown} open={openFilter}
-              onFilters={next => change({ filters: next })} onOrders={next => change({ orders: next })} />
-            <div className={ui.chips} role="radiogroup" aria-label="Qué recetas ver">
-              <button type="button" role="radio" className={ui.chip} aria-checked={filter === 'all'} onClick={() => change({ group: 'all' })}>Todas <span className={ui.count}>{found.length}</span></button>
-              {groups.map(group => (
-                <button key={group.key} type="button" role="radio" className={ui.chip} aria-checked={filter === group.key} onClick={() => change({ group: group.key })}>{group.label} <span className={ui.count}>{group.entries.length}</span></button>
-              ))}
-              {ingredient ? (
-                <button type="button" className={`${ui.chip} ${styles.withChip}`} aria-pressed="true" onClick={() => navigate('/recetas', {}, { replace: true })} aria-label={`Quitar filtro: con ${ingredient.name}`}>
-                  Con {ingredient.name} <Icon name="close" size={14} />
-                </button>
-              ) : null}
-            </div>
+            <input className={`${ui.input} ${styles.search}`} type="search" value={search} onChange={event => change({ search: event.target.value })} placeholder="Buscar una receta" aria-label="Buscar una receta" />
+          </header>
 
-            {visible.length === 0 ? (
+          {status.error && !status.loading ? (
+            <div className={page.stack}>
+              <div className={ui.warning} role="status">
+                {status.loaded ? 'No pudimos actualizar qué se puede cocinar: esto es lo último que se guardó.' : status.error.message}
+                <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => void load('availableRecipes', true)}>Reintentar</button>
+              </div>
+            </div>
+          ) : null}
+
+          {!status.loaded ? (status.loading ? <div className={page.loading} role="status"><span className={ui.spinner} /> Abriendo el recetario…</div> : null)
+            : recipes.length === 0 ? (
+              <div className={page.empty}>
+                <RecipePlate className={page.emptyArt} items={ingredient ? [ingredient] : []} />
+                <h2>{ingredient ? `Ninguna receta lleva ${ingredient.name}` : 'El recetario está vacío'}</h2>
+                {ingredient ? <button type="button" className={ui.quiet} onClick={() => navigate('/recetas', {}, { replace: true })}>Ver todas</button> : null}
+                <button type="button" className={ui.button} onClick={() => openPanel('receta')}><Icon name="plus" size={18} /> Nueva receta</button>
+              </div>
+            ) : visible.length === 0 ? (
               <div className={page.empty}>
                 <h2>{needle ? `Nada con «${search.trim()}»` : filterCount ? 'Nada con estos filtros' : 'Nada por acá'}</h2>
                 <button type="button" className={ui.quiet} onClick={showAll}>Ver todas</button>
               </div>
-            ) : visible.map(group => (
-              <section key={group.key}>
-                <h2 className={page.sectionTitle}>{group.label} <span>{group.entries.length}</span></h2>
-                <div className={styles.grid}>
-                  {group.entries.map(entry => <RecipeCard key={entry.recipe.id} entry={entry} items={plateItems(entry.recipe.id)} order={order++} />)}
-                </div>
-              </section>
-            ))}
-          </>}
+            ) : (
+              // The index: chapter after chapter, from the left page on to the right one.
+              <div className={styles.index}>
+                {visible.map(group => (
+                  <section key={group.key} className={styles.chapter} data-group={group.key}>
+                    <h2 className={styles.chapterTitle}>{group.label} <span>{group.entries.length}</span></h2>
+                    {group.entries.map(entry => <IndexEntry key={entry.recipe.id} entry={entry} items={plateItems(entry.recipe.id)} order={order++} />)}
+                  </section>
+                ))}
+              </div>
+            )}
+        </article>
       </div>
     </div>
   );
 }
 
-function RecipeCard({ entry, items, order }: { entry: AvailableRecipe; items: Item[]; order: number }) {
+// One line of the index: the plate, the name with its minutes at the end of the dots, and under it what is missing
+// or running low, and for how many and when.
+function IndexEntry({ entry, items, order }: { entry: AvailableRecipe; items: Item[]; order: number }) {
   const { recipe } = entry;
   const ready = isReady(entry);
   const almost = isAlmost(entry);
-  const missing = getMissingText(entry);
-  const stockNote = getStockNote(entry);
+  const note = getMissingText(entry) || getStockNote(entry);
+  const meta = [
+    recipe.servings ? `${recipe.servings} ${recipe.servings === 1 ? 'porción' : 'porciones'}` : '',
+    recipe.meal.slice(0, 2).map(displayLabel).join(' · '),
+  ].filter(Boolean).join(' · ');
   return (
-    <button type="button" className={styles.card} style={{ '--i': Math.min(order, 14) } as CSSProperties} onClick={() => navigate(`/receta/${encodeURIComponent(recipe.id)}`)}>
+    <button type="button" className={styles.entry} style={{ '--i': Math.min(order, 14) } as CSSProperties} onClick={() => navigate(`/receta/${encodeURIComponent(recipe.id)}`)}>
       <RecipePlate className={styles.plate} items={items} muted={!ready && !almost} />
-      <span className={styles.body}>
-        <RecipeStatePill entry={entry} />
-        <strong className={styles.name}>{recipe.name}</strong>
-        {missing ? <span className={styles.note}>{missing}</span> : stockNote ? <span className={styles.note}>{stockNote}</span> : null}
-        <span className={styles.meta}>
-          {recipe.time ? <span><Icon name="clock" size={14} />{recipe.time} min</span> : null}
-          {recipe.servings ? <span><Icon name="users" size={14} />{recipe.servings}</span> : null}
-          {recipe.meal.length ? <span>{recipe.meal.slice(0, 2).map(displayLabel).join(' · ')}</span> : null}
+      <span className={styles.entryText}>
+        <span className={styles.line}>
+          <strong className={styles.name}>{recipe.name}</strong>
+          <span className={styles.leader} aria-hidden="true" />
+          {recipe.time ? <span className={styles.time}>{recipe.time} min</span> : null}
         </span>
+        {note ? <span className={styles.note}>{note}</span> : null}
+        {meta ? <span className={styles.meta}>{meta}</span> : null}
       </span>
     </button>
   );

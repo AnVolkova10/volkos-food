@@ -364,10 +364,35 @@ Objetivo: Recetas y Compras con diseño propio, como la mesa.
 
 Trabajo: diseño a conversar con Ángela antes de construir, y después solo app. Tamaño: grande.
 
-- [ ] El recetario como la hoja de un libro.
-- [ ] Revisar la barra de filtros del recetario: Ángela la aprobó el 25/11 y dejó una revisión para más adelante.
-- [ ] Compras: cada lugar de compra como una lista hacia abajo, con casillas, como la página «Compras» de Notion, que tiene una columna por lugar (Ángela lo confirmó el 24/11). También, filtrar por lugar. En el celular, donde las columnas no entran lado a lado, pesa más el filtro: se conversa cómo.
-- [ ] Compras como una bolsa que se levanta, quizás con manija, con animación fluida.
+Ángela eligió el 25/11 entre dibujos, en cuatro preguntas; lo que no contestó va como lo propuso Claude. El papel, la bolsa y el movimiento se ajustan en pantalla. Cada pantalla se publica apenas está: primero Recetas, después Compras.
+
+- [x] El recetario como la hoja de un libro. Decidido el 25/11: todo el recetario es un libro.
+  - la lista es el índice: en la compu, dos hojas, y la lista sigue de una a la otra; en el celu, una hoja;
+  - cada receta abierta es una doble hoja: el plato, los datos y los ingredientes a la izquierda, y la preparación a la derecha. En el celu, una hoja;
+  - quedan el platito con sus ingredientes, los colores de cada grupo y la línea de lo que falta. El dado sigue abajo a la derecha.
+
+  Hecho el 25/11 (`src/screens/book.module.css`, compartido por la lista y la receta). Probado en 1920 × 950, 1366 × 768 y en el celular, sin desbordes y con clics reales:
+  - el libro tiene papel claro, el lomo con su sombra en el medio, las hojas de abajo asomando en el borde y la tapa rojiza debajo. En el celular es una hoja, con el borde a la derecha;
+  - en el índice, cada receta es una línea: el platito, el nombre, puntos hasta los minutos y, abajo, lo que falta o queda poco en el color de su grupo, y para cuántos y cuándo. Cada grupo es un capítulo con su color, y sigue de una hoja a la otra como en un libro. La pastilla «Lista para cocinar» de cada tarjeta se fue: lo dice el capítulo;
+  - la receta abierta: a la izquierda el plato, el nombre, los datos, «Cocinar», «Editar», «Duplicar» y los ingredientes; a la derecha, la preparación y las notas. Si no tiene pasos, la hoja derecha lo dice.
+- [x] Revisar la barra de filtros del recetario: Ángela la aprobó el 25/11 y dejó una revisión para más adelante. Decidido el 25/11: que ocupe menos, porque en el celu la primera receta empezaba a mitad de pantalla.
+  - los grupos (Para hoy, A la verdulería, Falta poco, No disponible) pasan a señaladores de colores en el borde del libro;
+  - «Nueva receta» va al lado del título;
+  - los filtros quedan en una fila.
+
+  Hecho el 25/11, junto con el anterior:
+  - los filtros quedan sobre el piso, arriba del libro, como la búsqueda de la mesa: en una fila en la compu, y deslizándose de costado en el celular. «Con huevo», cuando se llega desde la ficha de un alimento, va al final de esa fila;
+  - los grupos son señaladores en el borde de arriba del libro, cada uno en su color, y el abierto se apoya en la hoja. En el celular se deslizan de costado y no dicen cuántas hay: lo dice cada capítulo;
+  - el título pasó a «Recetario», con «Nueva receta» al lado (en el celular, un + redondo) y la búsqueda en la hoja derecha;
+  - en el celular, la primera receta empieza a unos 330 px de arriba, contra unos 435 antes.
+- [ ] Compras: cada lugar de compra como una lista hacia abajo, con casillas, como la página «Compras» de Notion, que tiene una columna por lugar (Ángela lo confirmó el 24/11). También, filtrar por lugar. En el celular, donde las columnas no entran lado a lado, pesa más el filtro: se conversa cómo. Decidido el 25/11:
+  - al tildar, se tacha y nada más. Al terminar, «Guardar lo comprado» muestra lo tildado con cuánto hay ahora, ya propuesto (lo que había, o el mínimo, más uno), y guarda todo junto;
+  - los tildes quedan en el dispositivo aunque se cierre la app;
+  - lo que se compra en dos lugares aparece en las dos listas y se tilda en las dos;
+  - las listas van en un orden fijo: primero los lugares donde se compran más cosas en general, y «Sin lugar de compra» al final. Solo aparecen las que tienen algo para comprar;
+  - en la compu, una al lado de la otra; en el celu, pastillas para ver una o todas;
+  - la página «Compras» de Notion no se mira: va lo que dice este TODO.
+- [ ] Compras como una bolsa que se levanta, quizás con manija, con animación fluida. Decidido el 25/11: una bolsa de papel por lugar, con su lista. Al entrar, las bolsas suben colgando de la manija y se acomodan; lo que se tilda cae adentro. La animación no tapa ni corre nada, y se apaga con «reducir movimiento».
 
 ## Sprint 13 - La mesa y las medidas
 
