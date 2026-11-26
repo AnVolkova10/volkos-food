@@ -63,7 +63,7 @@ function Kitchen() {
   // «Duplicar» opens a form of its own each time, so a new recipe left half done in «Nueva receta» stays there.
   const [recipeCopy, setRecipeCopy] = useState<{ id: string; session: number }>();
   const [copyingRecipe, setCopyingRecipe] = useState(false);
-  // Ajustes starts as new each time it opens: «Archivados» closed, among others.
+  // Ajustes starts as new each time it opens: «Archivados» and «Planilla» closed, among others.
   const [settings, setSettings] = useState({ open: false, session: 0 });
 
   const recipeId = route.path.startsWith('/receta/') ? decodeURIComponent(route.path.slice('/receta/'.length)) : null;

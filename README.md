@@ -38,7 +38,7 @@ npm run build
 - **Recetas:** el recetario ordenado por lo que se puede cocinar hoy, lo que casi y lo que queda para después. Cada receta se dibuja con sus ingredientes.
 - **Compras:** lo que llegó a su mínimo o se terminó, por lugar de compra, con «Ya compré» para reponer.
 - **Agregar:** alimento o receta en un panel lateral. Escribir un nombre conocido ya elige la ilustración y la categoría.
-- **Ajustes:** estado de la lectura de la planilla, avisos de datos, archivados, la clave y la copia guardada en el dispositivo.
+- **Ajustes:** primero lo que más se usa: la receta al azar, lo que va a mano en las recetas y dónde pone la mesa lo que se terminó. Al final, plegados, los archivados y la planilla, que guarda el estado de la lectura, los avisos de datos, la clave y la copia guardada en el dispositivo.
 - **La puerta:** con la clave cargada en el backend, un dispositivo sin ella ve una puerta («Knock, knock») en lugar de la cocina hasta escribirla; después entra directo.
 
 La app lee toda la planilla en un pedido y guarda en el dispositivo la última lectura, así que abre al instante y se actualiza por detrás. Qué se puede cocinar y qué falta comprar lo calcula ella misma: cambia apenas cambia una cantidad. Los formularios de alta conservan lo escrito si se cierran, mientras la pestaña siga abierta.

@@ -1,11 +1,17 @@
 .panel { display: grid; gap: 28px; padding-bottom: 32px; }
 .heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; margin-bottom: 10px; }
 .heading h3 { font-size: 12px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); }
-/* A heading that opens its list, as «Archivados»: the whole row takes the tap, and the arrow turns when open. */
+/* A heading that opens what it holds, as «Archivados» and «Planilla»: the whole row takes the tap, and the arrow
+   turns when open. */
 .heading h3:has(.toggle) { flex: 1; }
 .toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 36px; font: inherit; letter-spacing: inherit; text-transform: inherit; text-align: left; }
 .toggle svg { margin-left: auto; transition: transform .2s var(--ease); }
 .toggle[aria-expanded='true'] svg { transform: rotate(180deg); }
+/* What «Planilla» says next to its dot while folded: «2 para revisar». */
+.note { font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--ink-soft); }
+/* Inside «Planilla», each part under its own small title. */
+.details { display: grid; gap: 24px; }
+.details h4 { margin-bottom: 4px; font-size: 15px; font-weight: 600; }
 .list { display: grid; gap: 6px; }
 .list li { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: var(--paper); box-shadow: var(--shadow-s); }
 .grow { display: grid; flex: 1; min-width: 0; }

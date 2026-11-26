@@ -469,11 +469,20 @@ Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
   - si no es mucho trabajo, en Ajustes un interruptor para volver a la bandeja «Se terminó» de hoy.
 
   Hecho el 26/11:
-  - en «Lugar» y en «Tipo», lo que se terminó va al final de su bandeja: el mismo gris de antes, a tres cuartos del tamaño, sobre un aro punteado en el marrón de los bordes de «Se terminó»;
+  - en «Lugar» y en «Tipo», lo que se terminó va al final de su bandeja: el mismo gris de antes, a tres cuartos del tamaño, sobre un aro punteado en el marrón de los bordes de «Se terminó». El aro se sacó el mismo día, a pedido de Ángela (ítem siguiente);
   - primero ocupa los lugares vacíos de la última fila de la bandeja, y lo que sobra va en filas propias debajo;
   - así la mesa entra igual que antes: inclinada en 1920 × 950 y en 1536 × 740 (el navegador maximizado en una pantalla de 1536 × 864), y plana en 1366 × 768 y en el celular, como ya pasaba. La primera versión, con lo que falta del mismo tamaño que lo demás, dejaba plana la mesa en 1536 × 740: la medición lo agarró antes de publicar;
   - en Ajustes, en «La mesa», la casilla «Todo junto en la bandeja «Se terminó», como antes» vuelve a la bandeja de siempre, al instante y para este dispositivo;
   - probado en la app publicable, con la barra de scroll de Windows: la página no hace scroll en ningún tamaño, y un clic real sobre lo que se terminó abre su ficha.
+- [x] Sin el aro punteado: lo que se terminó queda solo en gris, al final de su bandeja (Ángela, 26/11: «con que esté gris y blanco alcanza»). Hecho el 26/11:
+  - el dibujo queda del tamaño que tenía con el aro, y la mesa ubica todo igual que antes;
+  - probado en la app publicable, en 1536 × 740 y en el celular, en «Tipo» y en «Lugar»: no queda ningún aro, la mesa sigue inclinada en la compu y la página no hace scroll.
+- [x] Ajustes ordenado por lo que más se usa, con «Planilla» al final y plegada como «Archivados» (Ángela, 26/11). Hecho el 26/11:
+  - arriba van «Receta al azar», «A mano en las recetas» y «La mesa». Al final, plegados, «Archivados» y «Planilla», que empiezan cerrados cada vez que se abre Ajustes;
+  - «Planilla» tiene el estado de cada pestaña con «Actualizar todo», «Para revisar», la clave y la copia guardada (antes «Este dispositivo»). La clave y la copia entraron ahí por decisión de Claude, porque se tocan muy poco;
+  - cerrada, «Planilla» dice cómo está con un punto: verde si está todo al día; ámbar con «1 para revisar», o si muestra la copia de la última vez; rojo con «no se pudo leer»;
+  - al abrir «Archivados» o «Planilla» al final del panel, el panel sube su título para que se vea lo que tienen adentro. La página de abajo no se mueve;
+  - probado en la app publicable en 1536 × 740, 1920 × 950 y el celular, con clics reales: los tres colores del punto (el ámbar con una porción en 0 en una copia de la planilla, y el rojo sin conexión), «Actualizar todo», la clave y la copia guardada.
 
 ## Sprint 14 - Celular y terminación
 
