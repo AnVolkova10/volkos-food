@@ -183,6 +183,8 @@ function BoughtPanel({ entries }: { entries: LowStockShoppingItem[] }) {
     const { markSaving, settle } = useShoppingTicks.getState();
     markSaving(list.map(entry => entry.item.id));
     closePanel();
+    // Each food is one request to the sheet, about 3 seconds each: the bags show it at once, and this says it is on its way.
+    notify('ok', `Guardando lo comprado: ${plural(list.length, 'cosa')}…`);
     void Promise.all(list.map(entry => {
       const { item } = entry;
       const amount = amountOf(item.id);
