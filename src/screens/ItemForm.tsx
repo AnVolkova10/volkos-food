@@ -16,14 +16,14 @@ import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, ItemKind, ItemTrack, SaveItemPayload } from '@/types';
 import { guessByName } from '@/utils/foodArtwork';
 import type { FoodFamily } from '@/utils/foodArtwork';
-import { formatQuantity, quantityStep, unitLabel } from '@/utils/quantity';
+import { formatQuantity, quantityStep, roundQuantity, unitLabel } from '@/utils/quantity';
 import { capitalize, normalizeText } from '@/utils/text';
 import { useItemDrafts } from './itemDrafts';
 import {
   buildEditFormValues, buildPricesByMarket, buildSaveItemPayload, createInitialPriceFormValue, createOptionsFromValues,
   DEFAULT_UNIT_BY_TRACK, effectiveTrack, getExistingListOptions, getExistingSingleValueOptions, INITIAL_FORM_VALUES,
-  isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf, storedAmount, toggleMultiValue,
-  updateDefaultPriceUnits, validateItemForm,
+  isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf, retypedAmount, storedAmount,
+  toggleMultiValue, typedInPieces, updateDefaultPriceUnits, validateItemForm,
 } from './itemFormModel';
 import type { ItemFormValues, ItemPriceFormValue } from './itemFormModel';
 import forms from './forms.module.css';
@@ -178,9 +178,11 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
   const marketOptions = mergeOptions(ITEM_MARKET_OPTIONS, getExistingListOptions(items, 'market'), createOptionsFromValues(form.market));
   const dietOptions = mergeOptions(ITEM_DIET_OPTIONS, getExistingListOptions(items, 'diet'), createOptionsFromValues(form.diet));
   const disabled = isSubmitting || !initialized || !itemsLoaded;
-  // Something measured is typed in its containers: «paquetes», a quarter at a time.
-  const amountUnit = track === 'measure' ? form.container || 'container' : form.unit;
-  const amountStep = track === 'measure' ? 0.25 : quantityStep(form.unit);
+  // Something measured is typed in its containers: «paquetes», a quarter at a time. What is measured one at a time goes
+  // in whole pieces, as on its card: «4 unidades», with the packages beside it.
+  const pieces = typedInPieces(form);
+  const amountUnit = pieces ? form.unit : track === 'measure' ? form.container || 'container' : form.unit;
+  const amountStep = pieces ? 1 : track === 'measure' ? 0.25 : quantityStep(form.unit);
   const content = parseContent(form);
 
   const twin = useMemo(() => {
@@ -204,7 +206,16 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
     setJustSaved(null);
   };
   const updateUnit = (unit: string) =>
-    setForm(current => ({ ...current, unit, pricesByMarket: updateDefaultPriceUnits(current.pricesByMarket, priceUnitOf(current), priceUnitOf({ ...current, unit })) }));
+    setForm(current => {
+      const next = { ...current, unit };
+      // From containers to pieces or back, the amounts keep what they mean.
+      const toPieces = typedInPieces(next);
+      const retype = (text: string) => (toPieces === typedInPieces(current) ? text : retypedAmount(text, parseContent(current), toPieces));
+      return {
+        ...next, inventoryQuantity: retype(current.inventoryQuantity), low: retype(current.low),
+        pricesByMarket: updateDefaultPriceUnits(current.pricesByMarket, priceUnitOf(current), priceUnitOf(next)),
+      };
+    });
   const updateContainer = (container: string) =>
     setForm(current => ({ ...current, container, pricesByMarket: updateDefaultPriceUnits(current.pricesByMarket, priceUnitOf(current), priceUnitOf({ ...current, container })) }));
   const updateMarkets = (market: string[]) =>
@@ -362,7 +373,7 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
                 {measureUnitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </div>
-            <p className={ui.hint}>Las recetas lo piden en {MEASURE_UNIT_OPTIONS.find(option => option.value === form.unit)?.label ?? form.unit}; en la mesa lo ves por {unitLabel(amountUnit, 1)}.</p>
+            <p className={ui.hint}>Las recetas lo piden en {MEASURE_UNIT_OPTIONS.find(option => option.value === form.unit)?.label ?? form.unit}; en la mesa lo ves por {unitLabel(form.container || 'container', 1)}.</p>
           </div>
         ) : null}
 
@@ -390,7 +401,9 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
                 <select className={ui.select} value={form.unit} onChange={event => updateUnit(event.target.value)} aria-label="Se cuenta en">
                   {countUnitOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
-              ) : storedStock !== null ? <span className={ui.hint}>{formatQuantity(storedStock, form.unit)}</span> : null}
+              ) : storedStock !== null && content !== null ? (
+                <span className={ui.hint}>{pieces ? formatQuantity(roundQuantity(storedStock / content), form.container || 'container') : formatQuantity(storedStock, form.unit)}</span>
+              ) : null}
             </div>
           )}
         </div>

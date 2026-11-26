@@ -428,15 +428,30 @@ Objetivo: que las cantidades sean exactas, y que la mesa muestre lo que falta en
 
 Trabajo: el modelo de medidas, en la app, en los datos y quizás en el backend. Cada cambio se prueba antes en memoria con el backend real. Tamaño: grande.
 
-- [ ] Que la cantidad sea exacta y no termine en 3. Sigue pasando (24/11): lo que se mide se carga en envases de a ¼, y 4 panes de un paquete de 6 no se pueden escribir exactos. El pan de pancho quedó en 3,996 (0,666 × 6) y se ve «0,67 paquetes».
-- [ ] Lo que se mide, también en unidades y no solo en porciones: el pan de pancho y las salchichas, de a uno dentro de su paquete de 6. Va junto con el anterior.
-- [ ] Cuánto es una porción de lo que se mide en gramos o mililitros, para que el − y el + de la ficha vayan de a una porción también ahí: por ejemplo, 1 kg en 5 porciones de 200 g, que de 0,6 baja a 0,4 (Ángela, 24/11). Es un dato nuevo de cada alimento. También sirve para que un ingrediente nuevo arranque en una porción (Sprint 11).
+Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
+
+- [x] Que la cantidad sea exacta y no termine en 3. Sigue pasando (24/11): lo que se mide se carga en envases de a ¼, y 4 panes de un paquete de 6 no se pueden escribir exactos. El pan de pancho quedó en 3,996 (0,666 × 6) y se ve «0,67 paquetes». Hecho el 26/11:
+  - lo que se mide de a uno (unidades, porciones, dientes) se escribe de a uno en la ficha, el formulario y «Lo comprado», con los envases al lado: «4 porciones · 0,67 paquetes». En Compras, la bolsa dice cuánto queda de la misma forma;
+  - «Lo comprado» propone piezas enteras: 4 panes y un paquete son 10, y no 1,667 paquetes que se guardaban como 10,002;
+  - una sola regla para leer piezas: un número a menos de un milésimo de envase de uno entero es ese entero. Una mitad o un tercio de verdad quedan como están;
+  - si en el formulario se cambia la medida entre piezas y gramos, las cantidades se pasan solas: 4 panes son 0,667 paquetes de 6;
+  - el pan de pancho pasó de 3,996 a 4 en la planilla, con backup antes. La comparación después mostró que solo cambió esa celda. Era el único caso: se revisó todo el stock el 26/11;
+  - lo que queda: cocinar para menos porciones de las que hace una receta puede dejar tercios de verdad, como ⅓ de salchicha de una receta de 3 cocinada para 1. Se corrige en Cocinar antes de confirmar. Hoy ninguna receta lleva algo que se mida de a uno y sea para más de una porción.
+- [ ] Lo que se mide, también en unidades y no solo en porciones: el pan de pancho y las salchichas, de a uno dentro de su paquete de 6. Va junto con el anterior. Plan (26/11): la medida nueva «unidades». Pasan a unidades el pan de pancho, las salchichas, las salchichas veganas, los dos caldos y la Sopa Quick (Ángela, 26/11). Los números quedan iguales: una porción era un pan, un cubo o un sobre.
+- [ ] Cuánto es una porción de lo que se mide en gramos o mililitros, para que el − y el + de la ficha vayan de a una porción también ahí: por ejemplo, 1 kg en 5 porciones de 200 g, que de 0,6 baja a 0,4 (Ángela, 24/11). Es un dato nuevo de cada alimento. También sirve para que un ingrediente nuevo arranque en una porción (Sprint 11). Plan (26/11):
+  - el dato va en el formulario («1 porción = 200 g»), con una columna nueva en la planilla, en la versión 26 del backend;
+  - la ficha dice cuántas porciones quedan;
+  - Claude no inventa porciones: las carga Ángela desde el formulario, o pasa una lista y las carga Claude.
 - [ ] Envases nuevos, en `docs/MEDIDAS.md`, en la app y en los alimentos que los usan (sus dibujos van en la próxima tanda de Astra):
-  - frasco largo: el del condimento de limón y pimienta, las especias y las alcaparras;
+  - frasco largo: el del condimento de limón y pimienta y las alcaparras; ninguna especia más (Ángela, 26/11);
   - frasco chico: las pasas de uva;
-  - tupper grande y tupper chico;
+  - tupper grande y tupper chico: quedan para elegir, sin alimentos hasta que Ángela diga;
   - lata, para lo que va por estado: las harinas de lentejas y de arvejas.
-- [ ] La mesa por lugar: lo que falta de cada lugar va al final de ese lugar, más chico y resaltado, y no todo junto en «Se terminó».
+- [ ] La mesa por lugar: lo que falta de cada lugar va al final de ese lugar, más chico y resaltado, y no todo junto en «Se terminó». Ángela, 26/11:
+  - cada uno sobre un aro punteado, el hueco de lo que falta, con los mismos colores de hoy y sin rojo;
+  - más chico, pero sin que deje de reconocerse el dibujo;
+  - también en «Tipo»;
+  - si no es mucho trabajo, en Ajustes un interruptor para volver a la bandeja «Se terminó» de hoy.
 
 ## Sprint 14 - Celular y terminación
 

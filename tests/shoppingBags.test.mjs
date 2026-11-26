@@ -45,7 +45,11 @@ test('what is proposed: what there was, or the minimum, plus one; a whole contai
   const [tomato] = buildLowStockShoppingItems([ITEMS[0]], STOCK, []);
   assert.equal(proposedAmount(tomato), 1, 'none plus one');
   const rice = { item: ITEMS[5], inventoryItem: stock('rice', 1) };
-  assert.equal(proposedAmount(rice), 1.5, 'the minimum, 2 portions, is half a jar of 4: plus a whole jar');
+  assert.equal(proposedAmount(rice), 6, 'in portions, as it is typed: the minimum, 2, plus a whole jar of 4');
+  const buns = food('hot_dog_buns', 'Pan de pancho', ['coto'], { track: 'measure', unit: 'unit', container: 'package', content: 6 });
+  assert.equal(proposedAmount({ item: buns, inventoryItem: stock('hot_dog_buns', 3.996) }), 10, '4 buns, a hair off, and a package of 6: not 1,667 packages');
+  const butter = food('butter', 'Manteca', ['coto'], { track: 'measure', unit: 'g', container: 'package', content: 200 });
+  assert.equal(proposedAmount({ item: butter, inventoryItem: stock('butter', 50) }), 1.25, 'grams go in containers: a quarter package and a whole one');
   assert.equal(proposedAmount({ item: ITEMS[0], inventoryItem: stock('tomato', 3) }), 4);
   assert.equal(proposedAmount({ item: ITEMS[3], inventoryItem: stock('olives', 0, 'out') }), null, 'by state: «hay», no amount');
 });

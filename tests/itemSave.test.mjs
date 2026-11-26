@@ -27,19 +27,30 @@ test('an edit sends only the columns it changed', () => {
 });
 
 test('the stock goes only when it changed: an untouched amount keeps its exact stored value and an untouched date is not sent', () => {
-  // 5 portions show as 1,25 jars of 4: typing 1,5 jars saves 6 portions, and the date stays out.
-  assert.deepEqual(edit({ inventoryQuantity: '1,5' }), { originalId: 'rice', stock: { quantity: 6 } });
+  // Rice is measured one portion at a time, so the form types portions, as its card (Sprint 13): 5 show as 5.
+  assert.equal(opened().inventoryQuantity, '5');
+  assert.deepEqual(edit({ inventoryQuantity: '6' }), { originalId: 'rice', stock: { quantity: 6 } });
   assert.deepEqual(edit({ inventoryDueDate: '2027-02-01' }), { originalId: 'rice', stock: { dueDate: '2027-02-01' } });
   assert.deepEqual(edit({ inventoryDueDate: '' }), { originalId: 'rice', stock: { dueDate: '' } }, 'a date taken away is sent empty');
-  // A new jar size with the same jars on screen: the stored amount follows, so it is sent.
-  assert.deepEqual(edit({ content: '5' }), { originalId: 'rice', item: { content: 5, low: 2.5 }, stock: { quantity: 6.25 } });
+  // A new jar size does not change how many portions there are.
+  assert.deepEqual(edit({ content: '5' }), { originalId: 'rice', item: { content: 5 } });
+});
+
+test('what is measured in grams is typed in containers: a new size keeps the containers on screen and the stored amount follows', () => {
+  const pasta = { ...RICE, id: 'pasta', name: 'Fideos', unit: 'g', container: 'package', content: 500, low: 500 };
+  const pastaOpened = () => buildEditFormValues(pasta, { ...RICE_STOCK, itemId: 'pasta', quantity: 1190 }, []);
+  const pastaEdit = changes => buildSaveItemPayload({ ...pastaOpened(), ...changes }, { originalId: 'pasta', baseline: pastaOpened() });
+  assert.equal(pastaOpened().inventoryQuantity, '2,38');
+  assert.equal(pastaEdit({}), null);
+  assert.deepEqual(pastaEdit({ inventoryQuantity: '2,5' }), { originalId: 'pasta', stock: { quantity: 1250 } });
+  assert.deepEqual(pastaEdit({ content: '400' }), { originalId: 'pasta', item: { content: 400, low: 400 }, stock: { quantity: 952 } });
 });
 
 test('a food with no stock that gets some sends it whole; unticking the stock sends none', () => {
   const noStock = buildEditFormValues(RICE, null, RICE_PRICES);
   assert.deepEqual(
     buildSaveItemPayload({ ...noStock, addInitialStock: true, inventoryQuantity: '2' }, { originalId: 'rice', baseline: noStock }),
-    { originalId: 'rice', stock: { quantity: 8 } },
+    { originalId: 'rice', stock: { quantity: 2 } },
   );
   assert.equal(edit({ addInitialStock: false }), null);
 });

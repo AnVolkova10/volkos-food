@@ -4,7 +4,7 @@
 // the amount there is now already proposed: what there was, or the minimum, plus one.
 import type { Item } from '@/types';
 import { NON_PURCHASABLE_ITEM_KINDS } from '../consts/index.ts';
-import { isByState, stockView, toShown } from './measures.ts';
+import { countsInPieces, isByState, typedShown, typedView } from './measures.ts';
 import { getMarkets, NO_MARKET } from './shopping.ts';
 import type { LowStockShoppingItem } from './shopping.ts';
 import { roundQuantity } from '../utils/quantity.ts';
@@ -50,13 +50,15 @@ export function buildBags(entries: LowStockShoppingItem[], order: string[]): Sho
     .map(bag => ({ ...bag, entries: [...bag.entries].sort((a, b) => a.item.name.localeCompare(b.item.name, 'es')) }));
 }
 
-// How much there is after buying, as the screen shows it: what there was, or the minimum when there was less, plus one
-// (one unit, or one whole container of what is measured). What goes by state has no amount: it is «hay».
+// How much there is after buying, as it is typed: what there was, or the minimum when there was less, plus one (one
+// unit, or one whole container of what is measured). What is measured one at a time goes in pieces, so 4 buns and a
+// package of 6 are 10, not 1,667 packages saved as 10,002 (Sprint 13). What goes by state has no amount: it is «hay».
 export function proposedAmount(entry: Pick<LowStockShoppingItem, 'item' | 'inventoryItem'>): number | null {
   const { item, inventoryItem } = entry;
   if (isByState(item)) return null;
-  const view = stockView(item);
-  return roundQuantity(toShown(item, Math.max(inventoryItem.quantity, item.low)) + (view.scale === 1 ? view.step : 1));
+  const view = typedView(item);
+  const one = countsInPieces(item) ? (item.content as number) : view.scale === 1 ? view.step : 1;
+  return roundQuantity(typedShown(item, Math.max(inventoryItem.quantity, item.low)) + one);
 }
 
 // The ticks that still mean something: a food that is no longer to buy (bought from another device, or stocked by

@@ -14,8 +14,9 @@ Un alimento lleva número solo si la app lo puede mantener sola (se descuenta al
 | **Utensilio** | se tiene o no | «lleva» | — | — |
 
 - Lo que va en frasco y no tiene gramos (arroz, cereales, maíz) se mide en **porciones**: cuántas veces alcanza un frasco lleno.
-- Lo que se mide se ve y se carga en envases, de a ¼. La planilla lo guarda en su medida: 1200 g de fideos, 5,6 porciones de arroz. Así cocinar descuenta exacto, sin redondeos que se acumulen, y corregir cuánto trae un envase no cambia cuánto hay.
-- En su ficha, lo que se mide en porciones o en dientes se cuenta de a uno (Sprint 10, 25/11): «4 porciones» de pan de pancho, con «0,67 paquetes» abajo, y el − y el + de a una porción. Así el stock guarda porciones enteras. Un número a menos de un milésimo de envase de una porción entera se muestra como esa porción: 3,996 es 4. La mesa, Compras, el formulario y Cocinar siguen en envases.
+- Lo que se mide se ve en envases. La planilla lo guarda en su medida: 1200 g de fideos, 5,6 porciones de arroz. Así cocinar descuenta exacto, sin redondeos que se acumulen, y corregir cuánto trae un envase no cambia cuánto hay.
+- Lo que se mide en gramos o mililitros se carga en envases, de a ¼, que da exacto: ¼ de 500 g son 125 g.
+- Lo que se mide de a uno, en unidades, porciones o dientes, se carga de a uno donde se escribe una cantidad: en su ficha desde el Sprint 10 (25/11), y en el formulario y en «Lo comprado» desde el Sprint 13 (26/11). Por ejemplo, «4 unidades» de pan de pancho, con «0,67 paquetes» abajo, y el − y el + de a uno. Así el stock guarda piezas enteras: un paquete de 6 no se puede escribir exacto en cuartos, y 4 panes habían quedado en 0,666 × 6 = 3,996. Un número a menos de un milésimo de envase de uno entero se muestra como ese entero: 3,996 es 4. Una mitad o un tercio de verdad quedan como están. La mesa sigue en envases.
 - `base` deja de usarse: lo que no se descuenta lo dice el estado. La columna se borró de la planilla el 19/11 (`docs/AUDITORIA_PLANILLA.md`).
 - Van al backlog: convertir precios a la medida del alimento (M5) y migrar recetas y stock al cambiar la medida de un alimento (M7).
 

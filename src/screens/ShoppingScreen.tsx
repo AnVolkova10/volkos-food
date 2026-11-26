@@ -6,7 +6,7 @@ import { Icon } from '@/components/Icon';
 import { Sheet } from '@/components/Sheet';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
-import { isByState, stockView, toShown, toStored } from '@/domain/measures';
+import { isByState, typedShown, typedStored, typedView } from '@/domain/measures';
 import { buildLowStockShoppingItems, NO_MARKET } from '@/domain/shopping';
 import type { LowStockShoppingItem } from '@/domain/shopping';
 import { bagOrder, buildBags, liveTicks, proposedAmount } from '@/domain/shoppingBags';
@@ -149,10 +149,10 @@ function Bag({ bag, index, ticked, hidden, onToggle }: { bag: ShoppingBag; index
 function BagRow({ entry, ticked, onToggle }: { entry: LowStockShoppingItem; ticked: boolean; onToggle: () => void }) {
   const { item, inventoryItem, itemPrice, status } = entry;
   const out = status === 'out';
-  const view = stockView(item);
+  const view = typedView(item);
   const state = isByState(item)
     ? (out ? 'No hay' : 'Queda poco')
-    : out ? 'Se terminó' : `Queda ${formatQuantity(toShown(item, inventoryItem.quantity), view.unit)}`;
+    : out ? 'Se terminó' : `Queda ${formatQuantity(typedShown(item, inventoryItem.quantity), view.unit)}`;
   return (
     <li className={styles.row} data-ticked={ticked || undefined}>
       <label className={styles.rowLabel}>
@@ -188,7 +188,7 @@ function BoughtPanel({ entries }: { entries: LowStockShoppingItem[] }) {
     void Promise.all(list.map(entry => {
       const { item } = entry;
       const amount = amountOf(item.id);
-      const saved = isByState(item) || amount === null ? setStockState(item.id, 'ok') : setQuantity(item.id, toStored(item, amount));
+      const saved = isByState(item) || amount === null ? setStockState(item.id, 'ok') : setQuantity(item.id, typedStored(item, amount));
       return saved.then(result => { settle(item.id, result.ok); return { name: item.name, result }; });
     })).then(results => {
       const failed = results.filter(entry => !entry.result.ok);
@@ -215,7 +215,7 @@ function BoughtPanel({ entries }: { entries: LowStockShoppingItem[] }) {
         <ul className={styles.bought}>
           {list.map(entry => {
             const { item } = entry;
-            const view = stockView(item);
+            const view = typedView(item);
             const amount = amountOf(item.id);
             return (
               <li key={item.id} className={styles.boughtRow}>

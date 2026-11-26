@@ -1,7 +1,8 @@
 // Rules of the food form: validation and the payloads the backend expects. A measured food is typed in containers
-// (its stock and its minimum) and saved in its measure, with the size of the container the form says.
+// (its stock and its minimum) and saved in its measure, with the size of the container the form says; what is measured
+// one at a time (units, portions, cloves) is typed in whole pieces, as it is saved (Sprint 13, 26/11).
 import { NON_PURCHASABLE_ITEM_KINDS } from '../consts/index.ts';
-import { stockStatus, storedFromShown, trackOf } from '../domain/measures.ts';
+import { isPieceMeasure, stockStatus, storedFromShown, trackOf, wholeIfHair } from '../domain/measures.ts';
 import type {
   AddItemPayload,
   FieldOption,
@@ -27,8 +28,9 @@ export type ItemPriceFormValue = {
   notes: string;
 };
 
-// What the form showed when it opened: an amount left as it was keeps its exact stored value.
-export type LoadedAmounts = { stockText: string; stock: number; lowText: string; low: number; content: number | null };
+// What the form showed when it opened: an amount left as it was keeps its exact stored value. `pieces`: it was typed in
+// whole pieces then.
+export type LoadedAmounts = { stockText: string; stock: number; lowText: string; low: number; content: number | null; pieces: boolean };
 
 export type ItemFormValues = {
   id: string;
@@ -45,12 +47,12 @@ export type ItemFormValues = {
   market: string[];
   storage: string;
   diet: string[];
-  // In containers for something measured.
+  // In containers for something measured; in whole pieces for what is measured one at a time.
   low: string;
   notes: string;
   active: boolean;
   addInitialStock: boolean;
-  // In containers for something measured.
+  // In containers for something measured; in whole pieces for what is measured one at a time.
   inventoryQuantity: string;
   inventoryState: StockState;
   inventoryDueDate: string;
@@ -93,13 +95,30 @@ export function parseContent(form: Pick<ItemFormValues, 'content'>) {
   return parsePositiveDecimal(form.content || '');
 }
 
-// An amount typed in the form, as the sheet stores it. Measured: containers times their size; left as it was loaded
-// (same text, same container size), the exact stored amount instead of the rounded one the screen showed.
-export function storedAmount(text: string, form: Pick<ItemFormValues, 'kind' | 'track' | 'content'>, loaded?: { text: string; stored: number; content: number | null }) {
+// Its amounts go in whole pieces: it is measured one at a time.
+export function typedInPieces(form: Pick<ItemFormValues, 'kind' | 'track' | 'unit'>) {
+  return effectiveTrack(form) === 'measure' && isPieceMeasure(form.unit);
+}
+
+// An amount typed in the form, as the sheet stores it. In pieces: as it is typed. Measured: containers times their
+// size. Left as it was loaded (same text, typed the same way, and for containers the same size), the exact stored
+// amount instead of the rounded one the screen showed.
+export function storedAmount(text: string, form: Pick<ItemFormValues, 'kind' | 'track' | 'unit' | 'content'>, loaded?: { text: string; stored: number; content: number | null; pieces: boolean }) {
   const shown = parseDecimal(text);
   if (shown === null) return null;
+  const pieces = typedInPieces(form);
+  const asLoaded = loaded && loaded.pieces === pieces ? loaded : undefined;
+  if (pieces) return asLoaded && parseDecimal(asLoaded.text) === shown ? asLoaded.stored : shown;
   const content = effectiveTrack(form) === 'measure' ? parseContent(form) : null;
-  return storedFromShown(shown, content, loaded ? { shown: parseDecimal(loaded.text) ?? Number.NaN, stored: loaded.stored, content: loaded.content } : undefined);
+  return storedFromShown(shown, content, asLoaded ? { shown: parseDecimal(asLoaded.text) ?? Number.NaN, stored: asLoaded.stored, content: asLoaded.content } : undefined);
+}
+
+// Switching between pieces and containers, an amount keeps what it means: 4 buns are 0,67 packages of 6, and back.
+// Without a container size there is nothing to go by, and it stays as typed.
+export function retypedAmount(text: string, content: number | null, toPieces: boolean) {
+  const value = parseDecimal(text);
+  if (value === null || !content) return text;
+  return editableQuantity(toPieces ? wholeIfHair(value * content, content) : value / content);
 }
 
 export function validateItemForm(
@@ -175,7 +194,7 @@ export function validateItemForm(
 
 export function buildAddItemPayload(form: ItemFormValues): AddItemPayload {
   const track = effectiveTrack(form);
-  const loadedLow = form.loaded ? { text: form.loaded.lowText, stored: form.loaded.low, content: form.loaded.content } : undefined;
+  const loadedLow = form.loaded ? { text: form.loaded.lowText, stored: form.loaded.low, content: form.loaded.content, pieces: form.loaded.pieces } : undefined;
   return {
     id: form.id.trim(),
     name: form.name.trim(),
@@ -254,7 +273,7 @@ function priceChangesOf(form: ItemFormValues): PriceChange[] {
 export function buildInventoryPayload(form: ItemFormValues, itemId: string, dueDate: string): UpdateInventoryItemPayload {
   const base = { itemId, dueDate, active: true };
   if (effectiveTrack(form) === 'state') return { ...base, state: form.inventoryState };
-  const loaded = form.loaded ? { text: form.loaded.stockText, stored: form.loaded.stock, content: form.loaded.content } : undefined;
+  const loaded = form.loaded ? { text: form.loaded.stockText, stored: form.loaded.stock, content: form.loaded.content, pieces: form.loaded.pieces } : undefined;
   return { ...base, quantity: storedAmount(form.inventoryQuantity, form, loaded) ?? 0 };
 }
 
@@ -265,7 +284,8 @@ export function buildEditFormValues(
 ): ItemFormValues {
   const track = trackOf(item);
   const content = track === 'measure' ? item.content : null;
-  const shown = (stored: number) => editableQuantity(content ? stored / content : stored);
+  const pieces = track === 'measure' && isPieceMeasure(item.unit);
+  const shown = (stored: number) => editableQuantity(pieces ? wholeIfHair(stored, content) : content ? stored / content : stored);
   const stockText = inventoryItem ? shown(inventoryItem.quantity) : '1';
   const lowText = shown(item.low);
   return {
@@ -288,7 +308,7 @@ export function buildEditFormValues(
     inventoryState: stockStatus(item, inventoryItem),
     inventoryDueDate: toDateInput(inventoryItem?.dueDate ?? ''),
     pricesByMarket: buildEditPricesByMarket(item, itemPrices),
-    loaded: { stockText, stock: inventoryItem?.quantity ?? 0, lowText, low: item.low, content },
+    loaded: { stockText, stock: inventoryItem?.quantity ?? 0, lowText, low: item.low, content, pieces },
   };
 }
 
