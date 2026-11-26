@@ -6,6 +6,7 @@ import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import { QUICK_MINUTES } from '@/domain/randomRecipe';
+import { useMatSettings } from '@/store/useMatSettings';
 import { useRandomSettings } from '@/store/useRandomSettings';
 import { useRecipeStaples } from '@/store/useRecipeStaples';
 import { RESOURCE_KEYS, selectSyncing, useStore } from '@/store/useStore';
@@ -49,6 +50,21 @@ function WriteKeySection({ notify, reload }: { notify: (tone: 'ok' | 'error', me
         <button type="submit" className={`${ui.quiet} ${ui.small}`} disabled={!draft.trim()}>Guardar</button>
         {saved ? <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => store('', 'Clave borrada de este dispositivo')}>Borrar</button> : null}
       </form>
+    </section>
+  );
+}
+
+// Where the table puts what ran out (Ángela, 26/11): at the end of its own tray, or all together, as before.
+function MatSection() {
+  const { outTray, setOutTray } = useMatSettings();
+  return (
+    <section>
+      <div className={styles.heading}><h3>La mesa</h3></div>
+      <p className={ui.hint}>Lo que se terminó va al final de su bandeja, más chico, en el hueco que deja. Esta casilla vale para este dispositivo.</p>
+      <label className={ui.check}>
+        <input type="checkbox" checked={outTray} onChange={event => setOutTray(event.target.checked)} />
+        Todo junto en la bandeja «Se terminó», como antes
+      </label>
     </section>
   );
 }
@@ -206,6 +222,7 @@ export function SettingsPanel() {
         </section>
       ) : null}
 
+      <MatSection />
       <RandomSection />
 
       <AtHandSection items={state.items} />

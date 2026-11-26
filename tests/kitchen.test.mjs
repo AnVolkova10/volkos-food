@@ -149,7 +149,7 @@ test('dates from the sheet show as the same calendar day', () => {
   assert.equal(daysUntil('', new Date()), null);
 });
 
-test('the table shows what there is, and keeps what ran out apart', () => {
+test('the table shows what there is, and what ran out at the end of its own tray, or apart from Ajustes', () => {
   const base = { unit: 'unit', storage: 'fridge', market: [], diet: [], notes: '', active: true };
   const items = [
     { ...base, id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', low: 5 },
@@ -171,10 +171,24 @@ test('the table shows what there is, and keeps what ran out apart', () => {
   assert.equal(byId.prep.low, false, 'preparations are never bought');
 
   const storage = { order: ['fridge'], label: value => value.toUpperCase() };
-  const byFamily = buildTable(entries, 'family', storage);
+  const trays = groups => groups.map(group => [group.id, group.entries.map(entry => `${entry.item.id}${entry.out ? ' (se terminó)' : ''}`)]);
+  // Sprint 13 (Ángela, 26/11): what ran out stays in its tray, after what there is. A type with everything gone, as the
+  // lentils, has a tray of its own now.
+  assert.deepEqual(trays(buildTable(entries, 'family', storage)), [
+    ['produce', ['lemon', 'onion (se terminó)']],
+    ['protein', ['egg']],
+    ['pantry', ['never (se terminó)']],
+    ['prep', ['prep']],
+  ]);
+  assert.deepEqual(trays(buildTable(entries, 'storage', storage)), [
+    ['storage:fridge', ['prep', 'egg', 'never (se terminó)', 'onion (se terminó)']],
+    ['storage:', ['lemon']],
+  ]);
+
+  // As before, from Ajustes: all of it together in «Se terminó», last.
+  const byFamily = buildTable(entries, 'family', storage, { outTray: true });
   assert.deepEqual(byFamily.map(group => group.id), ['produce', 'protein', 'prep', OUT_GROUP]);
   assert.deepEqual(byFamily.at(-1).entries.map(entry => entry.item.id).sort(), ['never', 'onion']);
-
-  const byPlace = buildTable(entries, 'storage', storage);
+  const byPlace = buildTable(entries, 'storage', storage, { outTray: true });
   assert.deepEqual(byPlace.map(group => group.label), ['FRIDGE', 'Sin lugar', 'Se terminó']);
 });

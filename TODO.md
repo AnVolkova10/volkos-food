@@ -452,11 +452,18 @@ Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
   - frasco chico: las pasas de uva;
   - tupper grande y tupper chico: quedan para elegir, sin alimentos hasta que Ángela diga;
   - lata, para lo que va por estado: las harinas de lentejas y de arvejas.
-- [ ] La mesa por lugar: lo que falta de cada lugar va al final de ese lugar, más chico y resaltado, y no todo junto en «Se terminó». Ángela, 26/11:
+- [x] La mesa por lugar: lo que falta de cada lugar va al final de ese lugar, más chico y resaltado, y no todo junto en «Se terminó». Ángela, 26/11:
   - cada uno sobre un aro punteado, el hueco de lo que falta, con los mismos colores de hoy y sin rojo;
   - más chico, pero sin que deje de reconocerse el dibujo;
   - también en «Tipo»;
   - si no es mucho trabajo, en Ajustes un interruptor para volver a la bandeja «Se terminó» de hoy.
+
+  Hecho el 26/11:
+  - en «Lugar» y en «Tipo», lo que se terminó va al final de su bandeja: el mismo gris de antes, a tres cuartos del tamaño, sobre un aro punteado en el marrón de los bordes de «Se terminó»;
+  - primero ocupa los lugares vacíos de la última fila de la bandeja, y lo que sobra va en filas propias debajo;
+  - así la mesa entra igual que antes: inclinada en 1920 × 950 y en 1536 × 740 (el navegador maximizado en una pantalla de 1536 × 864), y plana en 1366 × 768 y en el celular, como ya pasaba. La primera versión, con lo que falta del mismo tamaño que lo demás, dejaba plana la mesa en 1536 × 740: la medición lo agarró antes de publicar;
+  - en Ajustes, en «La mesa», la casilla «Todo junto en la bandeja «Se terminó», como antes» vuelve a la bandeja de siempre, al instante y para este dispositivo;
+  - probado en la app publicable, con la barra de scroll de Windows: la página no hace scroll en ningún tamaño, y un clic real sobre lo que se terminó abre su ficha.
 
 ## Sprint 14 - Celular y terminación
 

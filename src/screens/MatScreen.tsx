@@ -4,6 +4,7 @@ import { openPanel } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import ui from '@/components/ui.module.css';
+import { useMatSettings } from '@/store/useMatSettings';
 import { useStore } from '@/store/useStore';
 import { displayLabel, STORAGE_ORDER } from '@/utils/foodPresentation';
 import { badgeFor, formatStock, isByState, stackFor } from '@/domain/measures';
@@ -71,20 +72,24 @@ export function MatScreen() {
   const frame = phone ? 8 : 16;
 
   const entries = useMemo(() => buildEntries(items, inventory), [items, inventory]);
-  const groups = useMemo(() => buildTable(entries, grouping, storage), [entries, grouping]);
+  const outTray = useMatSettings(state => state.outTray);
+  const groups = useMemo(() => buildTable(entries, grouping, storage, { outTray }), [entries, grouping, outTray]);
   // Leaning the table back makes it look shorter, so it may be a little taller than the room it gets.
   const layout = useMemo(
-    () => layoutMat(groups.map(group => ({ id: group.id, count: group.entries.length })), size.width - frame * 2, size.height * (phone ? 1 : TILT_ROOM) - frame * 2, options),
-    [groups, size.width, size.height, frame, phone, options],
+    () => layoutMat(
+      groups.map(group => ({ id: group.id, count: group.entries.length, gaps: outTray ? 0 : group.entries.filter(entry => entry.out).length })),
+      size.width - frame * 2, size.height * (phone ? 1 : TILT_ROOM) - frame * 2, options,
+    ),
+    [groups, outTray, size.width, size.height, frame, phone, options],
   );
 
   const placed = useMemo(() => {
-    const result: { entry: TableEntry; x: number; y: number; order: number }[] = [];
+    const result: { entry: TableEntry; x: number; y: number; size: number; order: number }[] = [];
     let order = 0;
     layout.trays.forEach((tray, trayIndex) => {
       groups[trayIndex]?.entries.forEach((entry, index) => {
         const slot = tray.slots[index];
-        if (slot) result.push({ entry, x: slot.x, y: slot.y, order: order++ });
+        if (slot) result.push({ entry, x: slot.x, y: slot.y, size: slot.size, order: order++ });
       });
     });
     // Stable DOM order keeps each object's element (and its motion) across regroupings.
@@ -272,11 +277,11 @@ export function MatScreen() {
                 <span className={styles.trayLabel}>{groups[index]?.label}</span>
               </div>
             ))}
-            {placed.map(({ entry, x, y, order }) => (
+            {placed.map(({ entry, x, y, size: side, order }) => (
               <MatObject
                 key={entry.item.id}
                 entry={entry}
-                x={x} y={y} order={order} cell={layout.cell}
+                x={x} y={y} order={order} cell={side} gap={entry.out && !outTray}
                 selected={selectedId === entry.item.id}
                 dimmed={Boolean(matches && !matches.has(entry.item.id))}
                 found={Boolean(matches?.has(entry.item.id))}
@@ -294,11 +299,13 @@ export function MatScreen() {
 
 type MatObjectProps = {
   entry: TableEntry; x: number; y: number; order: number; cell: number;
+  // What ran out, at the end of its own tray: smaller, on the dashed ring of the gap it leaves (Ángela, 26/11).
+  gap: boolean;
   selected: boolean; dimmed: boolean; found: boolean;
   onSelect: (id: string, element: HTMLElement) => void;
 };
 
-const MatObject = memo(function MatObject({ entry, x, y, order, cell, selected, dimmed, found, onSelect }: MatObjectProps) {
+const MatObject = memo(function MatObject({ entry, x, y, order, cell, gap, selected, dimmed, found, onSelect }: MatObjectProps) {
   const { item, row, out, low, dueInDays } = entry;
   const stack = stackFor(item, row);
   const badge = badgeFor(item, row);
@@ -308,7 +315,7 @@ const MatObject = memo(function MatObject({ entry, x, y, order, cell, selected, 
   const description = out ? (byState ? 'no hay' : 'se terminó') : formatStock(item, row);
   return (
     <div
-      className={`${styles.slot} ${selected ? styles.selected : ''} ${dimmed ? styles.dimmed : ''} ${found ? styles.found : ''} ${out ? styles.out : ''}`}
+      className={`${styles.slot} ${selected ? styles.selected : ''} ${dimmed ? styles.dimmed : ''} ${found ? styles.found : ''} ${out ? styles.out : ''} ${gap ? styles.gap : ''}`}
       style={{ transform: `translate3d(${x}px, ${y}px, 0)`, width: cell, height: cell, '--i': Math.min(order, 70) } as CSSProperties}
     >
       <button

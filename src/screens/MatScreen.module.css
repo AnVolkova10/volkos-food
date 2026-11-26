@@ -143,6 +143,15 @@
 .found { z-index: 2; }
 .found .object { translate: 0 -5% 20px; scale: 1.08; }
 .out::before { display: none; }
+/* What ran out, at the end of its own tray (Ángela, 26/11): the same grey silhouette, in a slot three quarters of a
+   cell (src/utils/matLayout.ts), so what there is stands out and it still reads; on a dashed ring lying on the cloth,
+   the gap it leaves, in the brown of the dashes of «Se terminó». The ring is the slot's own (::after), so selecting it
+   still glows below. */
+.gap .pile { inset: 9%; }
+.gap::after {
+  content: ''; position: absolute; inset: 1%; border-radius: 50%; pointer-events: none;
+  border: 1.5px dashed rgb(109 76 57 / .42);
+}
 
 .mat[data-resizing] .slot, .mat[data-resizing] .tray { transition: none; }
 
