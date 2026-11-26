@@ -20,7 +20,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 
 ## Decisiones cerradas
 
-- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 25 (25/11).
+- [x] Backend: Google Sheets + Apps Script, publicado con `npm run backend:release` (clasp). La app usa la versión 26 (26/11).
 - [x] El ID de la planilla vive en las propiedades del script, no en el código.
 - [x] Acceso directo a la planilla con una cuenta de servicio que solo ve esa planilla.
 - [x] `main` publica en Vercel.
@@ -438,10 +438,15 @@ Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
   - el pan de pancho pasó de 3,996 a 4 en la planilla, con backup antes. La comparación después mostró que solo cambió esa celda. Era el único caso: se revisó todo el stock el 26/11;
   - lo que queda: cocinar para menos porciones de las que hace una receta puede dejar tercios de verdad, como ⅓ de salchicha de una receta de 3 cocinada para 1. Se corrige en Cocinar antes de confirmar. Hoy ninguna receta lleva algo que se mida de a uno y sea para más de una porción.
 - [ ] Lo que se mide, también en unidades y no solo en porciones: el pan de pancho y las salchichas, de a uno dentro de su paquete de 6. Va junto con el anterior. Plan (26/11): la medida nueva «unidades». Pasan a unidades el pan de pancho, las salchichas, las salchichas veganas, los dos caldos y la Sopa Quick (Ángela, 26/11). Los números quedan iguales: una porción era un pan, un cubo o un sobre.
-- [ ] Cuánto es una porción de lo que se mide en gramos o mililitros, para que el − y el + de la ficha vayan de a una porción también ahí: por ejemplo, 1 kg en 5 porciones de 200 g, que de 0,6 baja a 0,4 (Ángela, 24/11). Es un dato nuevo de cada alimento. También sirve para que un ingrediente nuevo arranque en una porción (Sprint 11). Plan (26/11):
-  - el dato va en el formulario («1 porción = 200 g»), con una columna nueva en la planilla, en la versión 26 del backend;
-  - la ficha dice cuántas porciones quedan;
-  - Claude no inventa porciones: las carga Ángela desde el formulario, o pasa una lista y las carga Claude.
+- [x] Cuánto es una porción de lo que se mide en gramos o mililitros, para que el − y el + de la ficha vayan de a una porción también ahí: por ejemplo, 1 kg en 5 porciones de 200 g, que de 0,6 baja a 0,4 (Ángela, 24/11). Es un dato nuevo de cada alimento. También sirve para que un ingrediente nuevo arranque en una porción (Sprint 11). Hecho el 26/11:
+  - el formulario la pide para lo que se mide en gramos o mililitros, debajo de «Viene en»: «1 porción = 200 g». Es opcional, y la ficha la muestra junto al envase («kg de 1 kg · porción de 200 g»);
+  - el − y el + de la ficha mueven una porción en gramos y caen en porciones enteras: de 650 g, − da 600 y después 400. Se guarda exacto aunque el envase no se divida justo: de 690 g de salsa, en cajas de 520 g y porciones de 60 g, − da 660 g, no 659,8;
+  - abajo dice cuántas porciones quedan: «600 g · 3 porciones»;
+  - un ingrediente nuevo en una receta arranca en una porción;
+  - si la medida deja de ser gramos o mililitros, la porción se borra al guardar;
+  - versión 26 del backend: una columna nueva en `Items` (`portion`), que tiene que ser mayor a 0 o quedar vacía. Se publicó el 26/11 con el proceso de siempre: chequeos de escritura, comparación de backups (solo cambió la columna nueva, vacía, y la fecha que se vuelve a guardar a propósito) y lectura en vivo;
+  - probado en la app contra el backend: guardar la porción manda solo eso, y abrir y cerrar la ficha no guarda nada;
+  - Claude no inventó porciones: están todas vacías. Las carga Ángela desde el formulario, o pasa una lista y las carga Claude.
 - [ ] Envases nuevos, en `docs/MEDIDAS.md`, en la app y en los alimentos que los usan (sus dibujos van en la próxima tanda de Astra):
   - frasco largo: el del condimento de limón y pimienta y las alcaparras; ninguna especia más (Ángela, 26/11);
   - frasco chico: las pasas de uva;
