@@ -20,13 +20,22 @@ function subscribe(listener: () => void) {
 
 let cachedHash = '';
 let cachedRoute: Route = { path: '/', params: {} };
+// The screen before this one, known as the address changes, before anything on the new screen draws.
+let previousPath = '';
 
 function parse(hash: string): Route {
   if (hash === cachedHash) return cachedRoute;
   const [rawPath, query = ''] = hash.replace(/^#/, '').split('?');
+  const path = rawPath.startsWith('/') ? rawPath : '/';
+  if (path !== cachedRoute.path) previousPath = cachedRoute.path;
   cachedHash = hash;
-  cachedRoute = { path: rawPath.startsWith('/') ? rawPath : '/', params: Object.fromEntries(new URLSearchParams(query)) };
+  cachedRoute = { path, params: Object.fromEntries(new URLSearchParams(query)) };
   return cachedRoute;
+}
+
+// Where the person came from: the recipe book does not open again when coming back from one of its recipes.
+export function previousScreen() {
+  return previousPath;
 }
 
 function format(path: string, params: Record<string, string | undefined>) {

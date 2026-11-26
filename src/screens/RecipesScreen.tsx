@@ -1,6 +1,6 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
-import { navigate, openPanel, useRoute } from '@/app/router';
+import { navigate, openPanel, previousScreen, useRoute } from '@/app/router';
 import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
@@ -30,6 +30,8 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
   const load = useStore(state => state.load);
   const plateItems = usePlateItems();
   const { search, group: filter, filters, orders, change, showAll } = useRecipeBook();
+  // The book opens as Recetas comes in (Ángela, 26/11), but not when coming back from a recipe: it was open already.
+  const [opening, setOpening] = useState(() => !previousScreen().startsWith('/receta/'));
   const meal = mealAt(useHour());
   // The filter whose panel is open lives in the address, like the other panels.
   const route = useRoute();
@@ -71,7 +73,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
             </button>
           ) : null} />
       ) : null}
-      <div className={book.holder}>
+      <div className={`${book.holder} ${opening ? book.holderOpening : ""}`}>
         {/* The groups as bookmarks on the top edge, each in its colour (Ángela, 25/11). */}
         {hasRecipes ? (
           <div className={book.tabs} role="radiogroup" aria-label="Qué recetas ver">
@@ -83,7 +85,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
             ))}
           </div>
         ) : null}
-        <article className={`${book.book} ${book.twoPages}`}>
+        <article className={`${book.book} ${book.twoPages} ${opening ? book.opening : ''}`}>
           <header className={`${book.spread} ${styles.head}`}>
             <div className={styles.titleRow}>
               <h1 className={page.title}>Recetario</h1>
@@ -128,6 +130,13 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
               </div>
             )}
         </article>
+        {/* Outside the book, so the clip that hides the left page while it opens never cuts it. */}
+        {opening ? (
+          <div className={book.cover} aria-hidden="true" onAnimationEnd={event => { if (event.target === event.currentTarget) setOpening(false); }}>
+            <span className={book.coverFront}><span>Recetario</span></span>
+            <span className={book.coverBack} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

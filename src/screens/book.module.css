@@ -47,7 +47,65 @@
 .tab[data-group='almost'] { --tab: var(--warn); --tab-soft: var(--warn-soft); }
 .tab[data-group='later'] { --tab: #7d6655; --tab-soft: #ebe1d5; }
 
+/* The book opening as Recetas comes in (Ángela, 26/11). Closed, only its cover shows, over the right page; the cover
+   swings open on the spine and lies down as the left page, and then the left page shows. Only a transform, a clip and
+   opacity: nothing pushes the page, and with «reducir movimiento» the book is simply open. */
+/* A cover with two faces, leather in front and paper behind, turning in 3D: which one shows follows the angle, so the
+   leather goes exactly when the cover passes the spine. */
+.cover {
+  position: absolute; z-index: 3; inset: 0 0 0 50%; pointer-events: none;
+  transform-origin: 0 50%; transform-style: preserve-3d;
+  animation: cover-turn 1.1s cubic-bezier(.5, .05, .25, 1) .15s both;
+}
+.coverFront, .coverBack { position: absolute; inset: 0; backface-visibility: hidden; }
+/* The title in the cover's upper part, as on a book; also in sight on a phone, where the book is much taller than the
+   screen. */
+.coverFront {
+  display: grid; justify-items: center; align-content: start; padding-top: min(24%, 190px); border-radius: 3px 8px 10px 3px;
+  background:
+    linear-gradient(90deg, rgb(40 12 2 / .38), transparent 22px),
+    radial-gradient(120% 90% at 30% 20%, rgb(255 210 160 / .16), transparent 60%),
+    linear-gradient(160deg, #a5512e 0%, #8a3d1f 48%, #6c2c14 100%);
+  box-shadow: inset 0 0 0 12px rgb(40 12 2 / .1), inset 0 0 0 13px rgb(247 220 174 / .35);
+}
+.coverFront span {
+  font-family: var(--font-display); font-weight: 500; font-size: clamp(36px, 3.6vw, 54px); letter-spacing: .01em;
+  color: #f7dcae; text-shadow: 0 1px 0 rgb(40 12 2 / .45), 0 -1px 0 rgb(255 230 190 / .2);
+}
+/* The inside of the cover: the same paper as the pages, so once it lies down it reads as the left page, and fades. */
+.coverBack {
+  transform: rotateY(180deg); border-radius: 8px 3px 3px 10px;
+  background:
+    repeating-linear-gradient(0deg, rgb(140 96 48 / .022) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #fffaf2 0%, #fbf1e2 100%);
+  animation: cover-fade 1.1s linear .15s both;
+}
+.opening { animation: pages-show 1.1s linear .15s both; }
+
+@keyframes cover-turn {
+  0% { transform: perspective(7000px) rotateY(0deg); }
+  84%, 100% { transform: perspective(7000px) rotateY(-180deg); }
+}
+@keyframes cover-fade { 0%, 84% { opacity: 1; } 100% { opacity: 0; } }
+/* The left page shows once the cover lies on it. */
+@keyframes pages-show {
+  0%, 83% { clip-path: inset(-70px -70px -110px 50%); }
+  84%, 100% { clip-path: inset(-70px -70px -110px -70px); }
+}
+@keyframes cover-turn-phone {
+  0% { transform: perspective(2400px) rotateY(0deg); }
+  100% { transform: perspective(2400px) rotateY(-96deg); }
+}
+@keyframes cover-fade-phone { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+
 @media (max-width: 900px) {
+  /* One page: the cover opens to the left and goes. While it swings, the book is clipped a little beyond its edges, room
+     enough for the bookmarks and the page edges, so its swing never stretches the screen. */
+  .holderOpening { overflow: clip; overflow-clip-margin: 42px; }
+  .cover { inset: 0; animation-name: cover-turn-phone; animation-duration: .9s; }
+  .coverFront { border-radius: 4px 9px 9px 4px; }
+  .coverBack { animation-name: cover-fade-phone; animation-duration: .9s; }
+  .opening { animation: none; }
   .book {
     --page-x: 18px;
     padding: 26px var(--page-x) 34px; border-radius: 4px 9px 9px 4px;

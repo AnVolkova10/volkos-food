@@ -408,6 +408,15 @@ Trabajo: diseño a conversar con Ángela antes de construir, y después solo app
   - al tildar, el dibujo da un saltito y cae en la bolsa, y el nombre queda tachado;
   - medido cuadro a cuadro en los tres tamaños, con la barra de scroll de Windows: la página no se ensancha ni se alarga en ningún momento de la subida.
 
+Lo que dijo Ángela el 26/11, al verlo publicado: «me re gustó». Compras queda como está («es perfecto, no le cambiaría nada»).
+
+- [x] Que Recetas entre con animación, como un libro abriéndose (Ángela, 26/11). Hecho el 26/11:
+  - en la compu, el libro aparece cerrado, con la tapa rojiza y «Recetario» sobre la hoja derecha y los señaladores asomando. La tapa gira sobre el lomo, se apoya como hoja izquierda y deja ver el índice; dura poco más de un segundo;
+  - en el celular, donde el libro es una hoja, la tapa se abre hacia la izquierda y se va. El título va en la parte de arriba de la tapa, para que se vea aunque el libro sea más largo que la pantalla;
+  - se abre al entrar a Recetas desde otra pantalla; al volver de una receta ya está abierto. Lo decide la pantalla de la que se viene, que la dirección ya sabe antes de dibujar el índice. La primera versión lo hacía al cerrarse la receta, y en la app publicable ese aviso llegaba tarde: la prueba lo agarró antes de publicar;
+  - la tapa tiene dos caras, cuero y papel, y cambia justo al pasar el lomo;
+  - medido cuadro a cuadro en compu y celular, también en la app publicable: la página no se ensancha ni se alarga mientras se abre. Con «reducir movimiento», el libro aparece abierto.
+
 ## Sprint 13 - La mesa y las medidas
 
 Objetivo: que las cantidades sean exactas, y que la mesa muestre lo que falta en su lugar.
