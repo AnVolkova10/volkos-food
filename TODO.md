@@ -437,7 +437,11 @@ Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
   - si en el formulario se cambia la medida entre piezas y gramos, las cantidades se pasan solas: 4 panes son 0,667 paquetes de 6;
   - el pan de pancho pasó de 3,996 a 4 en la planilla, con backup antes. La comparación después mostró que solo cambió esa celda. Era el único caso: se revisó todo el stock el 26/11;
   - lo que queda: cocinar para menos porciones de las que hace una receta puede dejar tercios de verdad, como ⅓ de salchicha de una receta de 3 cocinada para 1. Se corrige en Cocinar antes de confirmar. Hoy ninguna receta lleva algo que se mida de a uno y sea para más de una porción.
-- [ ] Lo que se mide, también en unidades y no solo en porciones: el pan de pancho y las salchichas, de a uno dentro de su paquete de 6. Va junto con el anterior. Plan (26/11): la medida nueva «unidades». Pasan a unidades el pan de pancho, las salchichas, las salchichas veganas, los dos caldos y la Sopa Quick (Ángela, 26/11). Los números quedan iguales: una porción era un pan, un cubo o un sobre.
+- [x] Lo que se mide, también en unidades y no solo en porciones: el pan de pancho y las salchichas, de a uno dentro de su paquete de 6. Va junto con el anterior. Hecho el 26/11:
+  - la medida nueva «unidades», que va de a uno como las porciones y los dientes;
+  - pasaron a unidades el pan de pancho, las salchichas, las salchichas veganas, los dos caldos y la Sopa Quick (Ángela, 26/11). Los números quedaron iguales: una porción era un pan, un cubo o un sobre, y ninguna receta los usa todavía;
+  - la ficha dice «4 unidades» con «0,67 paquetes» abajo, y los caldos «12 unidades» con «1 cajita»;
+  - se cambió en la planilla después de publicar la app que las entiende, con backup antes. La comparación después mostró solo esas seis celdas.
 - [x] Cuánto es una porción de lo que se mide en gramos o mililitros, para que el − y el + de la ficha vayan de a una porción también ahí: por ejemplo, 1 kg en 5 porciones de 200 g, que de 0,6 baja a 0,4 (Ángela, 24/11). Es un dato nuevo de cada alimento. También sirve para que un ingrediente nuevo arranque en una porción (Sprint 11). Hecho el 26/11:
   - el formulario la pide para lo que se mide en gramos o mililitros, debajo de «Viene en»: «1 porción = 200 g». Es opcional, y la ficha la muestra junto al envase («kg de 1 kg · porción de 200 g»);
   - el − y el + de la ficha mueven una porción en gramos y caen en porciones enteras: de 650 g, − da 600 y después 400. Se guarda exacto aunque el envase no se divida justo: de 690 g de salsa, en cajas de 520 g y porciones de 60 g, − da 660 g, no 659,8;
@@ -447,11 +451,16 @@ Charlado el 26/11: lo que Ángela no contestó va como lo propuso Claude.
   - versión 26 del backend: una columna nueva en `Items` (`portion`), que tiene que ser mayor a 0 o quedar vacía. Se publicó el 26/11 con el proceso de siempre: chequeos de escritura, comparación de backups (solo cambió la columna nueva, vacía, y la fecha que se vuelve a guardar a propósito) y lectura en vivo;
   - probado en la app contra el backend: guardar la porción manda solo eso, y abrir y cerrar la ficha no guarda nada;
   - Claude no inventó porciones: están todas vacías. Las carga Ángela desde el formulario, o pasa una lista y las carga Claude.
-- [ ] Envases nuevos, en `docs/MEDIDAS.md`, en la app y en los alimentos que los usan (sus dibujos van en la próxima tanda de Astra):
+- [x] Envases nuevos, en `docs/MEDIDAS.md`, en la app y en los alimentos que los usan (sus dibujos van en la próxima tanda de Astra):
   - frasco largo: el del condimento de limón y pimienta y las alcaparras; ninguna especia más (Ángela, 26/11);
   - frasco chico: las pasas de uva;
   - tupper grande y tupper chico: quedan para elegir, sin alimentos hasta que Ángela diga;
   - lata, para lo que va por estado: las harinas de lentejas y de arvejas.
+
+  Hecho el 26/11:
+  - los cuatro envases nuevos están en «Viene en», para lo que se mide, y en «Va en», para lo que va por estado, que también suma la lata. Cada uno tiene su nombre en castellano, en singular y en plural;
+  - en la planilla, el condimento de limón y pimienta y las alcaparras pasaron al frasco largo, las pasas al frasco chico y las dos harinas a la lata. Se cambió después de publicar la app que los nombra, con backup antes. La comparación después mostró solo esas cinco celdas;
+  - sus dibujos en el envase nuevo esperan la próxima tanda de Astra, en «Cosas por cerrar». Lo que va en los tuppers también está ahí.
 - [x] La mesa por lugar: lo que falta de cada lugar va al final de ese lugar, más chico y resaltado, y no todo junto en «Se terminó». Ángela, 26/11:
   - cada uno sobre un aro punteado, el hueco de lo que falta, con los mismos colores de hoy y sin rojo;
   - más chico, pero sin que deje de reconocerse el dibujo;
@@ -498,7 +507,12 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
   - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
 - [ ] **La mesa en pantallas más bajas (25/11):** con los 164 alimentos de hoy, en una pantalla de 1366 × 768 o de 1366 × 900 la mesa ya no entra: se ve plana, sin inclinación, y con scroll. Ya pasaba antes del Sprint 10. En 1536 × 864 o más grande entra inclinada, aun con el navegador maximizado. Decide: Ángela, si hace falta otra cosa para esas pantallas. Default: queda así.
-- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan los envases nuevos del Sprint 13 (frasco largo, frasco chico, tupper grande, tupper chico y lata), una vez que ese sprint los defina, y el hielo, que Ángela sumó el 25/11.
+- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan:
+  - los cinco alimentos que cambiaron de envase en el Sprint 13: el condimento de limón y pimienta y las alcaparras en frasco largo, las pasas en frasco chico, y las harinas de lentejas y de arvejas en lata;
+  - lo que vaya a los tuppers, cuando lo tengan;
+  - el hielo, que Ángela sumó el 25/11.
+- [ ] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes.
+- [ ] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario.
 - [x] **Filtros más modernos (25/11):** Ángela preguntó por una forma más amigable de mostrar los filtros del recetario. Claude propuso:
   - una fila de pastillas debajo del buscador («Ordenar», «Momento», «Ocasión», «Sabor», «Veg», «Tiempo», «Dificultad»);
   - cada una abre un panelcito, que en el celular sube desde abajo, con opciones que llevan un dibujo de la mesa (el limón para «Ácido», el ají para «Picante», la yerba para «Amargo»);
