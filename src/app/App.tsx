@@ -63,6 +63,8 @@ function Kitchen() {
   // «Duplicar» opens a form of its own each time, so a new recipe left half done in «Nueva receta» stays there.
   const [recipeCopy, setRecipeCopy] = useState<{ id: string; session: number }>();
   const [copyingRecipe, setCopyingRecipe] = useState(false);
+  // Ajustes starts as new each time it opens: «Archivados» closed, among others.
+  const [settings, setSettings] = useState({ open: false, session: 0 });
 
   const recipeId = route.path.startsWith('/receta/') ? decodeURIComponent(route.path.slice('/receta/'.length)) : null;
   const section = recipeId || route.path === '/recetas' ? '/recetas' : route.path === '/compras' ? '/compras' : '/';
@@ -88,6 +90,9 @@ function Kitchen() {
     setEditingRecipe(Boolean(openRecipeEditId));
     if (openRecipeEditId) setRecipeEdit(current => ({ id: openRecipeEditId, session: (current?.session ?? 0) + 1 }));
   }
+  if ((panel === 'ajustes') !== settings.open) {
+    setSettings(current => ({ open: panel === 'ajustes', session: current.session + (panel === 'ajustes' ? 1 : 0) }));
+  }
   if (Boolean(openCopyId) !== copyingRecipe) {
     setCopyingRecipe(Boolean(openCopyId));
     if (openCopyId) setRecipeCopy(current => ({ id: openCopyId, session: (current?.session ?? 0) + 1 }));
@@ -111,7 +116,7 @@ function Kitchen() {
     <div className={styles.app}>
       <a href="#contenido" className={styles.skip}>Ir al contenido</a>
       <header className={styles.header}>
-        <button type="button" className={styles.brand} onClick={() => navigate('/')} aria-label="Volkos Food, ir a la mesa">
+        <button type="button" className={styles.brand} onClick={() => navigate('/')} aria-label="volkosfood, ir a la mesa">
           volkos<span>food</span><i>.</i>
         </button>
         <nav className={styles.nav} aria-label="Secciones" style={{ '--index': sectionIndex } as React.CSSProperties}>
@@ -172,7 +177,7 @@ function Kitchen() {
         ) : null}
       </Sheet>
       <Sheet open={panel === 'ajustes'} title="Ajustes" onClose={closePanel}>
-        <SettingsPanel />
+        <SettingsPanel key={settings.session} />
       </Sheet>
       <Toasts />
     </div>

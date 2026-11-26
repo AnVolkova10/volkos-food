@@ -112,6 +112,8 @@ export function SettingsPanel() {
   const syncing = useStore(selectSyncing);
   const plateItems = usePlateItems();
   const [restoring, setRestoring] = useState<string | null>(null);
+  // «Archivados» is a long list by now: it opens with a tap, and starts closed each time Ajustes opens (Ángela, 25/11).
+  const [archivedOpen, setArchivedOpen] = useState(false);
   const archived = state.items.filter(item => !item.active);
   const archivedRecipes = state.recipes.filter(recipe => !recipe.active);
   const restore = async (recipeId: string, name: string) => {
@@ -175,8 +177,14 @@ export function SettingsPanel() {
 
       {archived.length > 0 || archivedRecipes.length > 0 ? (
         <section>
-          <div className={styles.heading}><h3>Archivados</h3></div>
-          <ul className={styles.list}>
+          <div className={styles.heading}>
+            <h3>
+              <button type="button" className={styles.toggle} aria-expanded={archivedOpen} aria-controls="archived-list" onClick={() => setArchivedOpen(open => !open)}>
+                Archivados <span className={ui.count}>{archivedRecipes.length + archived.length}</span><Icon name="chevron-down" size={16} />
+              </button>
+            </h3>
+          </div>
+          <ul id="archived-list" className={styles.list} hidden={!archivedOpen}>
             {archivedRecipes.map(recipe => (
               <li key={`recipe:${recipe.id}`}>
                 <RecipePlate className={styles.art} items={plateItems(recipe.id)} muted />

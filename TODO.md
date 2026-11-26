@@ -353,6 +353,11 @@ Trabajo: app, y una versión del backend para las preparaciones que se producen.
   - la receta del hummus deja 1 pote de 250 g. Se cargó por la API el 25/11, después de publicar la versión, con backup antes y comparación después: cambiaron esas dos celdas y nada más;
   - probado en la app publicable, en compu y en celular, con la cocina del backup de hoy: cada vez que se cocinó, el hummus sumó lo marcado (1 pote, 250 g; 1,5 potes, 375 g), y los ingredientes se descontaron en el mismo pedido.
 
+Pedidos de Ángela después del cierre (25/11):
+
+- [x] En Ajustes, «Archivados» se abre con un toque y empieza cerrado cada vez que se abre Ajustes: la lista ya es larga (16). El título dice cuántos hay. Probado en compu y en celular.
+- [x] La pestaña se llama «volkosfood» y su ícono es la naranja de la mesa; la app instalada, también. Venía del Sprint 14: ver ahí.
+
 ## Sprint 12 - Diseño de Recetas y Compras
 
 Objetivo: Recetas y Compras con diseño propio, como la mesa.
@@ -388,7 +393,11 @@ Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 
 - [ ] Una pasada completa por el celular, donde se va a descontar y cocinar, para que la interfaz móvil quede muy linda.
 - [ ] Un loader animado, lindo y profesional.
-- [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba.
+- [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
+  - la pestaña se llama «volkosfood», y la app instalada también;
+  - el ícono es la naranja de la mesa (`docs/ilustraciones/dibujos/orange.webp`): sola en la pestaña, y sobre el crema de la app, con aire alrededor, en el celular (`public/icons/naranja-*`);
+  - ese dibujo mide 224 px: en la pestaña y en el ícono del celular se ve nítido, pero en el de 512 px, que Android usa en la pantalla de apertura, se ve un poco blando. Si hace falta, Astra puede hacer una naranja grande en una tanda;
+  - los íconos tienen nombres nuevos para que Chrome note el cambio en la app instalada.
 - [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11).
 
 ## Cosas por cerrar
