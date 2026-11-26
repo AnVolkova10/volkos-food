@@ -198,6 +198,16 @@ function BoughtPanel({ entries }: { entries: LowStockShoppingItem[] }) {
     });
   };
 
+  // Opened with nothing ticked, as after a reload with the panel open: it says so, instead of a «Guardar» that does nothing.
+  if (list.length === 0) {
+    return (
+      <div className={forms.waiting}>
+        <p>No hay nada tildado. Tildá lo que vas comprando en cada bolsa.</p>
+        <button type="button" className={ui.quiet} onClick={closePanel}>Volver a Compras</button>
+      </div>
+    );
+  }
+
   return (
     <form className={forms.form} onSubmit={save}>
       <div className={forms.fields}>
