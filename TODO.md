@@ -385,14 +385,28 @@ Trabajo: diseño a conversar con Ángela antes de construir, y después solo app
   - los grupos son señaladores en el borde de arriba del libro, cada uno en su color, y el abierto se apoya en la hoja. En el celular se deslizan de costado y no dicen cuántas hay: lo dice cada capítulo;
   - el título pasó a «Recetario», con «Nueva receta» al lado (en el celular, un + redondo) y la búsqueda en la hoja derecha;
   - en el celular, la primera receta empieza a unos 330 px de arriba, contra unos 435 antes.
-- [ ] Compras: cada lugar de compra como una lista hacia abajo, con casillas, como la página «Compras» de Notion, que tiene una columna por lugar (Ángela lo confirmó el 24/11). También, filtrar por lugar. En el celular, donde las columnas no entran lado a lado, pesa más el filtro: se conversa cómo. Decidido el 25/11:
+- [x] Compras: cada lugar de compra como una lista hacia abajo, con casillas, como la página «Compras» de Notion, que tiene una columna por lugar (Ángela lo confirmó el 24/11). También, filtrar por lugar. En el celular, donde las columnas no entran lado a lado, pesa más el filtro: se conversa cómo. Decidido el 25/11:
   - al tildar, se tacha y nada más. Al terminar, «Guardar lo comprado» muestra lo tildado con cuánto hay ahora, ya propuesto (lo que había, o el mínimo, más uno), y guarda todo junto;
   - los tildes quedan en el dispositivo aunque se cierre la app;
   - lo que se compra en dos lugares aparece en las dos listas y se tilda en las dos;
   - las listas van en un orden fijo: primero los lugares donde se compran más cosas en general, y «Sin lugar de compra» al final. Solo aparecen las que tienen algo para comprar;
   - en la compu, una al lado de la otra; en el celu, pastillas para ver una o todas;
   - la página «Compras» de Notion no se mira: va lo que dice este TODO.
-- [ ] Compras como una bolsa que se levanta, quizás con manija, con animación fluida. Decidido el 25/11: una bolsa de papel por lugar, con su lista. Al entrar, las bolsas suben colgando de la manija y se acomodan; lo que se tilda cae adentro. La animación no tapa ni corre nada, y se apaga con «reducir movimiento».
+
+  Hecho el 25/11 (`src/domain/shoppingBags.ts` y `src/store/useShoppingTicks.ts`), sin tocar el backend. Probado en 1920 × 950, 1366 × 768 y en el celular, con clics reales y el backend en memoria:
+  - cada bolsa tiene su lista: tilde, dibujo en color, nombre y qué queda, con el precio si lo hay. El título de la bolsa dice cuántas cosas hay, o «2 de 12» cuando hay tildadas;
+  - el orden de hoy: Coto, Mayorista, Verdulería, Dietética, Carnicería, Transfeministas y «Sin lugar de compra». En 1920 px entran las 7 en una fila; en 1366, 5 y 2. En el celular entran 9 cosas por pantalla, contra 4 de antes;
+  - tildar tacha y no guarda nada; el mismo alimento se tilda en todas sus bolsas, y los tildes siguen después de recargar;
+  - mientras haya algo tildado, «Guardar lo comprado» queda a mano abajo. Abre «Lo comprado»: lo que va por estado queda en «hay», y lo demás, con cuánto hay ahora ya propuesto. «Guardar» cierra el panel y guarda cada cosa por detrás; lo guardado sale de las bolsas con su tilde, y si algo falla, avisa y sigue tildado;
+  - un tilde se borra solo si esa cosa ya no hay que comprarla, por ejemplo si se compró desde otro dispositivo;
+  - lo que antes hacía «Ya compré» en cada fila ahora lo hace «Guardar lo comprado». Tocar el dibujo ya no abre el editor del alimento: tilda.
+- [x] Compras como una bolsa que se levanta, quizás con manija, con animación fluida. Decidido el 25/11: una bolsa de papel por lugar, con su lista. Al entrar, las bolsas suben colgando de la manija y se acomodan; lo que se tilda cae adentro. La animación no tapa ni corre nada, y se apaga con «reducir movimiento».
+
+  Hecho el 25/11, junto con el anterior:
+  - papel madera, con el doblez de arriba, los costados más oscuros y una manija de papel retorcido;
+  - al entrar, las bolsas suben una tras otra y se balancean colgando de la manija hasta quedar quietas. En el celular, donde van a lo ancho, solo suben;
+  - al tildar, el dibujo da un saltito y cae en la bolsa, y el nombre queda tachado;
+  - medido cuadro a cuadro en los tres tamaños, con la barra de scroll de Windows: la página no se ensancha ni se alarga en ningún momento de la subida.
 
 ## Sprint 13 - La mesa y las medidas
 

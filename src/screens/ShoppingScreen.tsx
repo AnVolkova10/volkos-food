@@ -1,128 +1,227 @@
-import { useMemo, useState } from 'react';
-import { openPanel } from '@/app/router';
+import { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties, FormEvent } from 'react';
+import { closePanel, openPanel, useRoute } from '@/app/router';
 import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
+import { Sheet } from '@/components/Sheet';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
 import { isByState, stockView, toShown, toStored } from '@/domain/measures';
+import { buildLowStockShoppingItems, NO_MARKET } from '@/domain/shopping';
+import type { LowStockShoppingItem } from '@/domain/shopping';
+import { bagOrder, buildBags, liveTicks, proposedAmount } from '@/domain/shoppingBags';
+import type { ShoppingBag } from '@/domain/shoppingBags';
+import { useShoppingTicks } from '@/store/useShoppingTicks';
 import { useStore } from '@/store/useStore';
 import { displayLabel } from '@/utils/foodPresentation';
-import { formatPricePresentation, formatUnitPrice } from '@/utils/prices';
+import { formatPricePresentation } from '@/utils/prices';
 import { editableQuantity, formatQuantity, parseQuantity, unitLabel } from '@/utils/quantity';
 import { plural } from '@/utils/text';
-import { buildLowStockShoppingItems, groupShoppingItemsByMarket } from '@/domain/shopping';
-import type { LowStockShoppingItem } from '@/domain/shopping';
+import forms from './forms.module.css';
 import page from './page.module.css';
 import styles from './ShoppingScreen.module.css';
 
+const bagLabel = (market: string) => (market === NO_MARKET ? 'Sin lugar de compra' : displayLabel(market));
+
+// Compras as paper bags, one per place, each with its list (Sprint 12, Ángela, 25/11). Ticking only crosses a food
+// out; «Guardar lo comprado» saves what was ticked, with how much there is now already proposed.
 export function ShoppingScreen() {
   const items = useStore(state => state.items);
   const inventory = useStore(state => state.inventory);
   const itemPrices = useStore(state => state.itemPrices);
   const loaded = useStore(state => state.status.items.loaded && state.status.inventory.loaded);
+  const fresh = useStore(state => state.status.items.fresh && state.status.inventory.fresh);
   const loading = useStore(state => state.status.items.loading || state.status.inventory.loading);
   const error = useStore(state => state.status.items.error ?? state.status.inventory.error);
   const loadAll = useStore(state => state.loadAll);
-  const [restocking, setRestocking] = useState<string | null>(null);
+  const ticks = useShoppingTicks(state => state.ids);
+  const saving = useShoppingTicks(state => state.saving);
+  const toggle = useShoppingTicks(state => state.toggle);
+  const drop = useShoppingTicks(state => state.drop);
+  const route = useRoute();
+  const confirming = route.params.panel === 'comprado';
+  // On a phone, one bag or all of them.
+  const [place, setPlace] = useState<string | null>(null);
+  // Each time «Guardar lo comprado» opens, it starts from what is ticked then.
+  const [session, setSession] = useState(0);
+  const [wasConfirming, setWasConfirming] = useState(false);
+  if (confirming !== wasConfirming) {
+    setWasConfirming(confirming);
+    if (confirming) setSession(current => current + 1);
+  }
 
   const shoppingItems = useMemo(() => buildLowStockShoppingItems(items, inventory, itemPrices), [items, inventory, itemPrices]);
-  const byMarket = groupShoppingItemsByMarket(shoppingItems);
+  const bags = useMemo(() => buildBags(shoppingItems, bagOrder(items)), [shoppingItems, items]);
   const count = new Set(shoppingItems.map(entry => entry.item.id)).size;
+  const ticked = useMemo(() => new Set(liveTicks(ticks, shoppingItems)), [ticks, shoppingItems]);
+  const tickedEntries = useMemo(() => {
+    const seen = new Set<string>();
+    return shoppingItems.filter(entry => ticked.has(entry.item.id) && !seen.has(entry.item.id) && Boolean(seen.add(entry.item.id)));
+  }, [shoppingItems, ticked]);
+  const shownPlace = place && bags.some(bag => bag.market === place) ? place : null;
+
+  // A food bought from another device, or stocked by hand, drops its tick once the kitchen is read again; one being
+  // saved keeps it until its answer.
+  useEffect(() => {
+    if (!fresh) return;
+    const stale = ticks.filter(id => !ticked.has(id) && !saving.includes(id));
+    if (stale.length > 0) drop(stale);
+  }, [drop, fresh, saving, ticked, ticks]);
 
   return (
-    <div className={`${page.page} ${page.narrow}`}>
-      <div className={page.cloth}>
-        <header className={page.head}>
-          <div>
-            <h1 className={page.title}>Compras</h1>
-            {loaded && count > 0 ? <p className={page.sub}>{plural(count, 'cosa')} por reponer en {plural(byMarket.size, 'lugar', 'lugares')}</p> : null}
-          </div>
-        </header>
+    <div className={`${page.page} ${styles.page}`}>
+      <header className={styles.head}>
+        <h1 className={page.title}>Compras</h1>
+        {loaded && count > 0 ? <p className={page.sub}>{plural(count, 'cosa')} por reponer en {plural(bags.length, 'lugar', 'lugares')}</p> : null}
+      </header>
 
-        {error && !loading ? (
-          <div className={page.stack}>
-            <div className={ui.warning} role="status">
-              {loaded ? 'No pudimos actualizar: esto es lo último que se guardó.' : error.message}
-              <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => void loadAll(true)}>Reintentar</button>
-            </div>
+      {error && !loading ? (
+        <div className={page.stack}>
+          <div className={ui.warning} role="status">
+            {loaded ? 'No pudimos actualizar: esto es lo último que se guardó.' : error.message}
+            <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={() => void loadAll(true)}>Reintentar</button>
           </div>
-        ) : null}
+        </div>
+      ) : null}
 
-        {!loaded ? (loading ? <div className={page.loading} role="status"><span className={ui.spinner} /> Revisando la cocina…</div> : null)
-          : count === 0 ? (
-            <div className={page.empty}>
-              <span className={styles.allGood}><Icon name="check" size={40} /></span>
-              <h2>No falta nada</h2>
-              <p>Cuando algo llegue a su mínimo, o quede poco, aparece acá.</p>
-            </div>
-          ) : [...byMarket.entries()].map(([market, entries]) => (
-            <section key={market}>
-              <h2 className={page.sectionTitle}>{market === 'Sin mercado' ? 'Sin lugar de compra' : displayLabel(market)} <span>{entries.length}</span></h2>
-              <ul className={styles.list}>
-                {entries.map(entry => {
-                  const key = `${market}:${entry.item.id}`;
-                  return <ShoppingRow key={key} entry={entry} open={restocking === key} onToggle={() => setRestocking(current => (current === key ? null : key))} />;
-                })}
-              </ul>
-            </section>
-          ))}
-      </div>
+      {!loaded ? (loading ? <div className={page.loading} role="status"><span className={ui.spinner} /> Revisando la cocina…</div> : null)
+        : count === 0 ? (
+          <div className={page.empty}>
+            <span className={styles.allGood}><Icon name="check" size={40} /></span>
+            <h2>No falta nada</h2>
+            <p>Cuando algo llegue a su mínimo, o quede poco, aparece acá.</p>
+          </div>
+        ) : <>
+          {/* On a phone, where the bags do not fit side by side: one, or all (Ángela, 25/11). */}
+          <div className={styles.places} role="radiogroup" aria-label="Qué bolsa ver">
+            <button type="button" role="radio" className={`${ui.chip} ${styles.place}`} aria-checked={shownPlace === null} onClick={() => setPlace(null)}>
+              Todas <span className={ui.count}>{count}</span>
+            </button>
+            {bags.map(bag => (
+              <button key={bag.market} type="button" role="radio" className={`${ui.chip} ${styles.place}`} aria-checked={shownPlace === bag.market} onClick={() => setPlace(bag.market)}>
+                {bagLabel(bag.market)} <span className={ui.count}>{bag.entries.length}</span>
+              </button>
+            ))}
+          </div>
+          <div className={styles.bags}>
+            {bags.map((bag, index) => (
+              <Bag key={bag.market} bag={bag} index={index} ticked={ticked} hidden={shownPlace !== null && shownPlace !== bag.market} onToggle={toggle} />
+            ))}
+          </div>
+        </>}
+
+      {/* Always at hand while something is ticked, above the bags. */}
+      {ticked.size > 0 ? (
+        <div className={styles.saveBar}>
+          <button type="button" className={`${ui.button} ${styles.save}`} onClick={() => openPanel('comprado')}>
+            <Icon name="check" size={18} /> Guardar lo comprado <span className={styles.saveCount}>{ticked.size}</span>
+          </button>
+        </div>
+      ) : null}
+
+      <Sheet open={confirming} title="Lo comprado" onClose={closePanel}>
+        {session > 0 ? <BoughtPanel key={session} entries={tickedEntries} /> : null}
+      </Sheet>
     </div>
   );
 }
 
-function ShoppingRow({ entry, open, onToggle }: { entry: LowStockShoppingItem; open: boolean; onToggle: () => void }) {
-  const { item, inventoryItem, itemPrice, status } = entry;
-  const setQuantity = useStore(state => state.setQuantity);
-  const setStockState = useStore(state => state.setStockState);
-  const notify = useStore(state => state.notify);
-  const out = status === 'out';
-  const byState = isByState(item);
-  const view = stockView(item);
-  // Bought: what there was plus one more, in whole packages for what is measured.
-  const [draft, setDraft] = useState(() => editableQuantity(toShown(item, Math.max(inventoryItem.quantity, item.low)) + (view.scale === 1 ? view.step : 1)));
-  const parsed = parseQuantity(draft);
+// A paper bag hanging from its handle, with the list of its place.
+function Bag({ bag, index, ticked, hidden, onToggle }: { bag: ShoppingBag; index: number; ticked: Set<string>; hidden: boolean; onToggle: (itemId: string) => void }) {
+  const done = bag.entries.filter(entry => ticked.has(entry.item.id)).length;
+  const label = bagLabel(bag.market);
+  return (
+    <section className={styles.bag} data-off={hidden || undefined} style={{ '--i': Math.min(index, 10) } as CSSProperties} aria-label={label}>
+      <span className={styles.handle} aria-hidden="true" />
+      <div className={styles.paper}>
+        <h2 className={styles.bagTitle}>
+          {label}
+          <span>{done > 0 ? `${done} de ${bag.entries.length}` : bag.entries.length}</span>
+        </h2>
+        <ul className={styles.list}>
+          {bag.entries.map(entry => <BagRow key={entry.item.id} entry={entry} ticked={ticked.has(entry.item.id)} onToggle={() => onToggle(entry.item.id)} />)}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
-  const confirm = () => {
-    if (parsed === null) return;
-    onToggle();
-    void setQuantity(item.id, toStored(item, parsed)).then(result => {
-      if (result.ok) notify('ok', `${item.name}: ${formatQuantity(parsed, view.unit)}`);
-      else notify('error', `No se guardó ${item.name}: ${result.error.message}`);
-    });
-  };
-  // What goes by state: one tap and there is some again.
-  const restock = () => {
-    void setStockState(item.id, 'ok').then(result => {
-      if (result.ok) notify('ok', `${item.name}: hay`);
-      else notify('error', `No se guardó ${item.name}: ${result.error.message}`);
+function BagRow({ entry, ticked, onToggle }: { entry: LowStockShoppingItem; ticked: boolean; onToggle: () => void }) {
+  const { item, inventoryItem, itemPrice, status } = entry;
+  const out = status === 'out';
+  const view = stockView(item);
+  const state = isByState(item)
+    ? (out ? 'No hay' : 'Queda poco')
+    : out ? 'Se terminó' : `Queda ${formatQuantity(toShown(item, inventoryItem.quantity), view.unit)}`;
+  return (
+    <li className={styles.row} data-ticked={ticked || undefined}>
+      <label className={styles.rowLabel}>
+        <input type="checkbox" className={styles.box} checked={ticked} onChange={onToggle} />
+        <FoodVisual className={styles.art} id={item.id} category={item.cat} kind={item.kind} />
+        <span className={styles.rowText}>
+          <strong>{item.name}</strong>
+          <small data-state={out ? 'out' : 'low'}>{state}{itemPrice ? <span className={styles.price}> · {formatPricePresentation(itemPrice)}</span> : null}</small>
+        </span>
+      </label>
+    </li>
+  );
+}
+
+// What was bought, with how much there is now already proposed: what there was, or the minimum, plus one. Saving
+// closes the panel at once and saves each food on its own, behind; a tick goes when its food is saved.
+function BoughtPanel({ entries }: { entries: LowStockShoppingItem[] }) {
+  const [list] = useState(entries);
+  const [drafts, setDrafts] = useState<Record<string, string>>(() =>
+    Object.fromEntries(list.map(entry => [entry.item.id, editableQuantity(proposedAmount(entry) ?? 0)])));
+  const amountOf = (itemId: string) => parseQuantity(drafts[itemId] ?? '');
+  const invalid = list.some(entry => !isByState(entry.item) && amountOf(entry.item.id) === null);
+
+  const save = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (invalid || list.length === 0) return;
+    const { setQuantity, setStockState, notify } = useStore.getState();
+    const { markSaving, settle } = useShoppingTicks.getState();
+    markSaving(list.map(entry => entry.item.id));
+    closePanel();
+    void Promise.all(list.map(entry => {
+      const { item } = entry;
+      const amount = amountOf(item.id);
+      const saved = isByState(item) || amount === null ? setStockState(item.id, 'ok') : setQuantity(item.id, toStored(item, amount));
+      return saved.then(result => { settle(item.id, result.ok); return { name: item.name, result }; });
+    })).then(results => {
+      const failed = results.filter(entry => !entry.result.ok);
+      if (failed.length === 0) { notify('ok', `Lo comprado quedó guardado: ${plural(results.length, 'cosa')}`); return; }
+      const first = failed[0].result;
+      notify('error', `No se guardó ${failed.map(entry => entry.name).join(', ')}${first.ok ? '' : `: ${first.error.message}`} Sigue tildado.`);
     });
   };
 
   return (
-    <li className={styles.row}>
-      <button type="button" className={styles.itemButton} onClick={() => openPanel('alimento', item.id)} aria-label={`Editar ${item.name}`}>
-        <FoodVisual className={styles.art} id={item.id} category={item.cat} kind={item.kind} ghost={out} />
-      </button>
-      <div className={styles.text}>
-        <strong>{item.name}</strong>
-        <span className={out ? styles.out : styles.low}>
-          {byState ? (out ? 'No hay' : 'Queda poco')
-            : <>{out ? 'Se terminó' : `Queda ${formatQuantity(toShown(item, inventoryItem.quantity), view.unit)}`}{item.low > 0 ? ` · mínimo ${formatQuantity(toShown(item, item.low), view.unit)}` : ''}</>}
-        </span>
-        {itemPrice ? <span className={styles.price}>{formatPricePresentation(itemPrice)} · {formatUnitPrice(itemPrice)}</span> : null}
+    <form className={forms.form} onSubmit={save}>
+      <div className={forms.fields}>
+        <p className={ui.hint}>Lo que hay ahora de cada cosa, ya sumado lo que compraste. Si trajiste otra cantidad, cambiala.</p>
+        <ul className={styles.bought}>
+          {list.map(entry => {
+            const { item } = entry;
+            const view = stockView(item);
+            const amount = amountOf(item.id);
+            return (
+              <li key={item.id} className={styles.boughtRow}>
+                <FoodVisual className={styles.boughtArt} id={item.id} category={item.cat} kind={item.kind} />
+                <strong>{item.name}</strong>
+                {isByState(item) ? <span className={styles.boughtState}>Queda en «hay»</span> : (
+                  <Stepper value={drafts[item.id] ?? ''} onChange={value => setDrafts(current => ({ ...current, [item.id]: value }))}
+                    step={view.scale === 1 ? view.step : 1} label={`Cuánto ${item.name} hay ahora`} unit={unitLabel(view.unit, amount ?? 2)} invalid={amount === null} />
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
-      {byState ? (
-        <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={restock}><Icon name="check" size={16} /> Ya compré</button>
-      ) : open ? (
-        <form className={styles.restock} onSubmit={event => { event.preventDefault(); confirm(); }}>
-          <Stepper value={draft} onChange={setDraft} step={view.scale === 1 ? view.step : 1} label={`Cuánto ${item.name} hay ahora`} unit={unitLabel(view.unit, parsed ?? 2)} invalid={parsed === null} autoFocus />
-          <button type="submit" className={`${ui.button} ${ui.small}`} disabled={parsed === null}>Listo</button>
-          <button type="button" className={ui.icon} onClick={onToggle} aria-label="Cancelar"><Icon name="close" size={18} /></button>
-        </form>
-      ) : (
-        <button type="button" className={`${ui.quiet} ${ui.small}`} onClick={onToggle}><Icon name="check" size={16} /> Ya compré</button>
-      )}
-    </li>
+      <div className={forms.footer}>
+        <button type="submit" className={ui.button} disabled={invalid}>Guardar</button>
+        <button type="button" className={ui.quiet} onClick={closePanel}>Cancelar</button>
+      </div>
+    </form>
   );
 }

@@ -1,20 +1,110 @@
-.list { display: grid; gap: 8px; }
-.row {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px 10px 10px; border-radius: 18px;
-  background: var(--paper); box-shadow: var(--shadow-s); animation: rise-in .4s var(--ease) backwards;
-}
-.itemButton { flex: none; border-radius: 14px; transition: transform .2s var(--spring); }
-.itemButton:hover { transform: scale(1.08); }
-.art { width: 52px; }
-.text { display: grid; flex: 1 1 180px; min-width: 0; gap: 1px; }
-.text strong { font-size: 16px; font-weight: 600; }
-.text span { font-size: 13.5px; }
-.out { color: var(--danger); font-weight: 500; }
-.low { color: var(--warn); font-weight: 500; }
-.price { color: var(--ink-faint); }
-.restock { display: flex; align-items: center; gap: 8px; animation: rise-in .25s var(--ease); }
+/* Compras as paper bags (Sprint 12, Ángela, 25/11): one kraft bag per place, hanging from its handle, side by side on
+   a computer and one under the other on a phone. Entering, each bag comes up and settles, swinging a little from its
+   handle; a ticked food drops into it. The motion uses only transforms, and the row of bags clips sideways, so nothing
+   sticks out of the screen while it moves. */
+.page { width: min(1840px, 100%); }
+.head { margin: 4px 0 26px; }
 .allGood { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); }
 
+.places { display: none; }
+/* As many bags as fit side by side, centred: seven in 1920 px, five in 1366. */
+.bags {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start;
+  gap: 34px 18px; padding-top: 4px; overflow-x: clip;
+}
+.bag {
+  flex: 0 1 236px; min-width: 0; display: grid; justify-items: center; transform-origin: 50% 0;
+  animation: bag-lift .95s var(--ease) backwards; animation-delay: calc(var(--i) * 90ms + 60ms);
+}
+/* Twisted paper handle, glued on the front of the folded top. */
+.handle {
+  position: relative; z-index: 1; width: 46%; height: 34px; margin-bottom: -12px;
+  border: 5px solid #9d6c3f; border-bottom: 0; border-radius: 48px 48px 0 0;
+  box-shadow: inset 0 2px 0 rgb(255 236 210 / .35), 0 -1px 0 rgb(80 44 16 / .25);
+}
+.paper {
+  width: 100%; padding: 26px 14px 16px; border-radius: 3px 3px 7px 7px;
+  background:
+    linear-gradient(90deg, rgb(110 64 26 / .12), transparent 7%, transparent 93%, rgb(110 64 26 / .12)),
+    linear-gradient(180deg, rgb(110 64 26 / .16) 0 16px, rgb(255 240 215 / .25) 16px 18px, transparent 18px),
+    repeating-linear-gradient(90deg, rgb(110 64 26 / .035) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #dfbb8c 0%, #d2a874 100%);
+  box-shadow: 0 2px 0 #c49d70, 0 22px 30px -18px rgb(92 40 8 / .6);
+}
+.bagTitle {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 0 4px 10px;
+  font-family: var(--font-display); font-weight: 500; font-size: 22px; line-height: 1.1; color: #4a2a17;
+}
+.bagTitle span { font-family: var(--font-body); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(74 42 23 / .7); }
+
+.list { display: grid; }
+.row + .row { border-top: 1px dashed rgb(74 42 23 / .22); }
+.rowLabel { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px; border-radius: 10px; cursor: pointer; transition: background-color .15s; }
+@media (hover: hover) { .rowLabel:hover { background: rgb(255 244 226 / .35); } }
+.box {
+  flex: none; width: 22px; height: 22px; margin: 0; appearance: none; border-radius: 6px; cursor: pointer;
+  border: 2px solid rgb(74 42 23 / .55); background: rgb(255 248 236 / .55);
+  transition: background-color .15s, border-color .15s;
+}
+.box:checked {
+  border-color: #4a2a17;
+  background: #4a2a17 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff3e0' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 12.5 4 4L18 8'/%3E%3C/svg%3E") center / 15px no-repeat;
+}
+.box:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.art { flex: none; width: 40px; transition: opacity .3s; }
+.rowText { display: grid; min-width: 0; gap: 1px; }
+.rowText strong { font-size: 15px; font-weight: 600; color: #3b2216; overflow-wrap: anywhere; transition: color .2s; }
+.rowText small { font-size: 12.5px; font-weight: 500; color: #8c3a1c; }
+.rowText small[data-state='low'] { color: #8a5310; }
+.price { font-weight: 400; color: rgb(74 42 23 / .7); }
+/* Ticked: crossed out, and its drawing drops into the bag. */
+.row[data-ticked] strong { color: rgb(59 34 22 / .55); text-decoration: line-through 2px rgb(59 34 22 / .55); }
+.row[data-ticked] small { opacity: .55; }
+.row[data-ticked] .art { animation: drop-in .45s var(--ease) forwards; }
+
+.saveBar { position: sticky; bottom: calc(var(--tabbar) + 16px); z-index: 5; display: flex; justify-content: center; margin-top: 24px; pointer-events: none; }
+.save { pointer-events: auto; min-height: 50px; padding: 0 22px; box-shadow: var(--shadow-l); animation: rise-in .3s var(--ease); }
+.saveCount { display: grid; place-items: center; min-width: 26px; height: 26px; padding: 0 7px; border-radius: 999px; background: rgb(255 248 239 / .22); font-variant-numeric: tabular-nums; font-size: 14px; }
+
+/* «Guardar lo comprado». */
+.bought { display: grid; gap: 8px; }
+.boughtRow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 10px 12px; border-radius: 16px; background: var(--paper); box-shadow: var(--shadow-s); }
+.boughtRow strong { flex: 1 1 120px; font-size: 15px; }
+.boughtArt { width: 40px; }
+.boughtState { font-size: 14px; color: var(--ok); font-weight: 600; }
+
+@keyframes bag-lift {
+  0% { opacity: 0; translate: 0 28px; rotate: -2.4deg; }
+  55% { opacity: 1; translate: 0 -5px; rotate: 1.3deg; }
+  78% { translate: 0 1px; rotate: -.5deg; }
+  100% { translate: 0 0; rotate: 0deg; }
+}
+@keyframes bag-rise {
+  0% { opacity: 0; translate: 0 22px; }
+  60% { opacity: 1; translate: 0 -3px; }
+  100% { translate: 0 0; }
+}
+@keyframes drop-in {
+  0% { translate: 0 0; scale: 1; }
+  45% { translate: 0 -5px; scale: 1.05; }
+  100% { translate: 0 7px; scale: .8; opacity: .5; }
+}
+
 @media (max-width: 760px) {
-  .restock { flex: 1 1 100%; justify-content: flex-end; }
+  .head { margin-bottom: 14px; }
+  .places {
+    display: flex; gap: 6px; margin: 0 -8px 18px; padding: 2px 8px; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+  .places::-webkit-scrollbar { display: none; }
+  .place { flex: none; }
+  .bags { flex-direction: column; align-items: stretch; gap: 30px; }
+  .bag { flex: none; }
+  .bag[data-off] { display: none; }
+  /* On the left, so the die of the recipe at random keeps its corner. */
+  .saveBar { justify-content: flex-start; }
+  /* Side by side there is room to swing; full width, only up. */
+  .bag { animation-name: bag-rise; }
+  .rowLabel { min-height: 56px; }
 }
