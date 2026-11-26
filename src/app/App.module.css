@@ -42,6 +42,9 @@
 
 .tools { justify-self: end; display: flex; align-items: center; gap: 4px; }
 .tools [data-syncing] .syncIcon { animation: spin 1s linear infinite; }
+/* Its own «spin» (see ui.module.css): the refresh never turned while it read. */
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .tools [data-syncing] .syncIcon { animation: none !important; } }
 .tools [data-syncing] { opacity: 1; color: var(--ink); }
 
 .add { position: relative; }

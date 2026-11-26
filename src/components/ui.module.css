@@ -77,5 +77,9 @@
 .pillDanger { background: var(--danger-soft); color: var(--danger); }
 
 .spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+/* Its own «spin»: a CSS module renames the animations it names, so the one in global.css never ran and the spinners
+   stood still until 26/11. Still for whoever asks for less motion, like the die and the loader. */
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none !important; } }
 
 .visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

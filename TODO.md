@@ -518,7 +518,8 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - está en la mesa sin copia guardada («Poniendo la mesa…», en lugar de los tres puntitos), en Recetas, en una receta y sus ingredientes, en Cocinar mientras trae el stock y en «Editar» un alimento. En el formulario de la receta va en chico, al lado de su texto;
   - la naranja es una copia chica del dibujo de la mesa, de menos de 4 KB, que viaja dentro de la app: se ve al instante aunque los dibujos de la mesa todavía no hayan llegado;
   - con «reducir movimiento», queda quieta sobre su sombra;
-  - probado en la app publicable con la planilla tardando 4 s, en el celular y en la compu.
+  - probado en la app publicable con la planilla tardando 4 s, en el celular y en la compu;
+  - de paso apareció que las rueditas de los botones («Guardando…», «Entrar», «Actualizar todo») y el ícono de actualizar nunca giraron. La animación estaba en `global.css`, y un CSS module renombra las que nombra, así que apuntaban a una que no existía. Ahora cada uno tiene la suya y gira (medido en el navegador: antes 0 animaciones, ahora 1). Con «reducir movimiento» quedan quietos.
 - [x] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. Aprobados el 26/11: «Mi cocina sobre la mesa: qué hay, qué falta y qué cocinar con eso.», la vista previa del link con la naranja sobre el crema y «volkosfood.», y que Google no la muestre en las búsquedas. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
   - la pestaña se llama «volkosfood», y la app instalada también;
   - el ícono es la naranja de la mesa (`docs/ilustraciones/dibujos/orange.webp`): sola en la pestaña, y sobre el crema de la app, con aire alrededor, en el celular (`public/icons/naranja-*`);
@@ -581,6 +582,11 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   > Cuando esté, recortala con `npm run atlas -- cut <plancha> 4x4 <los ids en este orden> --replace`, rearmá el atlas con `npm run atlas -- pack` y anotá la tanda en `docs/ilustraciones/PENDIENTES.md`.
 - [ ] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes.
 - [ ] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario.
+- [ ] **Animaciones de entrada que nunca corrieron (Sprint 14, 26/11):** las rueditas no eran las únicas. Por el mismo detalle (la animación en `global.css`, nombrada desde un CSS module), el código pide que:
+  - las páginas y los avisos suban un poco al aparecer;
+  - las bandejas de la mesa y el fondo oscuro de los paneles aparezcan de a poco.
+
+  Nunca se vio. Arreglarlo cambia cómo entra casi cada pantalla, Compras también. Decide: Ángela. Default: quedan como están.
 - [x] **Filtros más modernos (25/11):** Ángela preguntó por una forma más amigable de mostrar los filtros del recetario. Claude propuso:
   - una fila de pastillas debajo del buscador («Ordenar», «Momento», «Ocasión», «Sabor», «Veg», «Tiempo», «Dificultad»);
   - cada una abre un panelcito, que en el celular sube desde abajo, con opciones que llevan un dibujo de la mesa (el limón para «Ácido», el ají para «Picante», la yerba para «Amargo»);
