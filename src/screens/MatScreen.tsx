@@ -299,7 +299,7 @@ export function MatScreen() {
 
 type MatObjectProps = {
   entry: TableEntry; x: number; y: number; order: number; cell: number;
-  // What ran out, at the end of its own tray: smaller, on the dashed ring of the gap it leaves (Ángela, 26/11).
+  // What ran out, at the end of its own tray: smaller, and grey like all that ran out (Ángela, 26/11).
   gap: boolean;
   selected: boolean; dimmed: boolean; found: boolean;
   onSelect: (id: string, element: HTMLElement) => void;
