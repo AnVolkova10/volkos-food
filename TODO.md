@@ -416,6 +416,11 @@ Lo que dijo Ángela el 26/11, al verlo publicado: «me re gustó». Compras qued
   - se abre al entrar a Recetas desde otra pantalla; al volver de una receta ya está abierto. Lo decide la pantalla de la que se viene, que la dirección ya sabe antes de dibujar el índice. La primera versión lo hacía al cerrarse la receta, y en la app publicable ese aviso llegaba tarde: la prueba lo agarró antes de publicar;
   - la tapa tiene dos caras, cuero y papel, y cambia justo al pasar el lomo;
   - medido cuadro a cuadro en compu y celular, también en la app publicable: la página no se ensancha ni se alarga mientras se abre. Con «reducir movimiento», el libro aparece abierto.
+- [x] Que el libro entre de abajo hacia arriba y después se abra (Ángela, 26/11). Hecho el 26/11:
+  - el libro cerrado, con los señaladores, sube desde abajo de la pantalla y se apoya en su lugar; recién ahí se abre la tapa. Todo dura menos de dos segundos;
+  - la subida es de una pantalla de alto, así que arranca fuera de la vista en cualquier tamaño. Mientras sube, la app corta lo que queda debajo del borde de la pantalla: la página no se alarga ni aparece una barra de scroll;
+  - en el celular pasa por detrás de la barra de abajo, y el dado queda encima;
+  - medido cuadro a cuadro en la app publicable, en 1920×950, 1366×768 y el celular, con la barra de scroll de Windows y también con un libro corto de una sola receta, que no tiene barra: el tamaño de la página es el mismo en todos los cuadros y el libro termina justo en su lugar, sin saltar. Al volver de una receta no sube ni se abre; con «reducir movimiento» aparece abierto.
 
 ## Sprint 13 - La mesa y las medidas
 

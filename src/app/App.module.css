@@ -1,4 +1,8 @@
 .app { min-height: 100dvh; padding-bottom: var(--tabbar); }
+/* While something comes up from below the screen (the recipe book as Recetas opens), what is still under the screen's
+   edge is cut, so the page does not grow or get a scrollbar. Only up and down, and «clip», not «hidden»: the header
+   stays stuck and nothing moves. Never on html or body, where it would take the scrollbar away. */
+.app:has([data-rising]) { overflow-y: clip; }
 .skip { position: fixed; z-index: 100; top: 8px; left: 8px; padding: 10px 16px; border-radius: 999px; background: var(--ink); color: var(--cloth); font-weight: 600; text-decoration: none; transform: translateY(-200%); }
 .skip:focus { transform: none; }
 

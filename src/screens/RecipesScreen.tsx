@@ -73,7 +73,7 @@ export function RecipesScreen({ ingredientId }: { ingredientId: string | null })
             </button>
           ) : null} />
       ) : null}
-      <div className={`${book.holder} ${opening ? book.holderOpening : ""}`}>
+      <div className={`${book.holder} ${opening ? book.holderOpening : ""}`} data-rising={opening || undefined}>
         {/* The groups as bookmarks on the top edge, each in its colour (Ángela, 25/11). */}
         {hasRecipes ? (
           <div className={book.tabs} role="radiogroup" aria-label="Qué recetas ver">
