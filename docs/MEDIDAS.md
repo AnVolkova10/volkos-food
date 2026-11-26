@@ -25,7 +25,7 @@ Un alimento lleva número solo si la app lo puede mantener sola (se descuenta al
 | Pestaña | Columna | Qué guarda |
 | --- | --- | --- |
 | `Items` | `track` | cómo se lleva: `count`, `measure` o `state`. Vacía: se cuenta, como hasta ahora |
-| `Items` | `unit` (ya estaba) | en qué se cuenta, o la medida de lo que se mide (`g`, `ml`, `portion`, `clove`) |
+| `Items` | `unit` (ya estaba) | en qué se cuenta, o la medida de lo que se mide (`g`, `ml`, `unit`, `portion`, `clove`) |
 | `Items` | `container` | el envase: en qué viene lo que se mide, o en qué frasco va lo que va por estado |
 | `Items` | `content` | cuánto trae un envase lleno, en la medida |
 | `Inventory` | `state` | `ok`, `low` u `out` (hay, queda poco, no hay), para lo que va por estado |
@@ -92,6 +92,15 @@ Se ven y se cargan en envases; la planilla guarda la medida. El mínimo, igual.
 Arroz y cereales, por Ángela (19/11). Cereales de chocolate y maíz salen de las recetas de hoy, que ella dio por buenas: el postrecito usaba 0,3 frasco y los pochoclos 0,05.
 
 Desde la auditoría (19/11, `docs/AUDITORIA_PLANILLA.md`) también se miden la yerba y el café, que iban por estado: en porciones de frasco grande, 10 mates y 50 tazas por frasco, con mínimo ¼ de frasco. Arrancaron en 0.
+
+Desde el Sprint 13 (26/11), lo que viene de a uno dentro de su envase se mide en **unidades**:
+- el pan de pancho, en paquetes de 6;
+- las salchichas, en paquetes de 6;
+- las salchichas veganas, en paquetes de 6;
+- los dos caldos, en cajitas de 12 cubos;
+- la Sopa Quick, en cajas de 5 sobres.
+
+Antes iban en porciones, con los mismos números: una porción era un pan, un cubo o un sobre (Ángela, 26/11).
 
 ### Estado (24 + curry)
 

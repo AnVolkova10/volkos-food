@@ -70,10 +70,12 @@ export const COUNT_UNIT_OPTIONS: FieldOption[] = [
   { value: 'bottle', label: 'Botellas' },
 ]
 
-// What a measured food is measured in: what recipes ask for and what the sheet stores.
+// What a measured food is measured in: what recipes ask for and what the sheet stores. Units are what comes one at a
+// time in its package: the buns and the sausages in their packages of 6, the stock cubes in their box (Ángela, 26/11).
 export const MEASURE_UNIT_OPTIONS: FieldOption[] = [
   { value: 'g', label: 'gramos' },
   { value: 'ml', label: 'mililitros' },
+  { value: 'unit', label: 'unidades' },
   { value: 'portion', label: 'porciones' },
   { value: 'clove', label: 'dientes' },
 ]

@@ -2,7 +2,7 @@
 export type ItemKind = 'ingredient' | 'tool' | 'supply' | 'prep';
 
 // How a food is followed (docs/MEDIDAS.md). count: how many there are, in `unit`. measure: how much, stored in its
-// measure (`unit`: g, ml, portion, clove) and shown in containers of `content` each. state: only whether there is
+// measure (`unit`: g, ml, unit, portion, clove) and shown in containers of `content` each. state: only whether there is
 // some. Empty means count, as before Sprint 4.
 export type ItemTrack = 'count' | 'measure' | 'state';
 
