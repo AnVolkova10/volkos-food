@@ -519,11 +519,18 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - la naranja es una copia chica del dibujo de la mesa, de menos de 4 KB, que viaja dentro de la app: se ve al instante aunque los dibujos de la mesa todavía no hayan llegado;
   - con «reducir movimiento», queda quieta sobre su sombra;
   - probado en la app publicable con la planilla tardando 4 s, en el celular y en la compu.
-- [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. Aprobados el 26/11: «Mi cocina sobre la mesa: qué hay, qué falta y qué cocinar con eso.», la vista previa del link con la naranja sobre el crema y «volkosfood.», y que Google no la muestre en las búsquedas. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
+- [x] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. Aprobados el 26/11: «Mi cocina sobre la mesa: qué hay, qué falta y qué cocinar con eso.», la vista previa del link con la naranja sobre el crema y «volkosfood.», y que Google no la muestre en las búsquedas. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
   - la pestaña se llama «volkosfood», y la app instalada también;
   - el ícono es la naranja de la mesa (`docs/ilustraciones/dibujos/orange.webp`): sola en la pestaña, y sobre el crema de la app, con aire alrededor, en el celular (`public/icons/naranja-*`);
   - ese dibujo mide 224 px: en la pestaña y en el ícono del celular se ve nítido, pero en el de 512 px, que Android usa en la pantalla de apertura, se ve un poco blando. Si hace falta, Astra puede hacer una naranja grande en una tanda;
   - los íconos tienen nombres nuevos para que Chrome note el cambio en la app instalada.
+
+  Los textos, hechos el 26/11:
+  - la descripción nueva está en la página y en la app instalada (`public/manifest.webmanifest`). Una app ya instalada la toma cuando Chrome vuelve a leer el manifest;
+  - la vista previa del link lleva el título «volkosfood», la descripción y `public/og.jpg`: 1200 × 630 y 22 KB, con la naranja de la mesa en su tamaño, sin agrandar, sobre el crema y «volkosfood.» en la letra de la app;
+  - la imagen va con la dirección completa, `https://volkos-food.vercel.app`. Claude confirmó que ahí responde la app;
+  - `noindex`: Google no la muestra en las búsquedas;
+  - WhatsApp guarda un tiempo la vista previa de cada link: un link que ya se mandó antes puede seguir mostrando la vieja.
 - [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11). Decidido el 26/11 (Ángela): los hace Astra en la próxima tanda; un recetario para «Receta», una pizza para «Para compartir», un tupper con comida para «Para la semana» y una vianda para «Para llevar». La naranja grande para el ícono no va.
 
 ## Cosas por cerrar

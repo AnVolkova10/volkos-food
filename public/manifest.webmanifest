@@ -1,7 +1,7 @@
 {
   "name": "volkosfood",
   "short_name": "volkosfood",
-  "description": "Lo que hay en mi cocina y qué puedo cocinar con eso.",
+  "description": "Mi cocina sobre la mesa: qué hay, qué falta y qué cocinar con eso.",
   "lang": "es",
   "start_url": "./",
   "scope": "./",
