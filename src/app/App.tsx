@@ -107,6 +107,14 @@ function Kitchen() {
     return () => document.removeEventListener('visibilitychange', refreshIfStale);
   }, [loadAll]);
   useEffect(() => { window.scrollTo({ top: 0, behavior: 'instant' }); }, [route.path]);
+  // Once the page scrolls, the header takes a band of the floor's orange behind it (App.module.css).
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
   // After a reload there is no recipe waiting for the food: the address forgets it.
   useEffect(() => { if (addingFood && !newFood) closeSubPanel(); }, [addingFood, newFood]);
 
@@ -115,7 +123,7 @@ function Kitchen() {
   return (
     <div className={styles.app}>
       <a href="#contenido" className={styles.skip}>Ir al contenido</a>
-      <header className={styles.header}>
+      <header className={styles.header} data-scrolled={scrolled || undefined}>
         <button type="button" className={styles.brand} onClick={() => navigate('/')} aria-label="volkosfood, ir a la mesa">
           volkos<span>food</span><i>.</i>
         </button>

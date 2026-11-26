@@ -169,9 +169,14 @@
 
 @media (max-width: 760px) {
   .toolbar { padding: 0 12px 8px; gap: 8px; }
-  .search { flex: 1 1 auto; }
+  /* min-width: on a phone 360 px wide, «Lugar» was cut at the edge (Ángela, 26/11). 16 px: an iPhone zooms into a
+     field with smaller letters when it is touched. */
+  .search { flex: 1 1 auto; min-width: 0; }
+  .search input { font-size: 16px; }
   .search kbd { display: none; }
   .stage { margin: 0 8px 8px; }
+  /* Room at the end for the die, and while a food's card is open, for lifting what is under it (MatScreen.tsx). */
+  .scrolls { padding-bottom: max(72px, var(--card-room, 0px)); }
   .banner { margin: 0 12px 8px; }
   .tray { border-radius: 12px; }
   .trayLabel { left: 9px; font-size: 9.5px; letter-spacing: .08em; }

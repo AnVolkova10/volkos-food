@@ -490,14 +490,36 @@ Objetivo: que la app quede lista para usar todos los días desde el celular.
 
 Trabajo: solo app. Después, Ángela la pasa por Fable 5.2. Tamaño: mediano.
 
-- [ ] Una pasada completa por el celular, donde se va a descontar y cocinar, para que la interfaz móvil quede muy linda.
-- [ ] Un loader animado, lindo y profesional.
-- [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
+Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño de celular (390 y 360 px). Lo que Ángela no contestó va como lo propuso Claude: lo nuevo no se hace y Compras queda como está, salvo el encabezado, que Ángela reportó para toda la app.
+
+- [x] Una pasada completa por el celular, donde se va a descontar y cocinar, para que la interfaz móvil quede muy linda. Lo que encontró el recorrido y se arregla:
+  - el encabezado («volkosfood» y actualizar) queda sobre el texto al bajar, sin fondo: en Recetas, en una receta y en Compras, y en la compu también (Ángela lo reportó el 26/11: «queda raro»);
+  - el dado tapa «Receta» en el menú «Agregar», y el final de algunos renglones. Ángela eligió que en el celular sea más chico (26/11);
+  - buscar en la mesa no lleva a lo que encuentra, y la ficha tapa lo que se tocó si está abajo;
+  - al cambiar entre Tipo y Lugar, la mesa queda a mitad de camino;
+  - en un celular de 360 px, «Lugar» queda cortado;
+  - en una receta, el − y el + de las porciones son chicos para el dedo, y un «Hay» largo parte el nombre en tres renglones;
+  - el buscador de la mesa hace zoom en iPhone al tocarlo.
+
+  Sin contestar, así que no se hace: la pantalla prendida mientras hay una receta abierta. Tampoco se sabe qué celular usa Ángela: se prueba en Chrome.
+
+  Hecho el 26/11:
+  - el encabezado: al bajar, una franja del naranja del piso, un poco transparente, queda detrás de «volkosfood» y de los botones. Pasa en el celular y en la compu, también en Compras. Arriba de todo se ve igual que antes. La primera versión difuminaba el encabezado mismo, y eso subía la barra de abajo del celular al borde de arriba; la prueba lo agarró antes de publicar;
+  - el dado mide 56 px en el celular (medía 66) y se aparta mientras está abierto «Agregar»;
+  - la mesa del celular baja sola hasta lo primero que encuentra la búsqueda;
+  - la mesa sube lo que se tocó por encima de la ficha, también en la última fila;
+  - la mesa vuelve arriba al cambiar entre Tipo y Lugar, y deja lugar al final para el dado;
+  - en 360 px, «Lugar» entra entero;
+  - en una receta, el − y el + de las porciones se pueden tocar desde 6 px alrededor, y un «Hay» largo va abajo del nombre, a la derecha;
+  - el buscador de la mesa tiene letra de 16 px en el celular;
+  - probado en la app publicable con toques de verdad, en 390 × 844, 360 × 740 y la compu en 1536 × 740.
+- [ ] Un loader animado, lindo y profesional. Decidido el 26/11 (Ángela): la naranja del ícono, que salta. Uno solo para todo lo que espera la planilla, con su dibujo en un archivo propio para que Fable lo pueda rehacer; los botones siguen con su ruedita. No hay pantalla de carga al abrir. Compras sigue con su ruedita, porque no se toca.
+- [ ] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. Aprobados el 26/11: «Mi cocina sobre la mesa: qué hay, qué falta y qué cocinar con eso.», la vista previa del link con la naranja sobre el crema y «volkosfood.», y que Google no la muestre en las búsquedas. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
   - la pestaña se llama «volkosfood», y la app instalada también;
   - el ícono es la naranja de la mesa (`docs/ilustraciones/dibujos/orange.webp`): sola en la pestaña, y sobre el crema de la app, con aire alrededor, en el celular (`public/icons/naranja-*`);
   - ese dibujo mide 224 px: en la pestaña y en el ícono del celular se ve nítido, pero en el de 512 px, que Android usa en la pantalla de apertura, se ve un poco blando. Si hace falta, Astra puede hacer una naranja grande en una tanda;
   - los íconos tienen nombres nuevos para que Chrome note el cambio en la app instalada.
-- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11).
+- [ ] Íconos propios para el menú «Agregar»: una naranja para «Alimento» y un libro de recetas para «Receta». No tienen prioridad y quedaron afuera de la tanda de Astra del 25/11 (Ángela, 25/11); quién los hace se decide en este sprint. Mientras tanto, desde el 25/11 va la naranja de la mesa en lugar de la palta, y la sartén sigue en «Receta». Junto con estos van los dibujos mejorados de los filtros del recetario: hoy usan alimentos de la mesa, y algunos no tienen mucho que ver, como el de «Para compartir» (Ángela, 25/11). Decidido el 26/11 (Ángela): los hace Astra en la próxima tanda; un recetario para «Receta», una pizza para «Para compartir», un tupper con comida para «Para la semana» y una vianda para «Para llevar». La naranja grande para el ícono no va.
 
 ## Cosas por cerrar
 

@@ -61,8 +61,11 @@
 }
 @keyframes burst { 0% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1.9; } }
 
+/* On a phone it is smaller, 56 px (Ángela, 26/11: it covered the end of the rows), and it steps aside while the
+   «Agregar» menu is open, where it sat over «Receta». */
 @media (max-width: 760px) {
-  .button { right: 12px; bottom: calc(var(--tabbar) + 12px); width: 66px; height: 66px; }
+  .button { right: 12px; bottom: calc(var(--tabbar) + 12px); width: 56px; height: 56px; }
+  :global(body:has([role='menu'])) .button { opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
 }
 
 /* Still, for whoever asks the system for less motion: the global rule would make the endless ones flicker. */

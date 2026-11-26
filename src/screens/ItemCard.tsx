@@ -58,6 +58,7 @@ export function ItemCard({ entry, anchor, onClose }: ItemCardProps) {
       aria-label={item.name}
       style={position ? { left: position.left, top: position.top, transformOrigin: position.origin } : undefined}
       data-floating={position ? true : undefined}
+      data-card
     >
       <button type="button" className={`${ui.icon} ${styles.close}`} onClick={onClose} aria-label="Cerrar"><Icon name="close" size={18} /></button>
       <div className={styles.head}>

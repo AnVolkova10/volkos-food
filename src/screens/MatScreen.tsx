@@ -21,6 +21,11 @@ const TILT_ROOM = 1.1;
 const PERSPECTIVE = 1900;
 
 const storage = { order: STORAGE_ORDER, label: displayLabel };
+// What the die covers at the bottom of a phone's table (src/components/RandomButton.module.css), with some air.
+const DIE_ROOM = 72;
+// A food's slot: where it sits, which does not move when the food is chosen and rises.
+const slotOf = (mat: HTMLElement | null, id: string) => mat?.querySelector<HTMLElement>(`[data-item="${CSS.escape(id)}"]`)?.parentElement ?? null;
+const motion = (): ScrollBehavior => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth');
 
 // Where to hold the leaning table so it still sits centred and inside its room:
 // pushed back until the near edge keeps its real width, and lifted by half of
@@ -178,6 +183,8 @@ export function MatScreen() {
   const changeGrouping = (next: Grouping) => {
     setGrouping(next);
     setSelectedId(null);
+    // A phone's table scrolls: the new grouping starts from its first tray, not halfway down (Ángela, 26/11).
+    stage.current?.scrollTo({ top: 0 });
     try { localStorage.setItem(GROUPING_KEY, next); } catch { /* storage unavailable */ }
   };
   // The same function on every render, so choosing a food redraws only the two foods that change, not all of them.
@@ -197,6 +204,36 @@ export function MatScreen() {
     ? placed.filter(({ entry }) => matches.has(entry.item.id))
       .sort((a, b) => Number(!nameHas(a.entry.item, needle)) - Number(!nameHas(b.entry.item, needle)) || a.order - b.order)[0]
     : null;
+
+  // On a phone the table is longer than the screen, and the food's card covers its lower half (Ángela, 26/11). What
+  // the search finds first is brought into sight, and a food tapped under the card goes up above it; at the end of
+  // the table the stage first makes the room for it (--card-room, MatScreen.module.css).
+  const firstMatchId = firstMatch?.entry.item.id ?? null;
+  useEffect(() => {
+    const stageElement = stage.current;
+    const slot = firstMatchId ? slotOf(mat.current, firstMatchId) : null;
+    if (!phone || !stageElement || !slot) return;
+    const box = slot.getBoundingClientRect();
+    const view = stageElement.getBoundingClientRect();
+    if (box.top >= view.top && box.bottom <= view.bottom - DIE_ROOM) return;
+    stageElement.scrollBy({ top: box.top - view.top - view.height / 4, behavior: motion() });
+  }, [firstMatchId, phone]);
+  useEffect(() => {
+    const stageElement = stage.current;
+    if (!stageElement) return;
+    if (!selectedId) { stageElement.style.removeProperty('--card-room'); return; }
+    if (!phone) return;
+    const frameId = requestAnimationFrame(() => {
+      const card = document.querySelector<HTMLElement>('[data-card]');
+      const slot = slotOf(mat.current, selectedId);
+      // offsetTop, not the box: the card may still be sliding up.
+      const covered = card && slot ? slot.getBoundingClientRect().bottom + 12 - card.offsetTop : 0;
+      if (!card || covered <= 0) return;
+      stageElement.style.setProperty('--card-room', `${card.offsetHeight + 24}px`);
+      stageElement.scrollBy({ top: covered, behavior: motion() });
+    });
+    return () => cancelAnimationFrame(frameId);
+  }, [selectedId, phone]);
 
   return (
     <div className={styles.screen}>

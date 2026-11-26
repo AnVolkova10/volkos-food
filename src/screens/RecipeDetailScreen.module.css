@@ -51,6 +51,14 @@
   /* «Cocinar» across; «Editar» and «Duplicar» share the row below. */
   .cta button:first-child { flex-basis: 100%; }
   .cta svg { flex-shrink: 0; }
+  /* What there is goes under the name when both do not fit: «Hay 0,25 frascos grandes» left «Maíz para pochoclo»
+     in three lines (Ángela, 26/11). */
+  .row { flex-wrap: wrap; row-gap: 2px; }
+  .rowText { flex: 1 1 9em; }
+  .state { margin-left: auto; }
+  /* The portions' − and + stay small to the eye and take a finger's tap around them. */
+  .portions button { position: relative; }
+  .portions button::after { content: ''; position: absolute; inset: -6px; border-radius: 50%; }
 }
 /* For how many portions: the amounts below follow it. */
 .meta .portions { gap: 2px; padding: 0 4px; }
