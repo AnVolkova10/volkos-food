@@ -11,7 +11,6 @@ import {
 } from '@/consts';
 import { GROUP_RULE_COUNT, countWord, groupHeading, takesMore } from '@/domain/groups';
 import { unitLabel } from '@/utils/quantity';
-import { foodSearchText, nameHas, searchNeedle } from '@/utils/text';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, RecipeItem, RecipeItemGroupRule, RecipeRequirement } from '@/types';
 import {
@@ -19,6 +18,8 @@ import {
   createRecipeItemFormRow, mergeOptions, moveRowToGroup, updateGroupSettings, validateRecipeForm,
 } from './recipeFormModel';
 import type { RecipeFormValues, RecipeItemFormRow } from './recipeFormModel';
+import { FoodFinder } from './FoodFinder';
+import type { FinderKind } from './foodFinderModel';
 import { useNewFood } from './newFood';
 import forms from './forms.module.css';
 
@@ -31,12 +32,6 @@ type RecipeFormProps = {
   // After creating, editing, archiving or restoring.
   onSaved: (recipeId: string) => void;
 };
-
-const KINDS = [
-  { value: 'food', label: 'Alimentos' },
-  { value: 'tool', label: 'Utensilios' },
-  { value: 'supply', label: 'Insumos' },
-] as const;
 
 export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFormProps) {
   const items = useStore(state => state.items);
@@ -56,8 +51,8 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
   const [form, setForm] = useState<RecipeFormValues>(createInitialFormValues);
   const [loadedId, setLoadedId] = useState<string | null>(null);
   const [hasTriedSubmit, setHasTriedSubmit] = useState(false);
-  const [search, setSearch] = useState('');
-  const [kind, setKind] = useState<(typeof KINDS)[number]['value']>('food');
+  // A new key empties the finder after a recipe is created.
+  const [finderKey, setFinderKey] = useState(0);
   const [problem, setProblem] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(false);
@@ -86,13 +81,7 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
   const activeItems = useMemo(() => items.filter(item => item.active).sort((a, b) => a.name.localeCompare(b.name, 'es')), [items]);
   // Every food, archived ones too, so a recipe being edited still names what it had.
   const itemById = useMemo(() => new Map(items.map(item => [item.id, item])), [items]);
-  const selectedIds = new Set(form.recipeItems.map(row => row.itemId));
-  // By name, id or category; the ones found by name first (Ángela, 25/11).
-  const needle = searchNeedle(search);
-  const matching = activeItems.filter(item =>
-    (kind === 'food' ? item.kind === 'ingredient' || item.kind === 'prep' : item.kind === kind)
-    && foodSearchText(item, item.cat).includes(needle))
-    .sort((a, b) => Number(!nameHas(a, needle)) - Number(!nameHas(b, needle)));
+  const selectedIds = useMemo(() => new Set(form.recipeItems.map(row => row.itemId)), [form.recipeItems]);
   // The id is typed, in English; an edit keeps the recipe's.
   const effectiveForm = { ...form, id: recipeId ?? form.id };
   const validationErrors = validateRecipeForm(effectiveForm, recipes, itemById, recipeId);
@@ -132,15 +121,14 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
     ? current
     : { ...current, recipeItems: [...current.recipeItems, createRecipeItemFormRow(item)] }));
   // A food the kitchen does not have yet: its form opens over the recipe, and once the sheet has it, it is in the recipe.
-  const askNewFood = () => {
-    useNewFood.getState().ask({ name: search.trim(), kind: kind === 'food' ? undefined : kind, onCreated: addItem });
+  const askNewFood = (name: string, kind: FinderKind) => {
+    useNewFood.getState().ask({ name, kind: kind === 'food' ? undefined : kind, onCreated: addItem });
     openSubPanel('alimento');
   };
   const reset = () => {
     setForm(createInitialFormValues());
     setHasTriedSubmit(false);
-    setSearch('');
-    setKind('food');
+    setFinderKey(key => key + 1);
     setProblem(null);
     setDetailsOpen(false);
     setOpenRow(null);
@@ -232,27 +220,7 @@ export function RecipeForm({ recipeId, copyOf, onBusyChange, onSaved }: RecipeFo
 
         <div className={forms.group}>
           <span className={ui.label}>Qué lleva</span>
-          <div className={forms.finder}>
-            <div className={forms.finderBar}>
-              <input className={ui.input} type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="Buscar en tu cocina" aria-label="Buscar qué lleva la receta" autoComplete="off" />
-              <div className={ui.segmented} role="radiogroup" aria-label="Tipo de elemento">
-                {KINDS.map(option => <button key={option.value} type="button" role="radio" className={ui.segment} aria-checked={kind === option.value} onClick={() => setKind(option.value)}>{option.label}</button>)}
-              </div>
-            </div>
-            <div className={forms.tiles}>
-              {matching.map(item => (
-                <button key={item.id} type="button" className={forms.tile} aria-pressed={selectedIds.has(item.id)} onClick={() => toggleItem(item)}>
-                  <FoodVisual id={item.id} category={item.cat} kind={item.kind} />
-                  {item.name}
-                </button>
-              ))}
-              {matching.length === 0 ? <p className={forms.emptyTiles}>{activeItems.length === 0 ? 'Primero cargá alimentos en tu cocina.' : search ? `No hay «${search.trim()}» en tu cocina.` : 'Nada de este tipo todavía.'}</p> : null}
-              <button type="button" className={`${forms.tile} ${forms.newTile}`} onClick={askNewFood}>
-                <span className={forms.newMark}><Icon name="plus" size={22} /></span>
-                {search.trim() ? `Agregar «${search.trim()}»` : 'Nuevo'}
-              </button>
-            </div>
-          </div>
+          <FoodFinder key={finderKey} items={activeItems} selectedIds={selectedIds} onPick={toggleItem} label="Buscar qué lleva la receta" kinds onNew={askNewFood} />
           {form.recipeItems.length > 0 ? (
             <div className={forms.rows}>
               {form.recipeItems.map(row => (

@@ -61,7 +61,20 @@
 .finder { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius); background: var(--well); }
 .finderBar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .finderBar input { flex: 1 1 160px; min-height: 40px; }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; max-height: 236px; overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+/* «Tipo | Lugar» and the pills of each tray or place, sliding sideways when they do not fit (Ángela, 25/11). */
+.division { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.division > [role='radiogroup']:first-child { flex: none; }
+/* Beside «Tipo | Lugar» when there is room; on a phone, a line of their own. */
+.pills { display: flex; flex: 1 1 220px; gap: 6px; min-width: 0; overflow-x: auto; padding: 2px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.pills::-webkit-scrollbar { display: none; }
+.pill { flex: none; min-height: 34px; padding: 0 12px; font-size: 13px; white-space: nowrap; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 6px; max-height: min(300px, 40vh); overflow-y: auto; overscroll-behavior: contain; padding: 2px; }
+/* Each tray's title stays on top while its foods scroll under it, on the same colour as the finder but solid. */
+.tilesTitle {
+  position: sticky; top: -2px; z-index: 1; grid-column: 1 / -1; margin: 0; padding: 8px 4px 4px;
+  background: linear-gradient(var(--well), var(--well)), var(--cloth);
+  font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-faint);
+}
 .tile {
   position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 6px 4px 8px; border-radius: 14px;
   font-size: 12px; font-weight: 500; line-height: 1.2; text-align: center; color: var(--ink-soft);

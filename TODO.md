@@ -306,11 +306,19 @@ Trabajo: app, y una versión del backend para las preparaciones que se producen.
   - al guardar vuelve a la receta con el alimento ya puesto;
   - desde «Utensilios» o «Insumos», lo que se crea es eso;
   - si el nombre ya está en la cocina, el aviso de siempre ofrece «Sumarlo a la receta» en lugar de abrirlo.
-- [ ] Al buscar un alimento para la receta, poder dividirlos por tipo o por lugar. Decidido el 25/11, con Ángela eligiendo entre dos dibujos:
+- [x] Al buscar un alimento para la receta, poder dividirlos por tipo o por lugar. Decidido el 25/11, con Ángela eligiendo entre dos dibujos:
   - «Tipo | Lugar», con las bandejas y los lugares de la mesa, en su orden;
   - una fila de pastillas: se toca «Lácteos» o «Heladera» y se ve solo eso; con «Todo», todo, con un título por bandeja o lugar;
   - lo que se terminó queda en su bandeja, no en «Se terminó», y la búsqueda busca en todo;
   - «Alimentos | Utensilios | Insumos» queda.
+
+  Hecho el 25/11: el buscador pasó a ser un componente propio (`src/screens/FoodFinder.tsx`, con sus reglas en `foodFinderModel.ts`), que usa también el punto 5. Probado en 1920 × 950, 1536 × 740 y en el celular, con clics reales y la página sin desbordarse:
+  - al escribir vuelve a «Todo» y busca en todo; tocar una pastilla borra la búsqueda;
+  - con «Todo», el título de cada bandeja queda fijo arriba mientras se baja;
+  - «Utensilios» e «Insumos» van sin pastillas, porque son pocos;
+  - cada dispositivo recuerda si se divide por tipo o por lugar;
+  - la lista de dibujos creció un poco, de 236 a 300 px, o menos en pantallas bajas;
+  - en el celular las pastillas van en su propio renglón y se deslizan de costado.
 - [ ] Que la cantidad de un ingrediente nuevo arranque en una porción, y no vacía como hoy (Ángela, 24/11). Si el alimento ya está en otras recetas, arranca en la cantidad que más se usa ahí, como media palta; si no, en 1. Cuando exista la porción de cada alimento (Sprint 13), arranca en esa. Decidido el 25/11:
   - si dos cantidades se usan lo mismo, va la más chica: la manteca, con 10 g y 30 g, arranca en 10;
   - lo que se mide en gramos o mililitros y no está en ninguna receta queda vacío hasta el Sprint 13, porque 1 sería 1 gramo.

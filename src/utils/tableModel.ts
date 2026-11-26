@@ -21,7 +21,7 @@ export type TableGroup = { id: string; label: string; entries: TableEntry[] };
 
 export const OUT_GROUP = 'out';
 
-const FAMILY_ORDER: FoodFamily[] = ['produce', 'protein', 'dairy', 'pantry', 'seasoning', 'sauces', 'sweet', 'prep', 'tools', 'supply'];
+export const FAMILY_ORDER: FoodFamily[] = ['produce', 'protein', 'dairy', 'pantry', 'seasoning', 'sauces', 'sweet', 'prep', 'tools', 'supply'];
 
 export const FAMILY_LABELS: Record<FoodFamily, string> = {
   produce: 'Frutas y verduras',
