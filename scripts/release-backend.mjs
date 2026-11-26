@@ -202,7 +202,7 @@ async function reads(target = 'test') {
 const zzStock = response => response.data?.inventory?.find(row => row.itemId === ZZ_ITEM)?.quantity;
 const stockIn = (response, itemId) => response.data?.inventory?.find(row => row.itemId === itemId);
 const firstError = response => response.errors?.[0]?.code;
-// The write actions on zz_ rows, in an order where each call builds on the last; fourteen calls are refusals on purpose.
+// The write actions on zz_ rows, in an order where each call builds on the last; fifteen calls are refusals on purpose.
 // ZZ_RECIPE only names the recipe consumeInventory answers with: it is never created.
 export const WRITES = [
   // Version 19 removed the recipe actions of one row at a time: they answer «unknown action» and write nothing.
@@ -262,6 +262,11 @@ export const WRITES = [
   ['consumeInventory', { recipeId: ZZ_RECIPE_2, consumptions: [{ itemId: ZZ_ITEM_3, quantity: 9, unit: 'unit' }], produced: [{ itemId: ZZ_ITEM_3, quantity: 1, unit: 'unit' }] }, r => !r.ok && firstError(r) === 'not_enough_stock'],
   ['consumeInventory', { recipeId: ZZ_RECIPE_2, consumptions: [{ itemId: ZZ_ITEM_3, quantity: 1, unit: 'unit' }], produced: [{ itemId: ZZ_ITEM_2, quantity: 250, unit: 'g' }, { itemId: ZZ_ITEM }] }, r => r.ok && stockIn(r, ZZ_ITEM_3)?.quantity === 2 && stockIn(r, ZZ_ITEM_2)?.quantity === 250 && stockIn(r, ZZ_ITEM)?.state === 'ok'],
   ['saveRecipe', { originalId: ZZ_RECIPE_2, recipe: { yieldItemId: '' } }, r => r.ok && r.data.recipe.yieldItemId === '' && r.data.recipe.yieldQuantity === null],
+  // Version 26: how much one portion of a food is. A refusal, a portion, an edit that keeps it, and taking it away.
+  ['saveItem', { originalId: ZZ_ITEM_3, item: { portion: 0 } }, r => !r.ok && firstError(r) === 'invalid_number'],
+  ['saveItem', { originalId: ZZ_ITEM_3, item: { portion: 200 } }, r => r.ok && r.data.item.portion === 200],
+  ['saveItem', { originalId: ZZ_ITEM_3, item: { name: 'ZZ prueba 3c' } }, r => r.ok && r.data.item.portion === 200],
+  ['saveItem', { originalId: ZZ_ITEM_3, item: { portion: null } }, r => r.ok && r.data.item.portion === null],
 ];
 
 async function writeCheck(target = 'test') {

@@ -23,7 +23,7 @@ import {
   buildEditFormValues, buildPricesByMarket, buildSaveItemPayload, createInitialPriceFormValue, createOptionsFromValues,
   DEFAULT_UNIT_BY_TRACK, effectiveTrack, getExistingListOptions, getExistingSingleValueOptions, INITIAL_FORM_VALUES,
   isNonPurchasableItemKind, mergeOptions, parseContent, parseDecimal, priceUnitOf, retypedAmount, storedAmount,
-  toggleMultiValue, typedInPieces, updateDefaultPriceUnits, validateItemForm,
+  takesPortion, toggleMultiValue, typedInPieces, updateDefaultPriceUnits, validateItemForm,
 } from './itemFormModel';
 import type { ItemFormValues, ItemPriceFormValue } from './itemFormModel';
 import forms from './forms.module.css';
@@ -374,6 +374,16 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
               </select>
             </div>
             <p className={ui.hint}>Las recetas lo piden en {MEASURE_UNIT_OPTIONS.find(option => option.value === form.unit)?.label ?? form.unit}; en la mesa lo ves por {unitLabel(form.container || 'container', 1)}.</p>
+            {takesPortion(form) ? (
+              <>
+                <div className={forms.portionRow}>
+                  <span>1 porción =</span>
+                  <input className={ui.input} inputMode="decimal" value={form.portion} onChange={event => update('portion', event.target.value)} placeholder="200" aria-label="Cuánto es una porción" />
+                  <span>{form.unit.trim().toLowerCase() === 'ml' ? 'ml' : 'g'}</span>
+                </div>
+                <p className={ui.hint}>Si la cargás, el − y el + de la ficha van de a una porción, y una receta nueva arranca en una porción.</p>
+              </>
+            ) : null}
           </div>
         ) : null}
 

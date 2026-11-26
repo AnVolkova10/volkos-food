@@ -25,7 +25,7 @@ test('a new food comes in one request with its stock and its prices, and its own
   assert.equal(response.data.previousItemId, '');
   assert.deepEqual(
     { ...response.data.item, img: undefined, taste: undefined, base: undefined },
-    { id: 'tomato', name: 'Tomate', kind: 'ingredient', cat: 'vegetable', unit: 'unit', market: ['verdulería', 'coto'], storage: 'fridge', diet: ['vegan'], low: 2, notes: '', active: true, track: '', container: '', content: null, img: undefined, taste: undefined, base: undefined },
+    { id: 'tomato', name: 'Tomate', kind: 'ingredient', cat: 'vegetable', unit: 'unit', market: ['verdulería', 'coto'], storage: 'fridge', diet: ['vegan'], low: 2, notes: '', active: true, track: '', container: '', content: null, portion: null, img: undefined, taste: undefined, base: undefined },
   );
   assert.equal(response.data.inventoryItem.quantity, 3);
   assert.equal(response.data.inventoryItem.dueDate, '2026-12-01');

@@ -64,8 +64,9 @@ test('migrateSchema adds the new columns at the end, and only then do the reads 
 
   const migrated = backend.get('migrateSchema');
   assert.equal(migrated.ok, true);
-  assert.deepEqual(migrated.data.addedHeaders, { Items: ['track', 'container', 'content'], Inventory: ['state'] });
-  assert.deepEqual(backend.spreadsheet.getSheetByName('Items').rows[0], [...OLD_ITEMS_HEADERS, 'track', 'container', 'content']);
+  // Since version 26 the migration also adds portion, after them.
+  assert.deepEqual(migrated.data.addedHeaders, { Items: ['track', 'container', 'content', 'portion'], Inventory: ['state'] });
+  assert.deepEqual(backend.spreadsheet.getSheetByName('Items').rows[0], [...OLD_ITEMS_HEADERS, 'track', 'container', 'content', 'portion']);
 
   const after = backend.get('getBootstrap');
   assert.deepEqual(after.errors, []);

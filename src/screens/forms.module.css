@@ -29,6 +29,9 @@
 /* «Viene en [paquete] de [500] [gramos]». */
 .measureRow { display: grid; grid-template-columns: minmax(0, 1.3fr) auto minmax(0, .8fr) minmax(0, 1fr); gap: 8px; align-items: center; }
 .measureRow > span { font-size: 14px; color: var(--ink-soft); }
+/* «1 porción = 200 g» (Sprint 13): optional, under how it comes. */
+.portionRow { display: grid; grid-template-columns: auto minmax(0, 120px) auto; gap: 8px; align-items: center; justify-content: start; margin-top: 6px; }
+.portionRow > span { font-size: 14px; color: var(--ink-soft); }
 
 
 .more { border-top: 1.5px solid var(--line); }

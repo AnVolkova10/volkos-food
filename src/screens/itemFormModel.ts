@@ -44,6 +44,8 @@ export type ItemFormValues = {
   container: string;
   // Measured: how much of its measure one container holds.
   content: string;
+  // Measured in grams or millilitres: how much one portion is (backend 26). Empty: none.
+  portion: string;
   market: string[];
   storage: string;
   diet: string[];
@@ -69,6 +71,7 @@ export const INITIAL_FORM_VALUES: ItemFormValues = {
   unit: 'unit',
   container: '',
   content: '',
+  portion: '',
   market: [],
   storage: '',
   diet: [],
@@ -93,6 +96,16 @@ export function effectiveTrack(form: Pick<ItemFormValues, 'kind' | 'track'>): It
 
 export function parseContent(form: Pick<ItemFormValues, 'content'>) {
   return parsePositiveDecimal(form.content || '');
+}
+
+// A portion goes only with what is measured in grams or millilitres: the rest of what is measured counts its own pieces.
+export function takesPortion(form: Pick<ItemFormValues, 'kind' | 'track' | 'unit'>) {
+  return effectiveTrack(form) === 'measure' && ['g', 'ml'].includes(form.unit.trim().toLowerCase());
+}
+
+// The portion to save: none when the food does not take one, so a measure changed to units leaves none behind.
+export function portionToSave(form: Pick<ItemFormValues, 'kind' | 'track' | 'unit' | 'portion'>) {
+  return takesPortion(form) ? parsePositiveDecimal(form.portion || '') : null;
 }
 
 // Its amounts go in whole pieces: it is measured one at a time.
@@ -156,6 +169,7 @@ export function validateItemForm(
   if (track === 'measure') {
     if (!form.container.trim()) errors.push('Elegí en qué viene.');
     if (parseContent(form) === null) errors.push('Cuánto trae el envase tiene que ser un número mayor a 0.');
+    if (takesPortion(form) && form.portion.trim() && portionToSave(form) === null) errors.push('La porción tiene que ser un número mayor a 0, o quedar vacía.');
   }
 
   if (track !== 'state' && !isNonPurchasableItemKind(form.kind) && low === null) {
@@ -204,6 +218,7 @@ export function buildAddItemPayload(form: ItemFormValues): AddItemPayload {
     unit: form.unit.trim() || DEFAULT_UNIT_BY_TRACK[track],
     container: track === 'count' ? '' : form.container.trim(),
     content: track === 'measure' ? parseContent(form) : null,
+    portion: portionToSave(form),
     market: form.market,
     storage: form.storage.trim(),
     diet: form.diet,
@@ -297,6 +312,7 @@ export function buildEditFormValues(
     unit: item.unit,
     container: item.container,
     content: content ? editableQuantity(content) : '',
+    portion: item.portion ? editableQuantity(item.portion) : '',
     market: item.market,
     storage: item.storage,
     diet: item.diet,

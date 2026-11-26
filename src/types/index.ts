@@ -29,6 +29,9 @@ export type Item = {
   container: string;
   // How much of `unit` one full container holds.
   content: number | null;
+  // How much of `unit` one portion is, for what is measured in grams or millilitres (backend 26): 200 for a kilo of
+  // cheese in five. Its card moves one portion at a time.
+  portion: number | null;
   // The minimum, in the stored unit (grams for something measured in grams).
   low: number;
   market: string[];
@@ -276,6 +279,7 @@ export type AddItemPayload = {
   track?: ItemTrack | '';
   container?: string;
   content?: number | null;
+  portion?: number | null;
 };
 
 // A recipe's columns as a save sends them.

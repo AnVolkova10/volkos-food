@@ -17,6 +17,12 @@ Un alimento lleva número solo si la app lo puede mantener sola (se descuenta al
 - Lo que se mide se ve en envases. La planilla lo guarda en su medida: 1200 g de fideos, 5,6 porciones de arroz. Así cocinar descuenta exacto, sin redondeos que se acumulen, y corregir cuánto trae un envase no cambia cuánto hay.
 - Lo que se mide en gramos o mililitros se carga en envases, de a ¼, que da exacto: ¼ de 500 g son 125 g.
 - Lo que se mide de a uno, en unidades, porciones o dientes, se carga de a uno donde se escribe una cantidad: en su ficha desde el Sprint 10 (25/11), y en el formulario y en «Lo comprado» desde el Sprint 13 (26/11). Por ejemplo, «4 unidades» de pan de pancho, con «0,67 paquetes» abajo, y el − y el + de a uno. Así el stock guarda piezas enteras: un paquete de 6 no se puede escribir exacto en cuartos, y 4 panes habían quedado en 0,666 × 6 = 3,996. Un número a menos de un milésimo de envase de uno entero se muestra como ese entero: 3,996 es 4. Una mitad o un tercio de verdad quedan como están. La mesa sigue en envases.
+- Lo que se mide en gramos o mililitros puede decir cuánto es una porción, desde el Sprint 13 (26/11) y la versión 26 del backend. Se carga en el formulario («1 porción = 200 g») y la ficha la muestra junto al envase. Con eso:
+  - el − y el + de la ficha mueven una porción, en gramos, y caen en porciones enteras: de 650 g de queso, − da 600 y después 400. Moverse en envases no sería exacto: 60 g son 0,115 de una caja de 520 g, y 0,115 × 520 da 59,8;
+  - abajo dice cuántas porciones quedan: «600 g · 3 porciones»;
+  - un ingrediente nuevo en una receta arranca en una porción.
+
+  Sin porción cargada, todo sigue como antes. Claude no inventa porciones: las carga Ángela.
 - `base` deja de usarse: lo que no se descuenta lo dice el estado. La columna se borró de la planilla el 19/11 (`docs/AUDITORIA_PLANILLA.md`).
 - Van al backlog: convertir precios a la medida del alimento (M5) y migrar recetas y stock al cambiar la medida de un alimento (M7).
 
@@ -28,6 +34,7 @@ Un alimento lleva número solo si la app lo puede mantener sola (se descuenta al
 | `Items` | `unit` (ya estaba) | en qué se cuenta, o la medida de lo que se mide (`g`, `ml`, `unit`, `portion`, `clove`) |
 | `Items` | `container` | el envase: en qué viene lo que se mide, o en qué frasco va lo que va por estado |
 | `Items` | `content` | cuánto trae un envase lleno, en la medida |
+| `Items` | `portion` | desde la versión 26: cuánto es una porción de lo que se mide en gramos o mililitros, en la medida (200 para un kilo de queso en porciones de 200 g). Vacía si no tiene |
 | `Inventory` | `state` | `ok`, `low` u `out` (hay, queda poco, no hay), para lo que va por estado |
 
 ## Envases

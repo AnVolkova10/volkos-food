@@ -119,7 +119,7 @@ const cached = readCache();
 
 // Rows saved before Sprint 4, on this device or by an older backend, lack how a food is followed and its state.
 export function normalizeItem(item: Item): Item {
-  return { ...item, track: item.track ?? '', container: item.container ?? '', content: item.content ?? null };
+  return { ...item, track: item.track ?? '', container: item.container ?? '', content: item.content ?? null, portion: typeof item.portion === 'number' && item.portion > 0 ? item.portion : null };
 }
 
 const OLD_LEVELS: Record<string, DifficultyLevel | null> = { easy: 2, medium: 3, hard: 4, new: null };

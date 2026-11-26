@@ -67,6 +67,7 @@ function readItems(spreadsheet) {
       track: parseString(rawRow.track),
       container: parseString(rawRow.container),
       content: parseNumber(rawRow.content, null, ITEMS_SHEET_NAME, rowNumber, 'content', fieldIssues),
+      portion: parseNumber(rawRow.portion, null, ITEMS_SHEET_NAME, rowNumber, 'portion', fieldIssues),
     };
 
     requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, rowNumber, rowErrors);
@@ -143,6 +144,19 @@ function readMeasureIssues(item, rowNumber) {
       code: 'missing_content',
       message: 'Falta cuánto trae el envase de ' + item.name + ': se cuenta como unidades.',
     }));
+  }
+
+  if (typeof item.portion === 'number' && !(item.portion > 0)) {
+    issues.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      row: rowNumber,
+      id: item.id,
+      field: 'portion',
+      severity: 'warning',
+      code: 'invalid_number',
+      message: 'La porción de ' + item.name + ' tiene que ser mayor a 0: queda sin porción.',
+    }));
+    item.portion = null;
   }
 
   return issues;

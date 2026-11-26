@@ -5,7 +5,7 @@ import { Icon } from '@/components/Icon';
 import { StatePicker } from '@/components/StatePicker';
 import { Stepper } from '@/components/Stepper';
 import ui from '@/components/ui.module.css';
-import { cardNote, cardShown, cardView, isByState, isMeasured, stockStatus, stockView } from '@/domain/measures';
+import { cardNote, cardShown, cardView, isByState, isMeasured, portionOf, stepByPortion, stockStatus, stockView } from '@/domain/measures';
 import { useStore } from '@/store/useStore';
 import type { StockState } from '@/types';
 import { dueLabel } from '@/utils/dates';
@@ -74,7 +74,7 @@ export function ItemCard({ entry, anchor, onClose }: ItemCardProps) {
         <div className={styles.facts}>
           {low && !byState ? <span className={`${ui.pill} ${ui.pillWarn}`}>Queda poco · mínimo {formatQuantity(cardShown(item, item.low), amountView.unit)}</span> : null}
           {dueInDays !== null && row ? <span className={`${ui.pill} ${dueInDays <= 2 ? ui.pillDanger : dueInDays <= 7 ? ui.pillWarn : ''}`}><Icon name="clock" size={13} />{dueLabel(row.dueDate)}</span> : null}
-          {isMeasured(item) ? <span className={ui.pill}>{`${unitLabel(view.unit, 1)} de ${formatQuantity(view.scale, item.unit)}`}</span> : null}
+          {isMeasured(item) ? <span className={ui.pill}>{`${unitLabel(view.unit, 1)} de ${formatQuantity(view.scale, item.unit)}`}{portionOf(item) ? ` · porción de ${formatQuantity(portionOf(item) as number, item.unit)}` : ''}</span> : null}
         </div>
       ) : null}
 
@@ -115,13 +115,19 @@ function StateAmount({ itemId, name, state }: { itemId: string; name: string; st
   );
 }
 
-// What is counted or measured: an amount that saves itself shortly after the last change. What is measured in portions
-// or cloves goes one at a time and says its containers underneath (Ángela, 25/11); the rest of what is measured is
-// typed and nudged in containers, a quarter at a time. Either way it is saved in its measure.
+// What is counted or measured: an amount that saves itself shortly after the last change. What is measured one at a
+// time goes one at a time and says its containers underneath (Ángela, 25/11); the rest of what is measured is typed in
+// containers, and nudged a quarter at a time, or one portion at a time when it has a portion (Sprint 13). Either way it
+// is saved in its measure.
 function Amount({ entry }: { entry: TableEntry }) {
   const { item, quantity } = entry;
   const view = cardView(item);
-  const toStored = (shown: number) => roundQuantity(shown * view.scale);
+  const portion = portionOf(item);
+  // An amount − or + reached by portions, as it is stored: saving it sends those grams, not the containers shown times
+  // their size, which would not be exact.
+  const exact = useRef<{ shown: number; stored: number } | null>(portion ? { shown: cardShown(item, quantity), stored: quantity } : null);
+  const toStored = (shown: number) => (exact.current && exact.current.shown === shown ? exact.current.stored : roundQuantity(shown * view.scale));
+  const remember = (shown: number, stored: number) => { exact.current = portion ? { shown, stored } : null; };
   const [draft, setDraft] = useState(() => editableQuantity(cardShown(item, quantity)));
   const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   // What the card showed or saved last, as it shows it: opening and closing the card saves nothing, also when the
@@ -143,6 +149,7 @@ function Amount({ entry }: { entry: TableEntry }) {
       if (pending.current !== null) return;
       const stored = useStore.getState().inventory.find(candidate => candidate.itemId === item.id && candidate.active)?.quantity ?? 0;
       sent.current = cardShown(item, stored);
+      remember(sent.current, stored);
       setDraft(editableQuantity(sent.current));
       setSaveState('error');
     });
@@ -173,6 +180,7 @@ function Amount({ entry }: { entry: TableEntry }) {
     const shown = cardShown(item, quantity);
     if (shown === sent.current) return;
     sent.current = shown;
+    remember(shown, quantity);
     setDraft(editableQuantity(shown));
     setSaveState('idle');
   }, [quantity, item]);
@@ -184,11 +192,21 @@ function Amount({ entry }: { entry: TableEntry }) {
     };
   }, []);
 
+  // One portion less or more, in grams, landing on whole portions.
+  const stepPortion = (direction: 1 | -1) => {
+    if (!portion) return;
+    const stored = stepByPortion(toStored(parsed ?? 0), portion, direction);
+    const shown = roundQuantity(stored / view.scale);
+    remember(shown, stored);
+    setDraft(editableQuantity(shown));
+    setSaveState('idle');
+  };
+
   const invalid = parsed === null;
   const measure = parsed !== null ? cardNote(item, toStored(parsed)) : '';
   return (
     <div className={styles.amount}>
-      <Stepper large value={draft} onChange={value => { setDraft(value); setSaveState('idle'); }} step={view.step} label={`Cantidad de ${item.name}`} unit={unitLabel(view.unit, parsed ?? 2)} invalid={invalid} />
+      <Stepper large value={draft} onChange={value => { setDraft(value); setSaveState('idle'); }} step={view.step} onStep={portion ? stepPortion : undefined} label={`Cantidad de ${item.name}`} unit={unitLabel(view.unit, parsed ?? 2)} invalid={invalid} />
       <p className={styles.status} role="status">
         {invalid ? 'Usá un número, por ejemplo 1,5'
           : saveState === 'saving' ? <><span className={ui.spinner} /> Guardando…</>

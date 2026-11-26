@@ -33,6 +33,17 @@ function checkItemMeasure(item, errors) {
       message: 'Para medirlo hace falta cuánto trae el envase: content tiene que ser mayor a 0.',
     }));
   }
+
+  if (typeof item.portion === 'number' && !(item.portion > 0)) {
+    errors.push(createIssue({
+      tab: ITEMS_SHEET_NAME,
+      id: item.id,
+      field: 'portion',
+      severity: 'error',
+      code: 'invalid_number',
+      message: 'La porción tiene que ser mayor a 0, o quedar vacía.',
+    }));
+  }
 }
 
 function addItem(spreadsheet, payload, action) {
@@ -52,6 +63,7 @@ function addItem(spreadsheet, payload, action) {
     track: parseString(payload.track),
     container: parseString(payload.container),
     content: parseOptionalNumber(payload.content, ITEMS_SHEET_NAME, 'content', errors),
+    portion: parseOptionalNumber(payload.portion, ITEMS_SHEET_NAME, 'portion', errors),
   };
   requireFields(item, ['id', 'name', 'kind', 'cat', 'unit'], ITEMS_SHEET_NAME, null, errors);
   checkItemMeasure(item, errors);
@@ -121,6 +133,7 @@ function updateItem(spreadsheet, payload, action) {
     track: pick('track', parseString),
     container: pick('container', parseString),
     content: hasOwn(payload, 'content') ? parseOptionalNumber(payload.content, ITEMS_SHEET_NAME, 'content', errors) : current.content,
+    portion: hasOwn(payload, 'portion') ? parseOptionalNumber(payload.portion, ITEMS_SHEET_NAME, 'portion', errors) : current.portion,
   };
 
   if (!originalId) {
@@ -430,6 +443,7 @@ function readItemChanges(fields, creating, errors) {
   });
   if (sent('low')) changes.low = parseNumber(fields.low, 0, ITEMS_SHEET_NAME, null, 'low', errors);
   if (sent('content')) changes.content = parseOptionalNumber(fields.content, ITEMS_SHEET_NAME, 'content', errors);
+  if (sent('portion')) changes.portion = parseOptionalNumber(fields.portion, ITEMS_SHEET_NAME, 'portion', errors);
   if (sent('active')) changes.active = parseBoolean(fields.active, true, ITEMS_SHEET_NAME, null, 'active', errors);
 
   return changes;

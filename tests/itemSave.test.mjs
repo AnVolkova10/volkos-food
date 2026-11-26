@@ -71,7 +71,7 @@ test('a new food sends all of it, with its stock only when it is at home and wit
   const payload = buildSaveItemPayload(form);
   assert.equal(payload.originalId, undefined);
   assert.deepEqual(payload.item, {
-    id: 'tomato', name: 'Tomate', kind: 'ingredient', cat: 'vegetable', track: 'count', unit: 'unit', container: '', content: null,
+    id: 'tomato', name: 'Tomate', kind: 'ingredient', cat: 'vegetable', track: 'count', unit: 'unit', container: '', content: null, portion: null,
     market: ['verdulería'], storage: '', diet: [], low: 0, notes: '', active: true,
   });
   assert.deepEqual(payload.stock, { quantity: 3 });
@@ -123,7 +123,7 @@ test('a new food goes at the end, with its stock and its prices', () => {
   const payload = { item: { id: 'tomato', name: 'Tomate', kind: 'ingredient', cat: 'vegetable', unit: 'unit' }, stock: { quantity: 3 } };
   const rows = applySave(readFood(data, 'tomato'), payload, '2026-11-25T12:00:00.000Z');
   const shown = writeFood(data, 'tomato', rows);
-  assert.deepEqual(shown.items.at(-1), { market: [], storage: '', diet: [], low: 0, notes: '', active: true, track: '', container: '', content: null, ...payload.item });
+  assert.deepEqual(shown.items.at(-1), { market: [], storage: '', diet: [], low: 0, notes: '', active: true, track: '', container: '', content: null, portion: null, ...payload.item });
   assert.deepEqual(shown.inventory.at(-1), { itemId: 'tomato', quantity: 3, dueDate: '', updatedAt: '2026-11-25T12:00:00.000Z', active: true, state: '' });
 });
 

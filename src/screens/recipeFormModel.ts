@@ -12,7 +12,7 @@ import type {
   SaveRecipePayload,
 } from '@/types';
 import { GROUP_RULE_COUNT, countWord, groupSettings, rowsByGroup } from '../domain/groups.ts';
-import { isByState, isDeductible } from '../domain/measures.ts';
+import { isByState, isDeductible, portionOf } from '../domain/measures.ts';
 import { combineRepeatedRows } from '../domain/recipeRows.ts';
 import { yieldShown, yieldStored } from '../domain/yield.ts';
 
@@ -110,12 +110,15 @@ const toText = (value: number | null) => (value === null ? '' : String(value).re
 // Measures where 1 is next to nothing: until each food has its portion (Sprint 13), 1 would be 1 gram.
 const BY_WEIGHT_OR_VOLUME = new Set(['g', 'ml', 'kg', 'l']);
 
-// Where a new ingredient starts (Ángela, 24/11 and 25/11): the amount the other recipes use most, as half an avocado,
-// the smaller one when two are used as often; with no recipe to go by, 1. What goes by state, utensils and supplies
-// take no amount, and grams and millilitres with no recipe to go by stay empty. A recipe with the food in two rows
-// counts their total, as everything that reads it does.
+// Where a new ingredient starts (Ángela, 24/11 and 25/11): one portion, when what is measured in grams or millilitres
+// says how much one is (Sprint 13); else the amount the other recipes use most, as half an avocado, the smaller one
+// when two are used as often; with no recipe to go by, 1. What goes by state, utensils and supplies take no amount, and
+// grams and millilitres with nothing to go by stay empty. A recipe with the food in two rows counts their total, as
+// everything that reads it does.
 export function suggestedQuantity(item: Item, recipeItems: RecipeItem[], activeRecipeIds: ReadonlySet<string>): number | null {
   if (!isDeductible(item)) return null;
+  const portion = portionOf(item);
+  if (portion) return portion;
   const uses = new Map<number, number>();
   for (const row of combineRepeatedRows(recipeItems.filter(candidate => candidate.itemId === item.id && activeRecipeIds.has(candidate.recipeId)))) {
     if (row.quantity === null || !(row.quantity > 0)) continue;

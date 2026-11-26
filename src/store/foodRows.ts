@@ -7,7 +7,7 @@ import type { AddItemPayload, InventoryItem, Item, ItemPrice, Recipe, RecipeItem
 export type FoodData = { items: Item[]; inventory: InventoryItem[]; itemPrices: ItemPrice[]; recipeItems: RecipeItem[]; recipes?: Recipe[] };
 export type FoodRows = { item: Item | null; stock: InventoryItem | null; prices: ItemPrice[] };
 
-const ITEM_DEFAULTS = { market: [], storage: '', diet: [], low: 0, notes: '', active: true, track: '', container: '', content: null } as const;
+const ITEM_DEFAULTS = { market: [], storage: '', diet: [], low: 0, notes: '', active: true, track: '', container: '', content: null, portion: null } as const;
 
 const sameMarket = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
 

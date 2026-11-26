@@ -1,7 +1,7 @@
 // How each food is followed and shown (docs/MEDIDAS.md). The one place that knows a measured food is stored in its
 // measure (grams, portions) and shown in containers, and the one rule for how much is left. Screens ask here.
 import type { InventoryItem, Item, ItemTrack, StockState } from '@/types';
-import { formatNumber, formatQuantity, isCountable, pieces, quantityBadge, quantityStep, roundQuantity, stackOf } from '../utils/quantity.ts';
+import { formatNumber, formatQuantity, isCountable, nudge, pieces, quantityBadge, quantityStep, roundQuantity, stackOf } from '../utils/quantity.ts';
 import type { Stack } from '../utils/quantity.ts';
 
 type Followed = Pick<Item, 'kind' | 'track' | 'content'>;
@@ -92,11 +92,28 @@ export const typedStored = (item: Shown, shown: number) => roundQuantity(shown *
 export const cardView = typedView;
 export const cardShown = typedShown;
 
+// What is measured in grams or millilitres can say how much one portion is (backend 26): a kilo of cheese in five
+// portions of 200 g (Ángela, 24/11). Its card moves one portion at a time and says how many there are. Anything else
+// has none, whatever the sheet says.
+const BY_WEIGHT = new Set(['g', 'ml']);
+export function portionOf(item: Shown & Partial<Pick<Item, 'portion'>>) {
+  const portion = item.portion;
+  return isMeasured(item) && BY_WEIGHT.has(item.unit.trim().toLowerCase()) && typeof portion === 'number' && portion > 0 ? portion : null;
+}
+
+// One press of − or + on a card that goes by portions: the stored amount moves one portion, in its measure, landing on
+// whole portions: from 650 g of cheese, − gives 600 and then 400. A step in containers would not be exact: a portion of
+// 60 g is 0,115 of a 520 g box, and 0,115 × 520 is 59,8 g.
+export const stepByPortion = (stored: number, portion: number, direction: 1 | -1) => nudge(stored, portion, direction);
+
 // What the card says under the amount: the containers of what it counts in pieces («0,67 paquetes»), the measure of
-// the rest of what is measured («1,2 kg»), nothing for anything else.
-export function cardNote(item: Shown, stored: number) {
+// the rest of what is measured («1,2 kg»), with its portions when it has them («600 g · 3 porciones»), nothing for
+// anything else.
+export function cardNote(item: Shown & Partial<Pick<Item, 'portion'>>, stored: number) {
   if (countsInPieces(item)) return containersOf(item, stored);
-  return formatMeasure(item, stored);
+  const portion = portionOf(item);
+  const measure = formatMeasure(item, stored);
+  return portion ? `${measure} · ${formatQuantity(roundQuantity(stored / portion), 'portion')}` : measure;
 }
 
 // «0,67 paquetes»: a measured amount in its containers.

@@ -46,7 +46,7 @@ test('getBootstrap keeps the shape and types of every tab', () => {
   // img, taste and base are no columns since version 20: neutral values, for tabs of the app opened before it.
   const egg = bootstrap.data.items.find(item => item.id === 'egg');
   assert.deepEqual(egg, {
-    id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', track: '', unit: 'unit', container: '', content: null, low: 5,
+    id: 'egg', name: 'Huevo', kind: 'ingredient', cat: 'protein', track: '', unit: 'unit', container: '', content: null, portion: null, low: 5,
     market: ['coto', 'mayorista'], storage: 'fridge', diet: ['vegetarian'], notes: 'Nº 2', active: true, img: '', taste: [], base: false,
   });
   assert.equal(bootstrap.data.inventory.find(row => row.itemId === 'egg').state, '', 'counted foods carry no state');

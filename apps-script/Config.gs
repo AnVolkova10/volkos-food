@@ -19,7 +19,9 @@ const RECIPES_SHEET_NAME = 'Recipes';
 
 const RECIPE_ITEMS_SHEET_NAME = 'RecipeItems';
 
-// Since version 20 (the audit of 19/11, docs/AUDITORIA_PLANILLA.md) without img, taste and base, in this order.
+// Since version 20 (the audit of 19/11, docs/AUDITORIA_PLANILLA.md) without img, taste and base, in this order. Since
+// version 26 with portion: how much of its measure one portion of a food measured in grams or millilitres is (200 for
+// a kilo of cheese in five), so its card moves one portion at a time. Empty: it has none.
 const ITEMS_HEADERS = [
   'id',
   'name',
@@ -35,6 +37,7 @@ const ITEMS_HEADERS = [
   'diet',
   'notes',
   'active',
+  'portion',
 ];
 
 // Since version 20 without notes: a food's notes live in Items.

@@ -423,7 +423,7 @@ test('patch refuses a rename onto an id that exists, or of a tab without ids to 
 // The tabs as they were before version 20: the retired columns in the middle, another column order, rows as they came.
 function oldKitchen() {
   const old = (headers, rows) => [headers, ...rows.map(row => headers.map(header => row[header] ?? ''))];
-  const items = ['id', 'name', 'img', 'kind', 'cat', 'taste', 'unit', 'track', 'container', 'content', 'low', 'market', 'storage', 'diet', 'base', 'notes', 'active', 'extra'];
+  const items = ['id', 'name', 'img', 'kind', 'cat', 'taste', 'unit', 'track', 'container', 'content', 'low', 'market', 'storage', 'diet', 'base', 'notes', 'active', 'extra', 'portion'];
   tabs.Items.values = old(items, [
     { id: 'butter', name: 'Manteca', kind: 'ingredient', cat: 'dairy', unit: 'g', active: true },
     { id: 'knife', name: 'Cuchillo', kind: 'tool', cat: 'other', unit: 'unit', active: true, extra: 'suelto' },
@@ -526,7 +526,7 @@ test('layout removes the retired columns, puts the rest in the backend order and
 
   const preview = await sheets('layout');
   assert.ok(preview.ok, preview.out);
-  assert.match(preview.out, /Items: remove img \(2 filled\), taste \(1 filled\), base \(1 filled\); \d+ column move\(s\): id, name, kind, .*, active, extra; \d+ row move\(s\)/);
+  assert.match(preview.out, /Items: remove img \(2 filled\), taste \(1 filled\), base \(1 filled\); \d+ column move\(s\): id, name, kind, .*, active, portion, extra; \d+ row move\(s\)/);
   assert.match(preview.out, /Inventory: remove notes \(1 filled\)/);
   assert.match(preview.out, /RecipeItems: remove unit \(3 filled\); 1 row move\(s\)/, 'without unit the columns are already in order');
   assert.equal(posts().length, 0);
