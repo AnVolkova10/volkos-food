@@ -603,7 +603,11 @@ Objetivo: que la mesa por «Lugar» vuelva a inclinarse en 1536 × 740, como pid
 
 Trabajo: solo app, en una rama. Ángela lo ve antes de publicarlo. Tamaño: chico.
 
-- [ ] Bajar el ancho mínimo de una bandeja de 118 a 90 px, que solo cambia las de un alimento, como Baño y Patio. Probado en Node con la cocina real: por «Lugar», en 1536 × 740 entra inclinada con celdas de 60, como «Tipo». 1366 × 768 sigue plana. Con la bandeja «Se terminó», que Ángela no usa, por «Tipo» pasa a inclinarse en 1366 × 768.
+- [x] Bajar el ancho mínimo de una bandeja de 118 a 90 px, que solo cambia las de un alimento, como Baño y Patio. Probado en Node con la cocina real: por «Lugar», en 1536 × 740 entra inclinada con celdas de 60, como «Tipo». 1366 × 768 sigue plana. Con la bandeja «Se terminó», que Ángela no usa, por «Tipo» pasa a inclinarse en 1366 × 768. Hecho el 26/11 (`src/utils/matLayout.ts`):
+  - medido en la app publicable, con la cocina real: por «Lugar», en 1536 × 740 queda inclinada, con celdas de 65 (antes, plana). En 1920 × 950 las celdas pasan de 84 a 86, y por «Tipo», en 1536 × 740, de 57 a 58. 1366 × 768 y el celular quedan igual, y en ningún tamaño la página tiene scroll;
+  - los títulos largos se cortan más: «SOBRE LA HELADE…» y «ARRIBA D…»;
+  - la prueba del Sprint 13 compara con la mesa de antes medida como era, con 118 px, y una prueba nueva fija la cocina de la noche del 26/11 por «Lugar»;
+  - Ángela vio las capturas de antes y después en 1536 × 740 y en 1920 × 950, y dijo «publicalo» (26/11).
 
 ## Cosas por cerrar
 
