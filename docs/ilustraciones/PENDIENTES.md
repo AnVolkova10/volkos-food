@@ -4,6 +4,15 @@
 
 **Desde el 24/11:** cada dibujo está en su propio archivo en `docs/ilustraciones/dibujos/`, con el id del artículo, y la app los carga todos en un solo atlas. Para consultar los faltantes actuales: `npm run sheets -- check`.
 
+**[Tanda del 26/11](2026-11-26-plancha.png).** Siete cambios de envase y ocho dibujos nuevos. Orden de lectura de la plancha transparente:
+
+| Fila | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- |
+| 1 | Limón y pimienta en frasco largo | Alcaparras en frasco largo | Pasas en frasco chico | Harina de lentejas en lata |
+| 2 | Harina de arvejas en lata | Soja gruesa en tupper grande | Soja fina en tupper grande | Hielo |
+| 3 | Recetario cerrado (Agregar receta) | Pizza (Para compartir) | Tupper con comida (Para la semana) | Vianda con manija (Para llevar) |
+| 4 | Avena en frasco grande | Pastel de papa de soja | Carbón | Vacía |
+
 **Tanda del 25/11.** Recortes fotográficos de cocina sobre transparencia, sin texto ni marcas, con luz natural y un objeto por celda. Ambas planchas se leen de izquierda a derecha:
 
 | Fila | [Plancha 1](2026-11-25-plancha-1.png) | [Plancha 2](2026-11-25-plancha-2.png) |
