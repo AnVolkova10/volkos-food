@@ -9,7 +9,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Primero la base: corregir, limpiar y cargar todos los alimentos y recetas. Las funciones nuevas esperan en el backlog hasta cerrar el Sprint 7.
 - [x] En cada sprint va solo lo que se puede hacer ya. Lo que espera una decisión va en «Cosas por cerrar», con quién decide y un default para seguir.
 - [x] Un ítem nuevo se conversa antes de construirlo.
-- [x] Lo que Ángela anota en Notion (Personal / Projects / Volko's Food) se pasa acá antes de hacerlo.
+- [x] Lo que Ángela anota en Notion (Personal / Projects / Volko's Food) se pasa acá antes de hacerlo. Una vez anotado acá, se borra de Notion, así V3 y V4 quedan limpias (Ángela, 26/11).
 - [x] Cada sprint cierra con lint, tests, build y commit.
 - [x] Backend: primero tests locales que fijen lo que hace hoy; después un arreglo por test; se publica de a poco, con prueba previa. Arreglos, reestructura y cambios de API nunca van en la misma versión.
 - [x] Para cambiar cómo hablan la app y el backend: primero se agrega lo nuevo, después se pasa la app, y lo viejo se quita cuando ninguna pestaña abierta lo usa.
@@ -34,7 +34,7 @@ Tablero vivo de la app: qué se hizo, qué sigue y en qué orden.
 - [x] Una sola implementación del backend, la de la app; las viejas se borran. Las versiones no se pueden borrar: quedan en el historial del script (18/11).
 - [x] «Picante rojo» de la receta de Notion = ají molido (18/11). «Dise mayo» = mayonesa y «coso ahumado» = pimentón ahumado; las verduras van obligatorias (19/11).
 - [x] La planilla: auditada columna por columna con Ángela (19/11). Identificadores en inglés y escritos a mano, la bandeja sale de la categoría, el dibujo del identificador, sin emojis ni columnas sin uso. Detalle en `docs/AUDITORIA_PLANILLA.md`.
-- [x] Las notas V3 y V4 de Notion (18/11 a la noche) van después de la base: V3 es el Sprint 9, arreglos incluidos, y V4 va al backlog (19/11). El 24/11, la V3 se ordenó en los sprints 9 a 14.
+- [x] Las notas V3 y V4 de Notion (18/11 a la noche) van después de la base: V3 es el Sprint 9, arreglos incluidos, y V4 va al backlog (19/11). El 24/11, la V3 se ordenó en los sprints 9 a 14. El 26/11 se vaciaron las dos en Notion: lo de V4 ya estaba en el backlog, y lo nuevo de V3 pasó a «Cosas por cerrar».
 - [x] La planilla de hoy es de prueba: se puede modificar o romper. Los datos reales se cargan al terminar la base (18/11).
 
 ## Sprint 0 - Base (hecho)
@@ -539,6 +539,20 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - los cuatro están conectados con el dibujo que reemplazan (`drawnOr`, en `src/utils/foodArtwork.ts`): aparecen solos cuando Astra los pone en el atlas, y hasta entonces se ven la sartén, la harina para pizza, el hummus y el papel aluminio;
   - lo que falta, que Astra los dibuje, sigue en «Cosas por cerrar». `npm run sheets -- check` no toma esos cuatro dibujos por alimentos borrados.
 
+## Sprint 15 - Lo que quedaba por cerrar
+
+Objetivo: hacer lo que Ángela decidió el 26/11 en la charla de «Cosas por cerrar».
+
+Trabajo: app y datos. Tamaño: chico.
+
+Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por cerrar» las porciones (Claude las propone y Ángela las revisa), los tuppers (Ángela dice cuáles) y las animaciones que no se le contaron.
+
+- [ ] El patio: «Patio», un lugar nuevo al final de la lista, después de «Baño», y el carbón ahí (Ángela, 26/11).
+- [ ] La tapa de tarta, vegetariana: los paquetes de las tapas dicen «vegetarianas» (Ángela, 26/11). Las de empanada ya lo eran.
+- [ ] En `docs/PROJECT_CONTEXT.md`, la línea «no crear `TODO.md` en la raíz» pasa a decir que el TODO vive en la raíz. Solo esa línea (Ángela, 26/11).
+- [ ] El pedido para Astra, con los tres alimentos nuevos sin dibujo: 13 dibujos. Ángela todavía no se lo pasó (26/11).
+- [ ] Las animaciones de entrada que nunca corrieron, las cuatro que se le contaron a Ángela: las páginas y los avisos suben un poco al aparecer, y las bandejas de la mesa y el fondo oscuro de los paneles aparecen de a poco, Compras también (Ángela, 26/11: «que funcionen»). Van en su propio commit: si no le gustan, se sacan.
+
 ## Cosas por cerrar
 
 - [x] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido, y desde el 19/11 la auditoría y cocinar para N porciones. Va al backlog lo demás: historial, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. De las columnas sin uso, `taste` y `base` se van (el sabor pasa a las recetas); `diet`, `occasion` y `difficulty` se quedan (19/11).
@@ -550,18 +564,19 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
 - [x] **Lentejas:** se resolvió en la carga del Sprint 7, donde Ángela cargó lo real: 2 bolsas de lentejas secas y 1 lata (cerrado el 24/11).
 - [x] **Proyecto viejo de Firebase:** Ángela lo borró en Google Cloud (18/11).
 - [x] **Papelera de OneDrive:** no hace falta. OneDrive no corre ni tiene cuenta en esta PC, así que la llave nunca salió de acá (18/11).
-- [ ] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo.
-- [ ] **Tapas de empanada y tapa de tarta (24/11):** el paquete dice con qué grasa están hechas. Con grasa vacuna son omnívoras; con manteca, vegetarianas; con margarina o aceite, veganas. Hoy figuran vegetarianas las de empanada y vegana la de tarta. Decide: Ángela.
+- [x] **`docs/PROJECT_CONTEXT.md`** todavía dice «no crear `TODO.md` en la raíz». Decide: Ángela. Default: no tocarlo. Ángela (26/11): corregir esa línea. Pasó al Sprint 15.
+- [x] **Tapas de empanada y tapa de tarta (24/11):** el paquete dice con qué grasa están hechas. Con grasa vacuna son omnívoras; con manteca, vegetarianas; con margarina o aceite, veganas. Hoy figuran vegetarianas las de empanada y vegana la de tarta. Decide: Ángela. Ángela (26/11): los paquetes dicen «vegetarianas». Pasó al Sprint 15: la tapa de tarta pasa a vegetariana.
 - [x] **Minipimer (24/11):** va en bajo mesada, dijo Ángela. Cargado por la API el 24/11.
 - [x] **Tanda de Astra del 25/11:** Ángela la pidió el 25/11, sin los íconos del menú, que pasaron al Sprint 14. Astra la hizo en el repo: las dos planchas, los dibujos cortados y el atlas rearmado, con 166 dibujos. Se revisó y se commiteó el 25/11. `npm run atlas -- pack` da el mismo atlas byte a byte, cada dibujo corresponde a su alimento y no tiene halos, `check` dice que todos los activos tienen dibujo, y la mesa se ve bien en compu y en celular. Fueron 30 dibujos en dos planchas de 4 × 4:
   - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
-- [ ] **La mesa en pantallas más bajas (25/11):** con los 164 alimentos de hoy, en una pantalla de 1366 × 768 o de 1366 × 900 la mesa ya no entra: se ve plana, sin inclinación, y con scroll. Ya pasaba antes del Sprint 10. En 1536 × 864 o más grande entra inclinada, aun con el navegador maximizado. Decide: Ángela, si hace falta otra cosa para esas pantallas. Default: queda así.
+- [x] **La mesa en pantallas más bajas (25/11):** con los 164 alimentos de hoy, en una pantalla de 1366 × 768 o de 1366 × 900 la mesa ya no entra: se ve plana, sin inclinación, y con scroll. Ya pasaba antes del Sprint 10. En 1536 × 864 o más grande entra inclinada, aun con el navegador maximizado. Decide: Ángela, si hace falta otra cosa para esas pantallas. Default: queda así. Ángela (26/11): queda así.
 - [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan diez, una tanda:
   - los cinco alimentos que cambiaron de envase en el Sprint 13: el condimento de limón y pimienta y las alcaparras en frasco largo, las pasas en frasco chico, y las harinas de lentejas y de arvejas en lata;
   - el hielo, que Ángela sumó el 25/11;
   - los cuatro dibujos de la app que eligió Ángela en el Sprint 14 (26/11): un recetario para «Receta» del menú «Agregar», y para los filtros, una pizza («Para compartir»), un tupper con comida («Para la semana») y una vianda («Para llevar»). Ya están conectados: aparecen solos cuando `npm run atlas -- pack` los pone en el atlas, y mientras tanto siguen los de hoy;
-  - lo que vaya a los tuppers, cuando lo tengan, queda para otra tanda.
+  - lo que vaya a los tuppers, cuando lo tengan, queda para otra tanda;
+  - después del pedido, Ángela cargó tres alimentos más sin dibujo (26/11): la avena (`rolled_oats`), el pastel de papa de soja (`soy_cottage_pie_prep`) y el carbón (`charcoal`). Ángela todavía no le pasó el pedido a Astra, así que se suman (26/11): con ellos son 13, y entran en una plancha de 4 × 4. Se agregan en el Sprint 15.
 
   El pedido, listo para pegarle a Astra (26/11):
 
@@ -582,13 +597,21 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   > 10. una vianda para llevar, que no se confunda con el tupper (`lunchbox`).
   >
   > Cuando esté, recortala con `npm run atlas -- cut <plancha> 4x4 <los ids en este orden> --replace`, rearmá el atlas con `npm run atlas -- pack` y anotá la tanda en `docs/ilustraciones/PENDIENTES.md`.
-- [ ] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes.
-- [ ] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario.
+- [ ] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes. Ángela (26/11): que Claude proponga una porción para cada uno; ella las revisa, y se carga solo lo que apruebe.
+- [ ] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario. Ángela (26/11): ella dice cuáles.
 - [ ] **Animaciones de entrada que nunca corrieron (Sprint 14, 26/11):** las rueditas no eran las únicas. Por el mismo detalle (la animación en `global.css`, nombrada desde un CSS module), el código pide que:
   - las páginas y los avisos suban un poco al aparecer;
   - las bandejas de la mesa y el fondo oscuro de los paneles aparezcan de a poco.
 
   Nunca se vio. Arreglarlo cambia cómo entra casi cada pantalla, Compras también. Decide: Ángela. Default: quedan como están.
+
+  Ángela (26/11): «que funcionen». Esas cuatro pasaron al Sprint 15. El código pide más que tampoco corrieron nunca y que no se le contaron: que las recetas de la lista aparezcan una tras otra, que los renglones, el «más» y la confirmación de los formularios suban al aparecer, que suban también la tarjeta de la puerta y el botón «Guardar» de Compras, y que la mesa vacía aparezca de a poco. Decide: Ángela. Default: siguen sin correr.
+- [x] **El patio y el carbón (Notion, V3, 26/11):** Ángela anotó «agregar:: lugar patio y poner el carbon ahi». El carbón ya está cargado: Ángela lo sumó el 26/11 como insumo, «Carbón» (`charcoal`), que se compra en la verdulería, y quedó sin lugar porque «Patio» no existe. Lo que falta:
+  - «Patio», un lugar de guardado nuevo, al final de la lista, después de «Baño». En la mesa, por «Lugar», es una bandeja más;
+  - pasar el carbón al patio, por la API, con backup antes y comparación después;
+  - el dibujo del carbón, de Astra (ver la tanda de abajo).
+
+  Decide: Ángela. Default: así. Ángela (26/11): al final de la lista. Pasó al Sprint 15.
 - [x] **Filtros más modernos (25/11):** Ángela preguntó por una forma más amigable de mostrar los filtros del recetario. Claude propuso:
   - una fila de pastillas debajo del buscador («Ordenar», «Momento», «Ocasión», «Sabor», «Veg», «Tiempo», «Dificultad»);
   - cada una abre un panelcito, que en el celular sube desde abajo, con opciones que llevan un dibujo de la mesa (el limón para «Ácido», el ají para «Picante», la yerba para «Amargo»);
