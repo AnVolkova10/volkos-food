@@ -110,10 +110,19 @@ function FilterPanel({ which, anchor, filters, orders, meal, shown, onFilters, o
       const width = Math.min(PANEL_WIDTH[which], window.innerWidth - 32);
       setPlace({ top: rect.bottom + 8, left: Math.max(16, Math.min(rect.left, window.innerWidth - width - 16)), width });
     };
-    placeIt();
+    // While the page still rises in, as right after entering Recetas or reloading it with a panel open, the pill moves
+    // with it: the panel follows it until it lands, or it would stay up to 12 px low.
+    let frame = 0;
+    const follow = () => {
+      placeIt();
+      const rising = anchor && document.getAnimations().some(({ effect }) => effect instanceof KeyframeEffect
+        && effect.target instanceof Element && effect.target.contains(anchor) && Number.isFinite(effect.getComputedTiming().endTime));
+      frame = rising ? requestAnimationFrame(follow) : 0;
+    };
+    follow();
     window.addEventListener('scroll', placeIt, true);
     window.addEventListener('resize', placeIt);
-    return () => { window.removeEventListener('scroll', placeIt, true); window.removeEventListener('resize', placeIt); };
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('scroll', placeIt, true); window.removeEventListener('resize', placeIt); };
   }, [anchor, which]);
   useEffect(() => {
     panel.current?.focus();

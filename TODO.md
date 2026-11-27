@@ -558,7 +558,8 @@ Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por c
   - cada una tiene su animación en su CSS module. Las bandejas usan una propia, `tray-in`, para que la mesa vacía siga como estaba;
   - medido en la app publicable, en el navegador: antes no arrancaba ninguna de las cuatro. Ahora arrancan las páginas al entrar a Recetas, a una receta y a Compras, los avisos, como el de un formulario sin completar, el fondo de los paneles y las bandejas al abrir la mesa. Con «Actualizar» no se repiten, ni en la mesa, ni en Recetas, ni en Compras;
   - al cambiar entre Tipo y Lugar, las bandejas nuevas también aparecen de a poco, mientras los alimentos se acomodan;
-  - una página que abre con un panel de filtros abierto, como Recetas al recargarla, no sube: el panel es fijo y vive dentro de la página, y se movería con ella. En el celular, recargado así, el panel hace el mismo recorrido que antes;
+  - el panel de filtros no vive dentro de la página, así que no se mueve con ella. Pero en la compu se ubica midiendo su botón, y si lo medía mientras la página subía, quedaba 12 px más abajo: al recargar Recetas con un panel abierto, o al abrirlo apenas se entra. Desde el 26/11, mientras la página sube, el panel acompaña a su botón: recargado o abierto enseguida, queda donde lo deja un clic tranquilo. En el celular, recargado así, el panel hace el mismo recorrido que antes;
+  - en 1536 × 740, en 1920 × 950 y en el celular, mientras la página sube no aparece ninguna barra de desplazamiento nueva: Recetas, una receta y Compras ya tienen la suya, con animación y sin ella;
   - con «reducir movimiento», la de las páginas dura 0,01 ms en lugar de 0,45 s;
   - las otras que tampoco corrían siguen igual, en «Cosas por cerrar».
 

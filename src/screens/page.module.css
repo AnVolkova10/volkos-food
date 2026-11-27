@@ -1,11 +1,8 @@
 /* Screens other than the table: a sheet of cloth on the same floor. Room below, so the last row scrolls clear of the
    die of the recipe at random. */
 .page { width: min(1120px, 100%); margin: 0 auto; padding: 4px 24px 72px; animation: rise-in .45s var(--ease); }
-/* Its own «rise-in»: a CSS module renames the animations it names, so global.css's never ran (until 26/11). A page
-   that opens with a filter panel open, as after a reload, does not rise: while the page moves, the panel, which is
-   fixed, would move with it. */
+/* Its own «rise-in»: a CSS module renames the animations it names, so global.css's never ran (until 26/11). */
 @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
-.page:has([role='dialog']) { animation: none; }
 .narrow { width: min(880px, 100%); }
 .cloth {
   position: relative; padding: 32px; border-radius: 28px;
