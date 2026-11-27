@@ -35,7 +35,7 @@ npm run build
 ## Qué hay
 
 - **Mesa:** todo lo que hay en la cocina sobre un mantel, en bandejas por tipo (o por lugar de guardado). Tocar un objeto abre su ficha: se cambia la cantidad ahí mismo y se guarda sola.
-- **Recetas:** el recetario ordenado por lo que se puede cocinar hoy, lo que casi y lo que queda para después. Cada receta se dibuja con sus ingredientes.
+- **Recetas:** el recetario ordenado por lo que se puede cocinar hoy, lo que casi y lo que queda para después. Cada receta se dibuja con sus ingredientes. Con una receta abierta, el celular no apaga la pantalla.
 - **Compras:** lo que llegó a su mínimo o se terminó, por lugar de compra, con «Ya compré» para reponer.
 - **Agregar:** alimento o receta en un panel lateral. Escribir un nombre conocido ya elige la ilustración y la categoría.
 - **Ajustes:** primero lo que más se usa: la receta al azar, lo que va a mano en las recetas y dónde pone la mesa lo que se terminó. Al final, plegados, los archivados y la planilla, que guarda el estado de la lectura, los avisos de datos, la clave y la copia guardada en el dispositivo.

@@ -17,6 +17,7 @@ import { useStore } from '@/store/useStore';
 import type { AvailableRecipe } from '@/types';
 import { displayLabel } from '@/utils/foodPresentation';
 import { formatQuantity, roundQuantity } from '@/utils/quantity';
+import { useScreenOn } from '@/utils/screenOn';
 import { CookPanel } from './CookPanel';
 import book from './book.module.css';
 import { buildNotices, buildRecipeDetailRows, describeGroup, getRowState, groupRowsByAlternative, isFoodRow } from './recipeDetailModel';
@@ -45,6 +46,8 @@ export function RecipeDetailScreen({ recipeId, cooking }: { recipeId: string; co
   const [restoring, setRestoring] = useState(false);
   // For how many: null is the recipe's own portions.
   const [portions, setPortions] = useState<number | null>(null);
+  // With the recipe on screen, a phone does not let its screen go dark, to cook following it (Ángela, 26/11).
+  useScreenOn(Boolean(entry));
 
   // Each time the panel opens it starts clean.
   if (cooking !== wasCooking) {

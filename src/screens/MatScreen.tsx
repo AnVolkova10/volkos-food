@@ -7,6 +7,7 @@ import { Loader } from '@/components/Loader';
 import ui from '@/components/ui.module.css';
 import { useMatSettings } from '@/store/useMatSettings';
 import { useStore } from '@/store/useStore';
+import { onComputer } from '@/utils/device';
 import { displayLabel, STORAGE_ORDER } from '@/utils/foodPresentation';
 import { badgeFor, formatStock, isByState, stackFor } from '@/domain/measures';
 import { DESKTOP_MAT, layoutMat, PHONE_MAT } from '@/utils/matLayout';
@@ -131,7 +132,7 @@ export function MatScreen() {
     if (flat) { tilt.current = { target: { x: 0, y: 0 }, current: { x: 0, y: 0 } }; lean(BASE_TILT, 0); return; }
     // While a card is open the table stays as it was.
     if (selectedId) return;
-    if (!window.matchMedia('(hover: hover) and (pointer: fine)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!onComputer() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     let frameId = 0;
     const { target, current } = tilt.current;
     const tick = () => {

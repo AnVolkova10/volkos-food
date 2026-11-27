@@ -501,7 +501,7 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - en una receta, el − y el + de las porciones son chicos para el dedo, y un «Hay» largo parte el nombre en tres renglones;
   - el buscador de la mesa hace zoom en iPhone al tocarlo.
 
-  Sin contestar, así que no se hace: la pantalla prendida mientras hay una receta abierta. Tampoco se sabe qué celular usa Ángela: se prueba en Chrome.
+  La pantalla prendida mientras hay una receta abierta quedó sin contestar en la charla, así que no entró. Ángela la pidió el 26/11, después del cierre, y se hizo (abajo). Tampoco se sabe qué celular usa Ángela: se prueba en Chrome.
 
   Hecho el 26/11:
   - el encabezado: al bajar, una franja del naranja del piso, un poco transparente, queda detrás de «volkosfood» y de los botones. Pasa en el celular y en la compu, también en Compras. Arriba de todo se ve igual que antes. La primera versión difuminaba el encabezado mismo, y eso subía la barra de abajo del celular al borde de arriba; la prueba lo agarró antes de publicar;
@@ -512,7 +512,9 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
   - en 360 px, «Lugar» entra entero;
   - en una receta, el − y el + de las porciones se pueden tocar desde 6 px alrededor, y un «Hay» largo va abajo del nombre, a la derecha;
   - el buscador de la mesa tiene letra de 16 px en el celular;
-  - probado en la app publicable con toques de verdad, en 390 × 844, 360 × 740 y la compu en 1536 × 740.
+  - probado en la app publicable con toques de verdad, en 390 × 844, 360 × 740 y la compu en 1536 × 740;
+  - pedido por Ángela después del cierre (26/11): con una receta abierta, el celular no apaga la pantalla. La receta le pide al navegador que la deje prendida y la suelta al salir (`src/utils/screenOn.ts`). Cuando la app queda atrás, el navegador la suelta solo, y al volver se pide otra vez. Si el celular dice que no, por ejemplo con ahorro de batería, la pantalla se apaga como siempre, sin aviso. En la compu no se pide, así que una receta abierta no le impide apagarse. La receta y la inclinación de la mesa usan la misma regla para saber qué es una compu: mouse o trackpad (`src/utils/device.ts`);
+  - probado en la app publicable, en Chrome a tamaño de celu y con toques de verdad. La lista de Recetas no pide nada. Al abrir una receta, el navegador da el permiso, y al volver con «Recetas» o al ir a la Mesa se suelta. En la compu, abrir una receta no pide nada, y la mesa se sigue inclinando con el mouse. Lo que pasa cuando la app queda atrás, cuando el navegador tarda en contestar y cuando dice que no está en `tests/screenOn.test.mjs`. No se probó en un celular de verdad. En iPhone hace falta iOS 16.4 o más nuevo, y en la app instalada en el inicio, probablemente iOS 18.4.
 - [x] Un loader animado, lindo y profesional. Decidido el 26/11 (Ángela): la naranja del ícono, que salta. Uno solo para todo lo que espera la planilla, con su dibujo en un archivo propio para que Fable lo pueda rehacer; los botones siguen con su ruedita. No hay pantalla de carga al abrir. Compras sigue con su ruedita, porque no se toca; desde este sprint, la ruedita gira (ver abajo). Hecho el 26/11 (`src/components/Loader.tsx` y su `.module.css`):
   - la naranja salta, se aplasta al caer y su sombra se achica mientras está arriba. Aparece recién a los 0,15 s, así una lectura rápida no la llega a mostrar;
   - está en la mesa sin copia guardada («Poniendo la mesa…», en lugar de los tres puntitos), en Recetas, en una receta y sus ingredientes, en Cocinar mientras trae el stock y en «Editar» un alimento. En el formulario de la receta va en chico, al lado de su texto;
@@ -523,7 +525,7 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
 - [x] Ícono de la app (una naranja), título «volkosfood» y los meta del HTML. Claude propone los textos y Ángela los aprueba. Aprobados el 26/11: «Mi cocina sobre la mesa: qué hay, qué falta y qué cocinar con eso.», la vista previa del link con la naranja sobre el crema y «volkosfood.», y que Google no la muestre en las búsquedas. El ícono y el título se hicieron el 25/11, a pedido de Ángela; quedan los textos de los meta. Cómo quedó:
   - la pestaña se llama «volkosfood», y la app instalada también;
   - el ícono es la naranja de la mesa (`docs/ilustraciones/dibujos/orange.webp`): sola en la pestaña, y sobre el crema de la app, con aire alrededor, en el celular (`public/icons/naranja-*`);
-  - ese dibujo mide 224 px: en la pestaña y en el ícono del celular se ve nítido, pero en el de 512 px, que Android usa en la pantalla de apertura, se ve un poco blando. Si hace falta, Astra puede hacer una naranja grande en una tanda;
+  - ese dibujo mide 224 px: en la pestaña y en el ícono del celular se ve nítido, pero en el de 512 px, que Android usa en la pantalla de apertura, se ve un poco blando. Una naranja grande de Astra para eso quedó en el backlog (Ángela, 26/11);
   - los íconos tienen nombres nuevos para que Chrome note el cambio en la app instalada.
 
   Los textos, hechos el 26/11:
@@ -641,4 +643,5 @@ Charlado el 26/11, después de que Claude recorrió la app en Chrome en tamaño 
 - [ ] Que la puerta sea una heladera (V4).
 - [ ] Un anotador de peso (V4).
 - [ ] Recetas tipo infusión (mate, café, té) que se suman al final de otra, como el café con leche después de las tostadas (V4).
+- [ ] Una naranja grande, de Astra, para la pantalla de apertura de la app instalada en Android. La de hoy sale del dibujo de 224 px y en el ícono de 512 px se ve un poco borrosa (Sprint 14; Ángela, 26/11).
 - [ ] Ideas de más adelante: `docs/POST_MVP.md`.
