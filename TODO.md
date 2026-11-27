@@ -571,7 +571,7 @@ Trabajo: app y datos. Tamaño: mediano.
 
 Charlado el 26/11, después de cerrar el Sprint 15.
 
-- [ ] Las nueve porciones que aprobó Ángela, por la API, con backup antes y comparación después. Salen de lo que usan sus recetas por porción:
+- [x] Las nueve porciones que aprobó Ángela, por la API, con backup antes y comparación después. Salen de lo que usan sus recetas por porción:
   - leche, 200 ml (una taza; sus recetas usan 50 y 175);
   - manteca, 10 g (las tostadas; los fideos usan 30);
   - queso rallado, 17,5 g (los fideos con crema; los de manteca usan 35);
@@ -583,9 +583,11 @@ Charlado el 26/11, después de cerrar el Sprint 15.
   - hummus de garbanzo, 30 g (las tostadas, las tostadas con huevo y el omelette).
 
   Quedan sin porción la crema de leche (¼ de envase ya es 50 ml) y los nueve que ninguna receta usa.
-- [ ] La soja texturizada gruesa y la fina, cada una en un tupper grande, donde entra la bolsa entera de 1 kg (Ángela, 26/11). Sus dibujos en el tupper van al pedido de Astra.
+
+  Hecho el 26/11 con `npm run sheets -- patch`, junto con los tuppers del ítem siguiente. Antes, backup y prueba en memoria: la ficha de los fideos dice «875 g · 5,83 porciones · porción de 150 g», y la de la leche, «2,45 l · 12,25 porciones». Después, la comparación con el backup dio 11 celdas cambiadas, las nueve porciones y los dos envases, y nada más.
+- [x] La soja texturizada gruesa y la fina, cada una en un tupper grande, donde entra la bolsa entera de 1 kg (Ángela, 26/11). Sus dibujos en el tupper van al pedido de Astra. Hecho el 26/11, en el mismo parche: las dos pasaron de bolsa a tupper grande. Ya decían 1000 g, así que el stock no cambia. La ficha dice «tupper grande de 1 kg», `docs/MEDIDAS.md` lo anota y el pedido de Astra pide 15 dibujos.
 - [ ] Las animaciones que faltaban, todas (Ángela, 26/11): las recetas de la lista una tras otra, los renglones, el «más» y la confirmación de los formularios, la tarjeta de la puerta, el botón «Guardar» de Compras y la mesa vacía.
-- [ ] En `docs/PROJECT_CONTEXT.md`, las otras tres líneas que piden crear `docs/TODO.md` pasan a decir que el TODO vive en la raíz (Ángela, 26/11).
+- [x] En `docs/PROJECT_CONTEXT.md`, las otras tres líneas que piden crear `docs/TODO.md` pasan a decir que el TODO vive en la raíz (Ángela, 26/11). Hecho el 26/11: el documento ya no pide crear `docs/TODO.md` en ningún lado.
 - [ ] La mesa por «Lugar» vuelve a inclinarse en 1536 × 740 (Ángela, 26/11). Claude le muestra cómo queda antes de publicarlo.
 
 ## Cosas por cerrar
@@ -607,33 +609,35 @@ Charlado el 26/11, después de cerrar el Sprint 15.
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
 - [x] **La mesa en pantallas más bajas (25/11):** con los 164 alimentos de hoy, en una pantalla de 1366 × 768 o de 1366 × 900 la mesa ya no entra: se ve plana, sin inclinación, y con scroll. Ya pasaba antes del Sprint 10. En 1536 × 864 o más grande entra inclinada, aun con el navegador maximizado. Decide: Ángela, si hace falta otra cosa para esas pantallas. Default: queda así. Ángela (26/11): queda así. Se le preguntó con un dato viejo: el 26/11 a la noche, por «Lugar», la mesa ya era plana también en 1536 × 740. Eso va aparte, en el ítem siguiente.
 - [x] **«Lugar» plana en 1536 × 740 (26/11):** con los tres alimentos que Ángela cargó el 26/11 (167 en la mesa), la mesa por «Lugar» ya no entra inclinada en 1536 × 740, el navegador maximizado en una pantalla de 1536 × 864. Se ve plana, con scroll adentro del mantel. Con 165 alimentos y 11 bandejas entraba; con 167 y 12 bandejas, no. El patio no lo cambió: la bandeja «Sin lugar» del carbón pasó a ser «Patio». «Tipo» sigue inclinada, y en 1920 × 950 se inclinan las dos. Decide: Ángela. Default: queda así. Ángela (26/11): que vuelva a inclinarse. Claude le muestra cómo queda antes de publicarlo. Pasó al Sprint 16.
-- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan trece, una tanda:
+- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan quince, una tanda:
   - los cinco alimentos que cambiaron de envase en el Sprint 13: el condimento de limón y pimienta y las alcaparras en frasco largo, las pasas en frasco chico, y las harinas de lentejas y de arvejas en lata;
   - el hielo, que Ángela sumó el 25/11;
   - los cuatro dibujos de la app que eligió Ángela en el Sprint 14 (26/11): un recetario para «Receta» del menú «Agregar», y para los filtros, una pizza («Para compartir»), un tupper con comida («Para la semana») y una vianda («Para llevar»). Ya están conectados: aparecen solos cuando `npm run atlas -- pack` los pone en el atlas, y mientras tanto siguen los de hoy;
   - los tres alimentos que Ángela cargó el 26/11: la avena, el pastel de papa de soja y el carbón. Entraron al pedido en el Sprint 15, porque Ángela todavía no se lo había pasado a Astra;
-  - lo que vaya a los tuppers, cuando lo tengan, queda para otra tanda.
+  - la soja texturizada gruesa y la fina, que pasaron a tupper grande en el Sprint 16.
 
-  El pedido, listo para pegarle a Astra (26/11, con los tres del Sprint 15):
+  El pedido, listo para pegarle a Astra (26/11, con los tres del Sprint 15 y las dos sojas del Sprint 16):
 
   > Necesito una tanda nueva de dibujos para volkosfood, con el estilo de siempre (`docs/DESIGN_DIRECTION.md`, «Ilustraciones»): una plancha de 4 × 4 con fondo transparente, un objeto por celda.
   >
-  > Volvé a dibujar estos cinco en su envase nuevo; reemplazan a los que hay:
+  > Volvé a dibujar estos siete en su envase nuevo; reemplazan a los que hay:
   > 1. el condimento de limón y pimienta, en frasco largo (`lemon_and_pepper_seasoning`);
   > 2. las alcaparras, en frasco largo (`capers`);
   > 3. las pasas de uva, en frasco chico (`raisins`);
   > 4. la harina de lentejas, en lata (`lentil_flour`);
-  > 5. la harina de arvejas, en lata (`pea_flour`).
+  > 5. la harina de arvejas, en lata (`pea_flour`);
+  > 6. la soja texturizada gruesa, en tupper grande (`textured_soy_chunks`);
+  > 7. la soja texturizada fina, en tupper grande (`textured_soy_mince`).
   >
   > Y estos ocho nuevos:
-  > 6. el hielo (`ice`);
-  > 7. un recetario: un libro de recetas cerrado, sin texto (`recipe_book`);
-  > 8. una pizza entera (`pizza`);
-  > 9. un tupper con comida (`meal_prep_tupper`);
-  > 10. una vianda para llevar, que no se confunda con el tupper (`lunchbox`);
-  > 11. la avena, en frasco grande (`rolled_oats`);
-  > 12. el pastel de papa de soja (`soy_cottage_pie_prep`);
-  > 13. el carbón (`charcoal`).
+  > 8. el hielo (`ice`);
+  > 9. un recetario: un libro de recetas cerrado, sin texto (`recipe_book`);
+  > 10. una pizza entera (`pizza`);
+  > 11. un tupper con comida (`meal_prep_tupper`);
+  > 12. una vianda para llevar, que no se confunda con el tupper (`lunchbox`);
+  > 13. la avena, en frasco grande (`rolled_oats`);
+  > 14. el pastel de papa de soja (`soy_cottage_pie_prep`);
+  > 15. el carbón (`charcoal`).
   >
   > Cuando esté, recortala con `npm run atlas -- cut <plancha> 4x4 <los ids en este orden> --replace`, rearmá el atlas con `npm run atlas -- pack` y anotá la tanda en `docs/ilustraciones/PENDIENTES.md`.
 - [x] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes. Ángela (26/11): que Claude proponga una porción para cada uno; ella las revisa, y se carga solo lo que apruebe. Claude propuso nueve, sacadas de lo que usan sus recetas por porción, y Ángela dijo «cargalas así» (26/11). Pasó al Sprint 16.

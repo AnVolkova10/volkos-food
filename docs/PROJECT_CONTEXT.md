@@ -709,7 +709,7 @@ Recetas de prueba sugeridas:
 - No avanzar con seed real ni carga masiva de datos sin pedido explícito de Ángela.
 - `docs/PROJECT_CONTEXT.md` no se actualiza automáticamente; solo se actualiza cuando Ángela lo pide explícitamente.
 - `docs/TODO - MVP.md` queda como archivo histórico cerrado del MVP.
-- Para la siguiente fase, crear un nuevo `docs/TODO.md` maestro antes de implementar más features.
+- El TODO maestro de la siguiente fase es `TODO.md`, en la raíz, desde el 18/11.
 
 ## Estado actual
 
@@ -751,7 +751,7 @@ Post-MVP ya documentado:
 
 ## Próximo paso recomendado
 
-Crear un nuevo `docs/TODO.md` para la siguiente fase tomando `docs/POST_MVP.md` como backlog inicial. El primer bloque sugerido es performance/inventario:
+El TODO de la siguiente fase es `TODO.md`, en la raíz desde el 18/11, con `docs/POST_MVP.md` como backlog inicial. El primer bloque sugerido es performance/inventario:
 
 1. Auditar tiempos de carga reales por pantalla.
 2. Comparar requests y parsing contra Armaduki.
@@ -766,7 +766,7 @@ Abrir primero:
 2. `docs/TODO - MVP.md`
 3. `docs/POST_MVP.md`
 
-Luego crear un nuevo `docs/TODO.md` para la fase siguiente si todavía no existe.
+Luego seguir `TODO.md`, en la raíz: es el TODO de la fase siguiente desde el 18/11.
 
 Si Ángela pega un ítem del TODO en el chat, discutirlo primero. No implementarlo salvo que diga explícitamente "implementalo", "avanzá" o similar.
 

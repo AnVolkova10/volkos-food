@@ -54,7 +54,7 @@ Desde el Sprint 13 (Ángela, 26/11), cinco más:
 | --- | --- |
 | Frasco largo | el condimento de limón y pimienta y las alcaparras |
 | Frasco chico | las pasas de uva |
-| Tupper grande | todavía nada: se elige en el formulario |
+| Tupper grande | la soja texturizada, la gruesa y la fina: una bolsa de 1 kg en cada uno (Ángela, 26/11) |
 | Tupper chico | todavía nada: se elige en el formulario |
 | Lata | para lo que va por estado: las harinas de lentejas y de arvejas |
 
