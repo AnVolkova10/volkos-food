@@ -547,10 +547,13 @@ Trabajo: app y datos. Tamaño: chico.
 
 Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por cerrar» las porciones (Claude las propone y Ángela las revisa), los tuppers (Ángela dice cuáles) y las animaciones que no se le contaron.
 
-- [ ] El patio: «Patio», un lugar nuevo al final de la lista, después de «Baño», y el carbón ahí (Ángela, 26/11).
-- [ ] La tapa de tarta, vegetariana: los paquetes de las tapas dicen «vegetarianas» (Ángela, 26/11). Las de empanada ya lo eran.
-- [ ] En `docs/PROJECT_CONTEXT.md`, la línea «no crear `TODO.md` en la raíz» pasa a decir que el TODO vive en la raíz. Solo esa línea (Ángela, 26/11).
-- [ ] El pedido para Astra, con los tres alimentos nuevos sin dibujo: 13 dibujos. Ángela todavía no se lo pasó (26/11).
+- [ ] El patio: «Patio», un lugar nuevo al final de la lista, después de «Baño», y el carbón ahí (Ángela, 26/11). En la app, hecho el 26/11 (`src/consts/index.ts`). Medido en la app publicable con los datos del 26/11 a la noche, y con el carbón en el patio solo en memoria:
+  - la mesa queda igual que antes: la bandeja «Sin lugar», que tenía solo el carbón, pasa a ser «Patio», al final;
+  - en 1536 × 740, «Lugar» ya se veía plana antes del patio. Con la copia de la tarde (165 alimentos, 11 bandejas) estaba inclinada; con la de la noche (167 alimentos y 12 bandejas, por los tres que cargó Ángela), plana. «Tipo» sigue inclinada, y en 1920 × 950 las dos;
+  - falta pasar el carbón al patio en la planilla, después de publicar, para que la app vieja no muestre «patio» en minúscula.
+- [x] La tapa de tarta, vegetariana: los paquetes de las tapas dicen «vegetarianas» (Ángela, 26/11). Las de empanada ya lo eran. Hecho el 26/11 por la API, con backup antes y comparación después: un solo cambio en la planilla. Ninguna receta usa las tapas, así que no cambia la etiqueta de ninguna.
+- [x] En `docs/PROJECT_CONTEXT.md`, la línea «no crear `TODO.md` en la raíz» pasa a decir que el TODO vive en la raíz. Solo esa línea (Ángela, 26/11). Hecho el 26/11. Otras tres líneas del mismo documento (712, 754 y 769) todavía dicen que hay que crear `docs/TODO.md`; no se tocaron.
+- [x] El pedido para Astra, con los tres alimentos nuevos sin dibujo: 13 dibujos. Ángela todavía no se lo pasó (26/11). Hecho el 26/11: el pedido de «Cosas por cerrar» suma la avena en frasco grande, el pastel de papa de soja y el carbón, y sigue siendo una plancha.
 - [ ] Las animaciones de entrada que nunca corrieron, las cuatro que se le contaron a Ángela: las páginas y los avisos suben un poco al aparecer, y las bandejas de la mesa y el fondo oscuro de los paneles aparecen de a poco, Compras también (Ángela, 26/11: «que funcionen»). Van en su propio commit: si no le gustan, se sacan.
 
 ## Cosas por cerrar
@@ -571,14 +574,14 @@ Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por c
   - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
 - [x] **La mesa en pantallas más bajas (25/11):** con los 164 alimentos de hoy, en una pantalla de 1366 × 768 o de 1366 × 900 la mesa ya no entra: se ve plana, sin inclinación, y con scroll. Ya pasaba antes del Sprint 10. En 1536 × 864 o más grande entra inclinada, aun con el navegador maximizado. Decide: Ángela, si hace falta otra cosa para esas pantallas. Default: queda así. Ángela (26/11): queda así.
-- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan diez, una tanda:
+- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan trece, una tanda:
   - los cinco alimentos que cambiaron de envase en el Sprint 13: el condimento de limón y pimienta y las alcaparras en frasco largo, las pasas en frasco chico, y las harinas de lentejas y de arvejas en lata;
   - el hielo, que Ángela sumó el 25/11;
   - los cuatro dibujos de la app que eligió Ángela en el Sprint 14 (26/11): un recetario para «Receta» del menú «Agregar», y para los filtros, una pizza («Para compartir»), un tupper con comida («Para la semana») y una vianda («Para llevar»). Ya están conectados: aparecen solos cuando `npm run atlas -- pack` los pone en el atlas, y mientras tanto siguen los de hoy;
-  - lo que vaya a los tuppers, cuando lo tengan, queda para otra tanda;
-  - después del pedido, Ángela cargó tres alimentos más sin dibujo (26/11): la avena (`rolled_oats`), el pastel de papa de soja (`soy_cottage_pie_prep`) y el carbón (`charcoal`). Ángela todavía no le pasó el pedido a Astra, así que se suman (26/11): con ellos son 13, y entran en una plancha de 4 × 4. Se agregan en el Sprint 15.
+  - los tres alimentos que Ángela cargó el 26/11: la avena, el pastel de papa de soja y el carbón. Entraron al pedido en el Sprint 15, porque Ángela todavía no se lo había pasado a Astra;
+  - lo que vaya a los tuppers, cuando lo tengan, queda para otra tanda.
 
-  El pedido, listo para pegarle a Astra (26/11):
+  El pedido, listo para pegarle a Astra (26/11, con los tres del Sprint 15):
 
   > Necesito una tanda nueva de dibujos para volkosfood, con el estilo de siempre (`docs/DESIGN_DIRECTION.md`, «Ilustraciones»): una plancha de 4 × 4 con fondo transparente, un objeto por celda.
   >
@@ -589,12 +592,15 @@ Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por c
   > 4. la harina de lentejas, en lata (`lentil_flour`);
   > 5. la harina de arvejas, en lata (`pea_flour`).
   >
-  > Y estos cinco nuevos:
+  > Y estos ocho nuevos:
   > 6. el hielo (`ice`);
   > 7. un recetario: un libro de recetas cerrado, sin texto (`recipe_book`);
   > 8. una pizza entera (`pizza`);
   > 9. un tupper con comida (`meal_prep_tupper`);
-  > 10. una vianda para llevar, que no se confunda con el tupper (`lunchbox`).
+  > 10. una vianda para llevar, que no se confunda con el tupper (`lunchbox`);
+  > 11. la avena, en frasco grande (`rolled_oats`);
+  > 12. el pastel de papa de soja (`soy_cottage_pie_prep`);
+  > 13. el carbón (`charcoal`).
   >
   > Cuando esté, recortala con `npm run atlas -- cut <plancha> 4x4 <los ids en este orden> --replace`, rearmá el atlas con `npm run atlas -- pack` y anotá la tanda en `docs/ilustraciones/PENDIENTES.md`.
 - [ ] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes. Ángela (26/11): que Claude proponga una porción para cada uno; ella las revisa, y se carga solo lo que apruebe.

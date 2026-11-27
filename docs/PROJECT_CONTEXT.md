@@ -700,7 +700,7 @@ Recetas de prueba sugeridas:
 ## Restricciones importantes
 
 - No crear seed files todavía.
-- No crear `TODO.md` en la raíz.
+- El TODO vive en la raíz, en `TODO.md`, desde el 18/11.
 - No correr build/lint salvo antes de commit + push.
 - No hacer QA visual automatizado ni navegador salvo pedido explícito.
 - No exponer contenido real de `.env`.
