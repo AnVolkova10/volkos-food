@@ -217,6 +217,8 @@ export const ITEM_STORAGE_OPTIONS: FieldOption[] = [
   { value: 'drawers', label: 'Cajones' },
   { value: 'bottom counter', label: 'Bajo mesada' },
   { value: 'bathroom', label: 'Baño' },
+  // Outside the kitchen, so last: the charcoal lives there (Ángela, 26/11).
+  { value: 'patio', label: 'Patio' },
 ]
 
 export const ITEM_MARKET_OPTIONS: FieldOption[] = [
