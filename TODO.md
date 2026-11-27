@@ -592,7 +592,8 @@ Charlado el 26/11, después de cerrar el Sprint 15.
   - al abrir el formulario de una receta suben sus renglones (19 en la que se probó), y también suben «más» y la confirmación de archivar;
   - en Compras, «Guardar» sube al marcar el primero (se marcó uno y no se guardó);
   - la mesa vacía no se pudo ver con la cocina cargada; el CSS publicado tiene su animación;
-  - con «reducir movimiento», las recetas están todas a los 0,17 s.
+  - con «reducir movimiento», las recetas están todas a los 0,17 s;
+  - después, en el celular con toques de verdad: la cascada, los renglones del formulario y «Guardar» también. La cascada se repite cada vez que se vuelve a Recetas desde una receta, no solo al entrar. La tarjeta de la puerta sube una sola vez, y no vuelve a subir ni con una clave equivocada ni con la correcta.
 - [x] En `docs/PROJECT_CONTEXT.md`, las otras tres líneas que piden crear `docs/TODO.md` pasan a decir que el TODO vive en la raíz (Ángela, 26/11). Hecho el 26/11: el documento ya no pide crear `docs/TODO.md` en ningún lado.
 - [x] La mesa por «Lugar» vuelve a inclinarse en 1536 × 740 (Ángela, 26/11). Claude le muestra cómo queda antes de publicarlo. Pasó al Sprint 17, para cerrar este con lo que ya está verificado.
 
