@@ -119,6 +119,8 @@
 .rowMore { display: grid; gap: 12px; padding-top: 4px; }
 
 @keyframes tick { from { transform: scale(0); } }
+/* Its own «rise-in» (26/11): global.css's never reached a module, so rows, «más» and the confirm never rose. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
 
 @media (max-width: 760px) {
   .footer { margin: 0 -18px; padding-left: 18px; padding-right: 18px; }

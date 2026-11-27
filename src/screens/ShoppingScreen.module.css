@@ -73,6 +73,8 @@
 .boughtArt { width: 40px; }
 .boughtState { font-size: 14px; color: var(--ok); font-weight: 600; }
 
+/* Its own «rise-in» (26/11): global.css's never reached a module, so «Guardar» never rose. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes bag-lift {
   0% { opacity: 0; translate: 0 28px; rotate: -2.4deg; }
   55% { opacity: 1; translate: 0 -5px; rotate: 1.3deg; }

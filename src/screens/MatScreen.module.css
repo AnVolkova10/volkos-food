@@ -157,9 +157,9 @@
 .placeholderArt { width: 96px; }
 
 @keyframes lift-in { from { opacity: 0; } }
-/* The trays' own fade, since 26/11: global.css's never reached a module. Named apart so the empty table's «fade-in»
-   stays as it has always looked until Ángela decides. */
+/* The trays' fade and the empty table's, their own since 26/11: global.css's never reached a module. */
 @keyframes tray-in { from { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
 @keyframes mat-in { from { transform: translateY(6%) translateZ(calc(var(--depth) * -1.7)) rotateX(52deg); } }
 @keyframes mat-in-flat { from { opacity: 0; transform: translateY(26px) scale(.97); } }
 @keyframes pop { from { opacity: 0; scale: .2; translate: 0 34%; } }

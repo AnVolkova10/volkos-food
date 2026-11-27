@@ -24,6 +24,8 @@
   break-inside: avoid; transition: background-color .2s;
   animation: rise-in .5s var(--ease) backwards; animation-delay: calc(var(--i) * 40ms + 80ms);
 }
+/* Its own «rise-in» (26/11): global.css's never reached a module, so the recipes always came in all at once. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
 @media (hover: hover) { .entry:hover { background: rgb(74 43 24 / .045); } }
 .entry:active { background: rgb(74 43 24 / .07); }
 .plate { flex: none; width: 66px; transition: rotate .5s var(--spring), scale .3s var(--spring); }

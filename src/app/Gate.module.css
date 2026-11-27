@@ -72,6 +72,8 @@
 .gate[data-door='open'] { animation: leave .95s var(--ease) both; }
 .gate[data-door='open'] .leaf { transform: rotateY(-78deg); }
 
+/* Its own «rise-in» (26/11): global.css's never reached a module, so the door's card never rose. */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
 @keyframes knock {
   0%, 15%, 27%, 39%, 100% { transform: none; }
   20% { transform: rotateY(-4deg); }
