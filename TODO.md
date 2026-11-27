@@ -563,6 +563,31 @@ Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por c
   - con «reducir movimiento», la de las páginas dura 0,01 ms en lugar de 0,45 s;
   - las otras que tampoco corrían siguen igual, en «Cosas por cerrar».
 
+## Sprint 16 - Lo que quedaba, segunda vuelta
+
+Objetivo: hacer lo que Ángela decidió el 26/11 en la segunda vuelta de «Cosas por cerrar».
+
+Trabajo: app y datos. Tamaño: mediano.
+
+Charlado el 26/11, después de cerrar el Sprint 15.
+
+- [ ] Las nueve porciones que aprobó Ángela, por la API, con backup antes y comparación después. Salen de lo que usan sus recetas por porción:
+  - leche, 200 ml (una taza; sus recetas usan 50 y 175);
+  - manteca, 10 g (las tostadas; los fideos usan 30);
+  - queso rallado, 17,5 g (los fideos con crema; los de manteca usan 35);
+  - fideos, 150 g (con crema; con manteca, 175);
+  - salsa de tomate, 50 g (la pizza usa 100 para 2);
+  - queso cremoso, 100 g (el omelette; la pizza usa 75 por porción);
+  - soja texturizada fina, 75 g (el pastel de papa usa 300 para 4);
+  - harina para pizza, 100 g (la pizza usa 200 para 2);
+  - hummus de garbanzo, 30 g (las tostadas, las tostadas con huevo y el omelette).
+
+  Quedan sin porción la crema de leche (¼ de envase ya es 50 ml) y los nueve que ninguna receta usa.
+- [ ] La soja texturizada gruesa y la fina, cada una en un tupper grande, donde entra la bolsa entera de 1 kg (Ángela, 26/11). Sus dibujos en el tupper van al pedido de Astra.
+- [ ] Las animaciones que faltaban, todas (Ángela, 26/11): las recetas de la lista una tras otra, los renglones, el «más» y la confirmación de los formularios, la tarjeta de la puerta, el botón «Guardar» de Compras y la mesa vacía.
+- [ ] En `docs/PROJECT_CONTEXT.md`, las otras tres líneas que piden crear `docs/TODO.md` pasan a decir que el TODO vive en la raíz (Ángela, 26/11).
+- [ ] La mesa por «Lugar» vuelve a inclinarse en 1536 × 740 (Ángela, 26/11). Claude le muestra cómo queda antes de publicarlo.
+
 ## Cosas por cerrar
 
 - [x] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido, y desde el 19/11 la auditoría y cocinar para N porciones. Va al backlog lo demás: historial, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. De las columnas sin uso, `taste` y `base` se van (el sabor pasa a las recetas); `diet`, `occasion` y `difficulty` se quedan (19/11).
@@ -581,7 +606,7 @@ Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por c
   - los 19 alimentos sin dibujo: los 15 activos de la lista de Notion (24/11), el hummus de garbanzo, el horno, la minipimer y el durazno, que sumó Ángela;
   - los 11 especieros, rehechos con el mismo frasco, porque habían quedado distintos entre sí al salir de dos tandas (Ángela, 24/11).
 - [x] **La mesa en pantallas más bajas (25/11):** con los 164 alimentos de hoy, en una pantalla de 1366 × 768 o de 1366 × 900 la mesa ya no entra: se ve plana, sin inclinación, y con scroll. Ya pasaba antes del Sprint 10. En 1536 × 864 o más grande entra inclinada, aun con el navegador maximizado. Decide: Ángela, si hace falta otra cosa para esas pantallas. Default: queda así. Ángela (26/11): queda así. Se le preguntó con un dato viejo: el 26/11 a la noche, por «Lugar», la mesa ya era plana también en 1536 × 740. Eso va aparte, en el ítem siguiente.
-- [ ] **«Lugar» plana en 1536 × 740 (26/11):** con los tres alimentos que Ángela cargó el 26/11 (167 en la mesa), la mesa por «Lugar» ya no entra inclinada en 1536 × 740, el navegador maximizado en una pantalla de 1536 × 864. Se ve plana, con scroll adentro del mantel. Con 165 alimentos y 11 bandejas entraba; con 167 y 12 bandejas, no. El patio no lo cambió: la bandeja «Sin lugar» del carbón pasó a ser «Patio». «Tipo» sigue inclinada, y en 1920 × 950 se inclinan las dos. Decide: Ángela. Default: queda así.
+- [x] **«Lugar» plana en 1536 × 740 (26/11):** con los tres alimentos que Ángela cargó el 26/11 (167 en la mesa), la mesa por «Lugar» ya no entra inclinada en 1536 × 740, el navegador maximizado en una pantalla de 1536 × 864. Se ve plana, con scroll adentro del mantel. Con 165 alimentos y 11 bandejas entraba; con 167 y 12 bandejas, no. El patio no lo cambió: la bandeja «Sin lugar» del carbón pasó a ser «Patio». «Tipo» sigue inclinada, y en 1920 × 950 se inclinan las dos. Decide: Ángela. Default: queda así. Ángela (26/11): que vuelva a inclinarse. Claude le muestra cómo queda antes de publicarlo. Pasó al Sprint 16.
 - [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. Ya esperan trece, una tanda:
   - los cinco alimentos que cambiaron de envase en el Sprint 13: el condimento de limón y pimienta y las alcaparras en frasco largo, las pasas en frasco chico, y las harinas de lentejas y de arvejas en lata;
   - el hielo, que Ángela sumó el 25/11;
@@ -611,15 +636,15 @@ Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por c
   > 13. el carbón (`charcoal`).
   >
   > Cuando esté, recortala con `npm run atlas -- cut <plancha> 4x4 <los ids en este orden> --replace`, rearmá el atlas con `npm run atlas -- pack` y anotá la tanda en `docs/ilustraciones/PENDIENTES.md`.
-- [ ] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes. Ángela (26/11): que Claude proponga una porción para cada uno; ella las revisa, y se carga solo lo que apruebe.
-- [ ] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario. Ángela (26/11): ella dice cuáles.
-- [ ] **Animaciones de entrada que nunca corrieron (Sprint 14, 26/11):** las rueditas no eran las únicas. Por el mismo detalle (la animación en `global.css`, nombrada desde un CSS module), el código pide que:
+- [x] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes. Ángela (26/11): que Claude proponga una porción para cada uno; ella las revisa, y se carga solo lo que apruebe. Claude propuso nueve, sacadas de lo que usan sus recetas por porción, y Ángela dijo «cargalas así» (26/11). Pasó al Sprint 16.
+- [x] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario. Ángela (26/11): la soja texturizada, la gruesa y la fina, cada una en un tupper grande, donde entra una bolsa entera de 1 kg. Pasó al Sprint 16.
+- [x] **Animaciones de entrada que nunca corrieron (Sprint 14, 26/11):** las rueditas no eran las únicas. Por el mismo detalle (la animación en `global.css`, nombrada desde un CSS module), el código pide que:
   - las páginas y los avisos suban un poco al aparecer;
   - las bandejas de la mesa y el fondo oscuro de los paneles aparezcan de a poco.
 
   Nunca se vio. Arreglarlo cambia cómo entra casi cada pantalla, Compras también. Decide: Ángela. Default: quedan como están.
 
-  Ángela (26/11): «que funcionen». Esas cuatro pasaron al Sprint 15. El código pide más que tampoco corrieron nunca y que no se le contaron: que las recetas de la lista aparezcan una tras otra, que los renglones, el «más» y la confirmación de los formularios suban al aparecer, que suban también la tarjeta de la puerta y el botón «Guardar» de Compras, y que la mesa vacía aparezca de a poco. Decide: Ángela. Default: siguen sin correr.
+  Ángela (26/11): «que funcionen». Esas cuatro pasaron al Sprint 15. El código pide más que tampoco corrieron nunca y que no se le contaron: que las recetas de la lista aparezcan una tras otra, que los renglones, el «más» y la confirmación de los formularios suban al aparecer, que suban también la tarjeta de la puerta y el botón «Guardar» de Compras, y que la mesa vacía aparezca de a poco. Decide: Ángela. Default: siguen sin correr. Ángela (26/11): «que funcionen todas», con la cascada de recetas incluida. Pasó al Sprint 16. Y que las bandejas aparezcan de a poco también al cambiar entre Tipo y Lugar: «queda así».
 - [x] **El patio y el carbón (Notion, V3, 26/11):** Ángela anotó «agregar:: lugar patio y poner el carbon ahi». El carbón ya está cargado: Ángela lo sumó el 26/11 como insumo, «Carbón» (`charcoal`), que se compra en la verdulería, y quedó sin lugar porque «Patio» no existe. Lo que falta:
   - «Patio», un lugar de guardado nuevo, al final de la lista, después de «Baño». En la mesa, por «Lugar», es una bandeja más;
   - pasar el carbón al patio, por la API, con backup antes y comparación después;
