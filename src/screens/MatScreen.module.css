@@ -64,7 +64,7 @@
   border-radius: 16px; background: var(--well);
   box-shadow: inset 0 2px 6px rgb(92 52 20 / .17), inset 0 -1px 0 rgb(255 255 255 / .75);
   transition: transform .7s var(--ease), width .7s var(--ease), height .7s var(--ease);
-  animation: fade-in .6s ease-out .15s backwards;
+  animation: tray-in .6s ease-out .15s backwards;
 }
 .trayOut { background: none; box-shadow: none; outline: 1.5px dashed rgb(109 76 57 / .34); outline-offset: -2px; }
 .trayLabel {
@@ -157,6 +157,9 @@
 .placeholderArt { width: 96px; }
 
 @keyframes lift-in { from { opacity: 0; } }
+/* The trays' own fade, since 26/11: global.css's never reached a module. Named apart so the empty table's «fade-in»
+   stays as it has always looked until Ángela decides. */
+@keyframes tray-in { from { opacity: 0; } }
 @keyframes mat-in { from { transform: translateY(6%) translateZ(calc(var(--depth) * -1.7)) rotateX(52deg); } }
 @keyframes mat-in-flat { from { opacity: 0; transform: translateY(26px) scale(.97); } }
 @keyframes pop { from { opacity: 0; scale: .2; translate: 0 34%; } }

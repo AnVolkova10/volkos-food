@@ -30,6 +30,8 @@
 @keyframes sheet-up { from { transform: translateY(100%); } }
 @keyframes sheet-down { to { transform: translateY(100%); } }
 @keyframes fade-out { to { opacity: 0; } }
+/* The backdrop's own «fade-in»: global.css's never reached a module, so it appeared at once (until 26/11). */
+@keyframes fade-in { from { opacity: 0; } }
 
 @media (max-width: 760px) {
   .panel, .wide .panel {

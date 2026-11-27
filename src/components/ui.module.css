@@ -64,6 +64,8 @@
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 16px; border-radius: var(--radius-s);
   font-size: 14px; line-height: 1.45; animation: rise-in .3s var(--ease);
 }
+/* Its own «rise-in», as with «spin» below: global.css's never reached a module, so notices never rose (until 26/11). */
+@keyframes rise-in { from { opacity: 0; transform: translateY(12px); } }
 .notice { background: rgb(74 43 24 / .07); color: var(--ink-soft); }
 .warning { background: var(--warn-soft); color: #6f3c08; }
 .error { background: var(--danger-soft); color: #7c1d16; }
