@@ -586,9 +586,23 @@ Charlado el 26/11, después de cerrar el Sprint 15.
 
   Hecho el 26/11 con `npm run sheets -- patch`, junto con los tuppers del ítem siguiente. Antes, backup y prueba en memoria: la ficha de los fideos dice «875 g · 5,83 porciones · porción de 150 g», y la de la leche, «2,45 l · 12,25 porciones». Después, la comparación con el backup dio 11 celdas cambiadas, las nueve porciones y los dos envases, y nada más.
 - [x] La soja texturizada gruesa y la fina, cada una en un tupper grande, donde entra la bolsa entera de 1 kg (Ángela, 26/11). Sus dibujos en el tupper van al pedido de Astra. Hecho el 26/11, en el mismo parche: las dos pasaron de bolsa a tupper grande. Ya decían 1000 g, así que el stock no cambia. La ficha dice «tupper grande de 1 kg», `docs/MEDIDAS.md` lo anota y el pedido de Astra pide 15 dibujos.
-- [ ] Las animaciones que faltaban, todas (Ángela, 26/11): las recetas de la lista una tras otra, los renglones, el «más» y la confirmación de los formularios, la tarjeta de la puerta, el botón «Guardar» de Compras y la mesa vacía.
+- [x] Las animaciones que faltaban, todas (Ángela, 26/11): las recetas de la lista una tras otra, los renglones, el «más» y la confirmación de los formularios, la tarjeta de la puerta, el botón «Guardar» de Compras y la mesa vacía. Hecho el 26/11 (`1217a3a`), en su propio commit, con cada una en su CSS module. Medido en la app publicable:
+  - la tarjeta de la puerta sube;
+  - en Recetas, las 19 recetas entran una tras otra, y la última termina 1,3 s después del clic. Al prender y apagar «Veg», solo vuelve a entrar la receta que reaparece;
+  - al abrir el formulario de una receta suben sus renglones (19 en la que se probó), y también suben «más» y la confirmación de archivar;
+  - en Compras, «Guardar» sube al marcar el primero (se marcó uno y no se guardó);
+  - la mesa vacía no se pudo ver con la cocina cargada; el CSS publicado tiene su animación;
+  - con «reducir movimiento», las recetas están todas a los 0,17 s.
 - [x] En `docs/PROJECT_CONTEXT.md`, las otras tres líneas que piden crear `docs/TODO.md` pasan a decir que el TODO vive en la raíz (Ángela, 26/11). Hecho el 26/11: el documento ya no pide crear `docs/TODO.md` en ningún lado.
-- [ ] La mesa por «Lugar» vuelve a inclinarse en 1536 × 740 (Ángela, 26/11). Claude le muestra cómo queda antes de publicarlo.
+- [x] La mesa por «Lugar» vuelve a inclinarse en 1536 × 740 (Ángela, 26/11). Claude le muestra cómo queda antes de publicarlo. Pasó al Sprint 17, para cerrar este con lo que ya está verificado.
+
+## Sprint 17 - La mesa por «Lugar», inclinada en 1536 × 740
+
+Objetivo: que la mesa por «Lugar» vuelva a inclinarse en 1536 × 740, como pidió Ángela el 26/11.
+
+Trabajo: solo app, en una rama. Ángela lo ve antes de publicarlo. Tamaño: chico.
+
+- [ ] Bajar el ancho mínimo de una bandeja de 118 a 90 px, que solo cambia las de un alimento, como Baño y Patio. Probado en Node con la cocina real: por «Lugar», en 1536 × 740 entra inclinada con celdas de 60, como «Tipo». 1366 × 768 sigue plana. Con la bandeja «Se terminó», que Ángela no usa, por «Tipo» pasa a inclinarse en 1366 × 768.
 
 ## Cosas por cerrar
 
