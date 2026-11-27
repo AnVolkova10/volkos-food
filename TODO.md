@@ -547,14 +547,20 @@ Trabajo: app y datos. Tamaño: chico.
 
 Charlado el 26/11: Ángela contestó las ocho preguntas. Siguen en «Cosas por cerrar» las porciones (Claude las propone y Ángela las revisa), los tuppers (Ángela dice cuáles) y las animaciones que no se le contaron.
 
-- [ ] El patio: «Patio», un lugar nuevo al final de la lista, después de «Baño», y el carbón ahí (Ángela, 26/11). En la app, hecho el 26/11 (`src/consts/index.ts`). Medido en la app publicable con los datos del 26/11 a la noche, y con el carbón en el patio solo en memoria:
+- [x] El patio: «Patio», un lugar nuevo al final de la lista, después de «Baño», y el carbón ahí (Ángela, 26/11). En la app, hecho el 26/11 (`src/consts/index.ts`). Medido en la app publicable con los datos del 26/11 a la noche, y con el carbón en el patio solo en memoria:
   - la mesa queda igual que antes: la bandeja «Sin lugar», que tenía solo el carbón, pasa a ser «Patio», al final;
   - en 1536 × 740, «Lugar» ya se veía plana antes del patio. Con la copia de la tarde (165 alimentos, 11 bandejas) estaba inclinada; con la de la noche (167 alimentos y 12 bandejas, por los tres que cargó Ángela), plana. «Tipo» sigue inclinada, y en 1920 × 950 las dos;
-  - falta pasar el carbón al patio en la planilla, después de publicar, para que la app vieja no muestre «patio» en minúscula.
+  - el carbón pasó al patio en la planilla el 26/11, después de publicar la app, para que la app vieja no mostrara «patio» en minúscula. Fue por la API, con backup antes y comparación después: un solo cambio. Con los datos reales, la mesa da lo mismo que en memoria.
 - [x] La tapa de tarta, vegetariana: los paquetes de las tapas dicen «vegetarianas» (Ángela, 26/11). Las de empanada ya lo eran. Hecho el 26/11 por la API, con backup antes y comparación después: un solo cambio en la planilla. Ninguna receta usa las tapas, así que no cambia la etiqueta de ninguna.
 - [x] En `docs/PROJECT_CONTEXT.md`, la línea «no crear `TODO.md` en la raíz» pasa a decir que el TODO vive en la raíz. Solo esa línea (Ángela, 26/11). Hecho el 26/11. Otras tres líneas del mismo documento (712, 754 y 769) todavía dicen que hay que crear `docs/TODO.md`; no se tocaron.
 - [x] El pedido para Astra, con los tres alimentos nuevos sin dibujo: 13 dibujos. Ángela todavía no se lo pasó (26/11). Hecho el 26/11: el pedido de «Cosas por cerrar» suma la avena en frasco grande, el pastel de papa de soja y el carbón, y sigue siendo una plancha.
-- [ ] Las animaciones de entrada que nunca corrieron, las cuatro que se le contaron a Ángela: las páginas y los avisos suben un poco al aparecer, y las bandejas de la mesa y el fondo oscuro de los paneles aparecen de a poco, Compras también (Ángela, 26/11: «que funcionen»). Van en su propio commit: si no le gustan, se sacan.
+- [x] Las animaciones de entrada que nunca corrieron, las cuatro que se le contaron a Ángela: las páginas y los avisos suben un poco al aparecer, y las bandejas de la mesa y el fondo oscuro de los paneles aparecen de a poco, Compras también (Ángela, 26/11: «que funcionen»). Van en su propio commit: si no le gustan, se sacan. Hecho el 26/11 (`003942e`):
+  - cada una tiene su animación en su CSS module. Las bandejas usan una propia, `tray-in`, para que la mesa vacía siga como estaba;
+  - medido en la app publicable, en el navegador: antes no arrancaba ninguna de las cuatro. Ahora arrancan las páginas al entrar a Recetas, a una receta y a Compras, los avisos, como el de un formulario sin completar, el fondo de los paneles y las bandejas al abrir la mesa. Con «Actualizar» no se repiten, ni en la mesa, ni en Recetas, ni en Compras;
+  - al cambiar entre Tipo y Lugar, las bandejas nuevas también aparecen de a poco, mientras los alimentos se acomodan;
+  - una página que abre con un panel de filtros abierto, como Recetas al recargarla, no sube: el panel es fijo y vive dentro de la página, y se movería con ella. En el celular, recargado así, el panel hace el mismo recorrido que antes;
+  - con «reducir movimiento», la de las páginas dura 0,01 ms en lugar de 0,45 s;
+  - las otras que tampoco corrían siguen igual, en «Cosas por cerrar».
 
 ## Cosas por cerrar
 
