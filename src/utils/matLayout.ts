@@ -24,7 +24,9 @@ export type MatOptions = {
   gapScale: number;
 };
 
-export const DESKTOP_MAT: MatOptions = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 10, pad: 8, label: 26, rise: 0.2, minTray: 118, gapScale: 0.75 };
+// `minTray` only widens the trays of a food or two, as Baño and Patio. At 118 px, with the twelve places of 26/11, the
+// table by «Lugar» stopped leaning on 1536 × 740 windows; at 90 it leans again, with cells as big as «Tipo»'s.
+export const DESKTOP_MAT: MatOptions = { minCell: 58, maxCell: 132, comfortCell: 88, gap: 10, pad: 8, label: 26, rise: 0.2, minTray: 90, gapScale: 0.75 };
 export const PHONE_MAT: MatOptions = { minCell: 50, maxCell: 92, comfortCell: 64, gap: 8, pad: 6, label: 22, rise: 0, minTray: 92, gapScale: 0.75 };
 
 // From a tray's top to its first row: the title, and the room a standing food rises into.

@@ -18,6 +18,8 @@ const asBefore = shape => [...shape.map(([count, gaps], index) => ({ id: `tray-$
 
 // The room MatScreen gives the table: the stage, less its frame, with room to lean.
 const room = (width, height) => [width - 32, height * 1.1 - 32];
+// Before Sprint 17 a tray was at least 118 px wide; since then, 90 (Ángela, 26/11). «Before» is measured as it was.
+const BEFORE = { ...desktop, minTray: 118 };
 
 function assertTidy(layout) {
   const slots = [];
@@ -39,7 +41,7 @@ for (const [label, shape] of [['by type', BY_TYPE], ['by place', BY_PLACE]]) {
   for (const [width, height] of [[1872, 816], [1488, 606], [1488, 730]]) {
     test(`the kitchen of 26/11 ${label} still leans in a ${width} x ${height} stage, with what ran out in its trays`, () => {
       const [w, h] = room(width, height);
-      const before = layoutMat(asBefore(shape), w, h, desktop);
+      const before = layoutMat(asBefore(shape), w, h, BEFORE);
       const now = layoutMat(asGroups(shape), w, h, desktop);
       assert.equal(before.fits, true, 'it leaned before');
       assert.equal(now.fits, true, 'and it leans now');
@@ -48,6 +50,18 @@ for (const [label, shape] of [['by type', BY_TYPE], ['by place', BY_PLACE]]) {
     });
   }
 }
+
+// Sprint 17: the kitchen of the night of 26/11 by place, twelve trays with the patio's. With trays at least 118 px
+// wide it lay flat in a 1536 × 740 window; at 90 it leans again, with cells as big as by type.
+const BY_PLACE_NIGHT = [[8, 2], [27, 10], [40, 24], [23, 2], [20, 3], [2, 0], [4, 0], [16, 0], [18, 2], [7, 0], [1, 0], [1, 0]];
+test('the kitchen of the night of 26/11 by place leans again in a 1488 x 606 stage, the 1536 x 740 window', () => {
+  const [w, h] = room(1488, 606);
+  assert.equal(layoutMat(asGroups(BY_PLACE_NIGHT), w, h, BEFORE).fits, false, 'flat with the trays of before');
+  const now = layoutMat(asGroups(BY_PLACE_NIGHT), w, h, desktop);
+  assert.equal(now.fits, true, 'it leans');
+  assert.ok(now.cell >= 60, `cells as big as by type: ${now.cell}`);
+  assertTidy(now);
+});
 
 test('without gaps nothing changes: every slot is a whole cell', () => {
   const layout = layoutMat([{ id: 'a', count: 7 }, { id: 'b', count: 3 }], 1200, 700, desktop);
