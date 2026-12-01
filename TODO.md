@@ -618,7 +618,7 @@ Trabajo: app y datos. Tamaño: chico.
 Charlado el 01/12. Hasta hoy, las preparaciones no aparecían nunca en Compras: la app daba por hecho que no se compran.
 
 - [x] «Casero», un lugar de compra más, al final de la lista del formulario. No lleva precio. Hecho el 01/12: con «Casero» elegido, el formulario no pide precio; si se suma un negocio, aparece su precio, como «Precio en Coto».
-- [ ] En Compras, la bolsa «Para hacer», al final, verde y de tela, en lugar de papel madera (Ángela, 01/12):
+- [x] En Compras, la bolsa «Para hacer», al final, verde y de tela, en lugar de papel madera (Ángela, 01/12):
   - lo casero entra solo cuando se terminó, no cuando queda poco;
   - una preparación entra solo si tiene lugar: «Casero», o el negocio donde se compra;
   - si una receta lo hace, como el hummus o el pastel de papa, el renglón trae «Ver receta»;
