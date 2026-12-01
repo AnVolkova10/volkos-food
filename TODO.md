@@ -654,6 +654,7 @@ Charlado el 01/12. Hasta hoy, las preparaciones no aparecían nunca en Compras: 
   - cada uno de los 15 es lo que se pidió, en su envase, sin texto y sin halos, sobre fondo oscuro y claro. La vianda se distingue del tupper;
   - `npm run sheets -- check`: todos los alimentos activos tienen dibujo, y pasan las 297 pruebas;
   - en la app, «Receta» del menú «Agregar» tiene el recetario, y en «Ocasión» están la pizza, el tupper con comida y la vianda. La mesa por «Lugar» se inclina en 1920 × 950, con el carbón en el patio.
+- [x] **Pasos de las recetas que faltaban (01/12):** Ángela pidió que Claude escriba los de las seis que no tenían: arroz con pollo, café helado, pastel de papa de soja, omelette, panqueques y empanadas de verdura. Cargados el 01/12 por la API, con «(claude)» arriba, como pidió Ángela el 24/11. Hubo backup antes y la comparación dio esas 6 celdas y nada más. La app los lee bien: «(claude)» va junto a «Preparación» y los pasos salen numerados (probado en el celular con las empanadas). Ya no queda ninguna receta sin pasos.
 - [ ] **Alimentos sin lugar de compra (01/12):** 34 activos que se compran no tienen dónde. Cuando se terminan, en Compras van a «Sin lugar de compra»:
   - condimentos: curry, romero, condimento para carne, para verduras, para ensalada y de limón y pimienta, comino, sal gruesa, semillas, pimienta blanca y azafrán;
   - almacén: pan de pancho, sorrentinos, maizena, bicarbonato, harina de lentejas y avena;
