@@ -13,6 +13,7 @@ import {
   ITEM_STORAGE_OPTIONS, ITEM_TRACK_OPTIONS, ITEM_UNIT_OPTIONS, JAR_OPTIONS, MEASURE_UNIT_OPTIONS,
 } from '@/consts';
 import { formatStock } from '@/domain/measures';
+import { isHomemade } from '@/domain/shopping';
 import { useStore } from '@/store/useStore';
 import type { FieldOption, Item, ItemKind, ItemTrack, SaveItemPayload } from '@/types';
 import { guessByName } from '@/utils/foodArtwork';
@@ -448,7 +449,8 @@ export function ItemForm({ itemId, suggestedName, suggestedKind, open = true, on
               </label>
             ) : null}
             <ChipsField label="Dónde lo comprás" values={form.market} options={marketOptions} onChange={updateMarkets} />
-            {form.market.map(market => {
+            {/* What is made at home has no price (Ángela, 01/12). */}
+            {form.market.filter(market => !isHomemade(market)).map(market => {
               const price = form.pricesByMarket[market] ?? createInitialPriceFormValue(priceUnitOf(form));
               return (
                 <fieldset key={market} className={forms.price}>

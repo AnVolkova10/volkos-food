@@ -21,7 +21,7 @@ const ITEMS = [
   food('salt', 'Sal', ['coto', 'mayorista'], { track: 'state' }),
   food('soap', 'Jabón', []),
   food('flour', 'Harina', ['mayorista']),
-  food('hummus', 'Hummus', ['coto'], { kind: 'prep' }),
+  food('hummus', 'Hummus', ['casero'], { kind: 'prep' }),
   food('old', 'Viejo', ['dietética'], { active: false }),
 ];
 const STOCK = [stock('tomato', 0), stock('lettuce', 1), stock('onion', 0), stock('olives', 0, 'out'), stock('cream', 0), stock('rice', 1), stock('salt', 0, 'ok'), stock('flour', 2), stock('soap', 0)];
@@ -30,7 +30,7 @@ test('the places go where more foods are bought first, always in the same order;
   assert.deepEqual(bagOrder(ITEMS), ['coto', 'mayorista', 'verdulería'], 'coto 5, mayorista 3, verdulería 3: a tie goes by name; a preparation and an archived food do not count');
 });
 
-test('a bag per place with something to buy, in that order, each list by name', () => {
+test('a bag per place with something to buy, in that order, each list by name; what is made at home, last', () => {
   const entries = buildLowStockShoppingItems(ITEMS, STOCK, []);
   const bags = buildBags(entries, bagOrder(ITEMS));
   assert.deepEqual(bags.map(bag => [bag.market, bag.entries.map(entry => entry.item.name)]), [
@@ -38,6 +38,7 @@ test('a bag per place with something to buy, in that order, each list by name', 
     ['mayorista', ['Arroz']],
     ['verdulería', ['Cebolla', 'Tomate']],
     ['Sin mercado', ['Jabón']],
+    ['casero', ['Hummus']],
   ]);
 });
 

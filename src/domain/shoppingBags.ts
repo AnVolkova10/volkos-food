@@ -1,11 +1,12 @@
 // Compras as paper bags (Sprint 12, Ángela, 25/11): one bag per place, each with the list of what to buy there. The
 // bags keep a fixed order, the places where more foods are bought first, so each one is always found in the same spot;
-// «Sin lugar de compra» goes last. Ticking only crosses a food out; «Guardar lo comprado» saves what was ticked, with
-// the amount there is now already proposed: what there was, or the minimum, plus one.
+// then «Sin lugar de compra», and last what is made at home, «Para hacer» (Ángela, 01/12). Ticking only crosses a food
+// out; «Guardar lo comprado» saves what was ticked, with the amount there is now already proposed: what there was, or
+// the minimum, plus one.
 import type { Item } from '@/types';
 import { NON_PURCHASABLE_ITEM_KINDS } from '../consts/index.ts';
 import { countsInPieces, isByState, typedShown, typedView } from './measures.ts';
-import { getMarkets, NO_MARKET } from './shopping.ts';
+import { getMarkets, isHomemade, NO_MARKET } from './shopping.ts';
 import type { LowStockShoppingItem } from './shopping.ts';
 import { roundQuantity } from '../utils/quantity.ts';
 
@@ -19,7 +20,7 @@ export function bagOrder(items: Item[]): string[] {
   for (const item of items) {
     if (!item.active || NON_PURCHASABLE_ITEM_KINDS.includes(item.kind)) continue;
     for (const market of getMarkets(item)) {
-      if (market === NO_MARKET) continue;
+      if (market === NO_MARKET || isHomemade(market)) continue;
       const key = sameMarket(market);
       const entry = counts.get(key) ?? { name: market, count: 0 };
       entry.count += 1;
@@ -41,7 +42,8 @@ export function buildBags(entries: LowStockShoppingItem[], order: string[]): Sho
     byMarket.set(key, bag);
   }
   const rank = (market: string) => {
-    if (market === NO_MARKET) return Number.MAX_SAFE_INTEGER;
+    if (isHomemade(market)) return Number.MAX_SAFE_INTEGER;
+    if (market === NO_MARKET) return Number.MAX_SAFE_INTEGER - 1;
     const at = order.findIndex(candidate => sameMarket(candidate) === sameMarket(market));
     return at === -1 ? order.length : at;
   };

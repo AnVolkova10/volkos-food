@@ -14,10 +14,25 @@ test('E12: a food with no stock row shows up as something to buy', () => {
   assert.deepEqual(entries.map(entry => [entry.item.id, entry.inventoryItem.quantity]), [['lentils', 0]]);
 });
 
-test('what is fine, archived or a preparation stays off the list', () => {
-  const items = [item('egg'), item('old', { active: false }), item('soup', { kind: 'prep' }), item('salt', { low: 0 })];
+test('what is fine, archived, or a preparation with no place stays off the list', () => {
+  const items = [item('egg'), item('old', { active: false }), item('soup', { kind: 'prep', market: [] }), item('salt', { low: 0 })];
   const entries = buildLowStockShoppingItems(items, [stock('egg', 5), stock('old', 0), stock('salt', 0.3)], []);
   assert.deepEqual(entries, []);
+});
+
+// Sprint 18: «Casero», what is made at home (Ángela, 01/12). A preparation comes with a place of its own, a shop or
+// «Casero»; what is made at home comes once it ran out, not while there is still some.
+test('a preparation comes with its place; what is made at home, only once it ran out', () => {
+  const items = [
+    item('hummus', { kind: 'prep', market: ['casero'] }),
+    item('pie', { kind: 'prep', market: ['coto'], low: 0 }),
+    item('ice', { market: ['Casero'], low: 2 }),
+    item('lentils', { kind: 'prep', market: ['casero'] }),
+  ];
+  const entries = buildLowStockShoppingItems(items, [stock('hummus', 0), stock('pie', 0), stock('ice', 1), stock('lentils', 3)], []);
+  assert.deepEqual(entries.map(entry => `${entry.item.id}@${entry.market}`), ['hummus@casero', 'pie@coto'], 'the ice is low but not out; the lentils are there');
+  const out = buildLowStockShoppingItems(items, [stock('ice', 0)], []);
+  assert.ok(out.some(entry => entry.item.id === 'ice' && entry.market === 'Casero'), 'once out, the ice comes, whatever the case of its place');
 });
 
 test('running low and running out both count, once per market', () => {

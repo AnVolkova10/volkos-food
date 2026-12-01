@@ -232,7 +232,11 @@ export const ITEM_MARKET_OPTIONS: FieldOption[] = [
   { value: 'pollajería', label: 'Pollajería' },
   { value: 'mercadolibre', label: 'Mercado Libre' },
   { value: 'tren', label: 'Tren' },
+  // Not a shop: made at home (Ángela, 01/12). Last, as its bag in Compras.
+  { value: 'casero', label: 'Casero' },
 ]
+
+export const HOMEMADE_MARKET = 'casero';
 
 export const ITEM_DIET_OPTIONS: FieldOption[] = [
   { value: 'vegetarian', label: 'Vegetariano' },

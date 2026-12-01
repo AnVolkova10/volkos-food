@@ -37,9 +37,30 @@
 }
 .bagTitle span { font-family: var(--font-body); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: rgb(74 42 23 / .7); }
 
+/* «Para hacer» (Ángela, 01/12): what is made at home, in a green cloth bag with a strap instead of kraft paper. */
+.bag[data-home] .handle {
+  border-color: #5f7d47; border-width: 6px;
+  box-shadow: inset 0 2px 0 rgb(235 246 222 / .35), 0 -1px 0 rgb(30 52 18 / .25);
+}
+.bag[data-home] .paper {
+  background:
+    linear-gradient(90deg, rgb(40 70 25 / .1), transparent 7%, transparent 93%, rgb(40 70 25 / .1)),
+    linear-gradient(180deg, rgb(40 70 25 / .14) 0 16px, rgb(240 250 228 / .25) 16px 18px, transparent 18px),
+    repeating-linear-gradient(0deg, rgb(40 70 25 / .045) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(90deg, rgb(40 70 25 / .045) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #c8dcb4 0%, #b3cc9c 100%);
+  box-shadow: 0 2px 0 #9fb98a, 0 22px 30px -18px rgb(40 60 20 / .5);
+}
+.bag[data-home] .bagTitle { color: #2c4220; }
+.bag[data-home] .bagTitle span { color: rgb(44 66 32 / .75); }
+
 .list { display: grid; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .row + .row { border-top: 1px dashed rgb(74 42 23 / .22); }
-.rowLabel { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px; border-radius: 10px; cursor: pointer; transition: background-color .15s; }
+/* What a recipe makes leads to it: in a bag of 236 px, under the name, so the name is not cut; on a phone, beside it. */
+.recipe { flex: none; margin: -8px 0 8px 86px; padding: 6px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #2c4220; background: rgb(255 255 255 / .45); }
+@media (hover: hover) { .recipe:hover { background: rgb(255 255 255 / .7); } }
+.rowLabel { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 4px; border-radius: 10px; cursor: pointer; transition: background-color .15s; }
 @media (hover: hover) { .rowLabel:hover { background: rgb(255 244 226 / .35); } }
 .box {
   flex: none; width: 22px; height: 22px; margin: 0; appearance: none; border-radius: 6px; cursor: pointer;
@@ -109,4 +130,6 @@
   /* Side by side there is room to swing; full width, only up. */
   .bag { animation-name: bag-rise; }
   .rowLabel { min-height: 56px; }
+  .row { flex-wrap: nowrap; }
+  .recipe { margin: 0; }
 }
