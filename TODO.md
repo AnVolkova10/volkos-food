@@ -617,13 +617,18 @@ Trabajo: app y datos. Tamaño: chico.
 
 Charlado el 01/12. Hasta hoy, las preparaciones no aparecían nunca en Compras: la app daba por hecho que no se compran.
 
-- [ ] «Casero», un lugar de compra más, al final de la lista del formulario. No lleva precio.
+- [x] «Casero», un lugar de compra más, al final de la lista del formulario. No lleva precio. Hecho el 01/12: con «Casero» elegido, el formulario no pide precio; si se suma un negocio, aparece su precio, como «Precio en Coto».
 - [ ] En Compras, la bolsa «Para hacer», al final, verde y de tela, en lugar de papel madera (Ángela, 01/12):
   - lo casero entra solo cuando se terminó, no cuando queda poco;
   - una preparación entra solo si tiene lugar: «Casero», o el negocio donde se compra;
   - si una receta lo hace, como el hummus o el pastel de papa, el renglón trae «Ver receta»;
   - lo demás de Compras queda igual.
-- [ ] «Casero» para las seis preparaciones (lentejas cocidas, hummus, pastel de papa de soja, panqueque, pizza casera y empanadas de verdura) y para el hielo (Ángela, 01/12). Por la API, con backup antes y comparación después, una vez publicada la app.
+
+  Hecho el 01/12. Medido en la app publicable con la cocina del 01/12 y «Casero» puesto solo en memoria:
+  - «Para hacer» sale última, después de «Sin lugar de compra», con lentejas cocidas, panqueque, pastel de papa de soja y pizza casera. El hummus (750 g) y las empanadas (9) no entran, porque hay. El hielo tampoco: va por estado y dice «hay»;
+  - «Ver receta» aparece en las tres que hace una receta, y lleva a ella. En la compu va debajo del nombre: al costado, en una bolsa de 236 px, cortaba los nombres («Panqu eque»). En el celular va al costado;
+  - con solo lo casero tildado, el botón dice «Guardar lo hecho» y el panel, «Lo hecho». No se guardó nada.
+- [x] «Casero» para las seis preparaciones (lentejas cocidas, hummus, pastel de papa de soja, panqueque, pizza casera y empanadas de verdura) y para el hielo (Ángela, 01/12). Por la API, con backup antes y comparación después, una vez publicada la app. Hecho el 01/12, con la app ya publicada: la comparación con el backup dio esas 7 celdas y nada más.
 
 ## Cosas por cerrar
 
