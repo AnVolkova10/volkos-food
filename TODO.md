@@ -609,6 +609,22 @@ Trabajo: solo app, en una rama. Ángela lo ve antes de publicarlo. Tamaño: chic
   - la prueba del Sprint 13 compara con la mesa de antes medida como era, con 118 px, y una prueba nueva fija la cocina de la noche del 26/11 por «Lugar»;
   - Ángela vio las capturas de antes y después en 1536 × 740 y en 1920 × 950, y dijo «publicalo» (26/11).
 
+## Sprint 18 - Lo casero
+
+Objetivo: que Compras diga también qué hay que hacer en casa, no solo qué comprar (Ángela, 01/12: «esto lo hago yo, no lo compro»).
+
+Trabajo: app y datos. Tamaño: chico.
+
+Charlado el 01/12. Hasta hoy, las preparaciones no aparecían nunca en Compras: la app daba por hecho que no se compran.
+
+- [ ] «Casero», un lugar de compra más, al final de la lista del formulario. No lleva precio.
+- [ ] En Compras, la bolsa «Para hacer», al final, verde y de tela, en lugar de papel madera (Ángela, 01/12):
+  - lo casero entra solo cuando se terminó, no cuando queda poco;
+  - una preparación entra solo si tiene lugar: «Casero», o el negocio donde se compra;
+  - si una receta lo hace, como el hummus o el pastel de papa, el renglón trae «Ver receta»;
+  - lo demás de Compras queda igual.
+- [ ] «Casero» para las seis preparaciones (lentejas cocidas, hummus, pastel de papa de soja, panqueque, pizza casera y empanadas de verdura) y para el hielo (Ángela, 01/12). Por la API, con backup antes y comparación después, una vez publicada la app.
+
 ## Cosas por cerrar
 
 - [x] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido, y desde el 19/11 la auditoría y cocinar para N porciones. Va al backlog lo demás: historial, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. De las columnas sin uso, `taste` y `base` se van (el sabor pasa a las recetas); `diet`, `occasion` y `difficulty` se quedan (19/11).
@@ -633,7 +649,18 @@ Trabajo: solo app, en una rama. Ángela lo ve antes de publicarlo. Tamaño: chic
   - cada uno de los 15 es lo que se pidió, en su envase, sin texto y sin halos, sobre fondo oscuro y claro. La vianda se distingue del tupper;
   - `npm run sheets -- check`: todos los alimentos activos tienen dibujo, y pasan las 297 pruebas;
   - en la app, «Receta» del menú «Agregar» tiene el recetario, y en «Ocasión» están la pizza, el tupper con comida y la vianda. La mesa por «Lugar» se inclina en 1920 × 950, con el carbón en el patio.
-- [ ] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. El 27/11 no espera ninguno: todos los activos tienen dibujo.
+- [ ] **Alimentos sin lugar de compra (01/12):** 34 activos que se compran no tienen dónde. Cuando se terminan, en Compras van a «Sin lugar de compra»:
+  - condimentos: curry, romero, condimento para carne, para verduras, para ensalada y de limón y pimienta, comino, sal gruesa, semillas, pimienta blanca y azafrán;
+  - almacén: pan de pancho, sorrentinos, maizena, bicarbonato, harina de lentejas y avena;
+  - dulces: pasas de uva, coco rallado, canela y crema de avellanas;
+  - bebidas: yerba de menta, cappuccino y vino rosado dulce (el hielo pasa a «Casero» en el Sprint 18);
+  - proteínas: salchichas, salchichas veganas y hamburguesas;
+  - aderezos: caldo de verduras y caldo sabor carne;
+  - verduras: tomate disecado y choclo cremoso;
+  - insumos: papel aluminio y papel film.
+
+  Los utensilios (horno, minipimer, rallador, colador y pelapapa) no lo necesitan. Decide: Ángela, desde el formulario de cada uno o pasándole la lista a Claude. Default: quedan así.
+- [x] **Próxima tanda para Astra:** Ángela la pide cuando haya unos 10 alimentos sin dibujo, o cuando haga falta cambiar algo. Decide: Ángela. Default: hasta entonces, cada alimento muestra el símbolo de su tipo. El 27/11 no espera ninguno: todos los activos tienen dibujo.
 - [x] **Porciones (Sprint 13, 26/11):** cuánto es una porción de cada alimento que se mide en gramos o mililitros, como el kilo de queso en porciones de 200 g. Decide: Ángela, desde el formulario de cada alimento, o pasando una lista para que la cargue Claude. Default: vacías, y la ficha se mueve de a ¼ de envase, como antes. Ángela (26/11): que Claude proponga una porción para cada uno; ella las revisa, y se carga solo lo que apruebe. Claude propuso nueve, sacadas de lo que usan sus recetas por porción, y Ángela dijo «cargalas así» (26/11). Pasó al Sprint 16.
 - [x] **Tuppers (Sprint 13, 26/11):** qué va en el tupper grande y en el chico. Decide: Ángela. Default: ningún alimento; se eligen en el formulario. Ángela (26/11): la soja texturizada, la gruesa y la fina, cada una en un tupper grande, donde entra una bolsa entera de 1 kg. Pasó al Sprint 16.
 - [x] **Animaciones de entrada que nunca corrieron (Sprint 14, 26/11):** las rueditas no eran las únicas. Por el mismo detalle (la animación en `global.css`, nombrada desde un CSS module), el código pide que:
