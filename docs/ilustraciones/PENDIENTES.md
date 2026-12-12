@@ -1,5 +1,14 @@
 # Dibujos pendientes
 
+**[Tanda del 12/12](2026-12-12-plancha.png).** Diez dibujos en tres columnas, de izquierda a derecha:
+
+| Fila | 1 | 2 | 3 |
+| --- | --- | --- | --- |
+| 1 | Queso en fetas | Panqueque | Pizza casera |
+| 2 | Empanadas de verdura | Pimienta en grano en frasco chico | Papel higiénico |
+| 3 | Anchoas en frasco chico | Acelga en atado | Berenjenas al escabeche en frasco mediano |
+| 4 | Banana | Vacía | Vacía |
+
 **Actualización del 22/11/2026:** los 135 ingredientes activos de la planilla ya tienen ilustración. Se conservaron 39 dibujos y se incorporaron 96 en `src/assets/household-atlas.webp`, con los envases de casa. La lista de abajo queda como registro del relevamiento anterior; no es la cola actual de producción. Los archivados no formaron parte de esta tanda.
 
 **Desde el 24/11:** cada dibujo está en su propio archivo en `docs/ilustraciones/dibujos/`, con el id del artículo, y la app los carga todos en un solo atlas. Para consultar los faltantes actuales: `npm run sheets -- check`.
