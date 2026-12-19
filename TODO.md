@@ -661,7 +661,9 @@ Charlado el 19/12, mirando Volkoteca (cualquiera mira; la clave, solo para edita
   - la app pasó de 391,6 a 397,4 KB (de 124,4 a 126,3 KB comprimida): el chip, el aviso, el panel y la puerta nueva. Nada del backend ni de la copia.
 - [x] La regla general de Ángela: nada queda marcado al tocar, ni el recuadro ni el anillo, y el anillo para el teclado se queda. Hecho el 19/12 (`src/styles/global.css`): el recuadro está apagado en toda la página, y lo clickeado no queda con anillo. El teclado conserva el suyo, con el naranja de la marca, y los campos de texto muestran su borde.
 
-Antes de publicar, Ángela ve las notas que nombran a otras personas.
+Antes de publicar, Ángela vio las notas que nombran a alguien (Aye en la palta, Maru en el tomate triturado, Angi en las pechuguitas con crema) y dijo que quedan como están (19/12).
+
+Publicado el 19/12. En vivo, en un navegador nuevo y sin clave: se abre la prueba, sin puerta, con el chip y el aviso. Un huevo sumado y el arroz comprado siguen ahí al recargar, y en toda la visita no salió ningún pedido a Google.
 
 ## Cosas por cerrar
 
