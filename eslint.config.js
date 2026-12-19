@@ -3,7 +3,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
-  { ignores: ['dist', '.sheets-backups'] },
+  // .github/modernize: what a tool left on 12/12, which git already ignores.
+  { ignores: ['dist', '.sheets-backups', '.github/modernize'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
