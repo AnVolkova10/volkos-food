@@ -630,6 +630,26 @@ Charlado el 01/12. Hasta hoy, las preparaciones no aparecían nunca en Compras: 
   - con solo lo casero tildado, el botón dice «Guardar lo hecho» y el panel, «Lo hecho». No se guardó nada.
 - [x] «Casero» para las seis preparaciones (lentejas cocidas, hummus, pastel de papa de soja, panqueque, pizza casera y empanadas de verdura) y para el hielo (Ángela, 01/12). Por la API, con backup antes y comparación después, una vez publicada la app. Hecho el 01/12, con la app ya publicada: la comparación con el backup dio esas 7 celdas y nada más.
 
+## Sprint 19 - La prueba sin clave
+
+Objetivo: que cualquiera con el link pueda probar volkosfood sin la clave, con una copia de la cocina de Ángela y sin tocar su planilla; y que con la clave la app ande exactamente igual que hoy (Ángela, 19/12).
+
+Trabajo: solo app; el backend no cambia. En una rama, y se publica recién con todo probado: el primer push saca la puerta para todo el mundo. Tamaño: mediano.
+
+Charlado el 19/12, mirando Volkoteca (cualquiera mira; la clave, solo para editar) y Armaduki (una demo con datos inventados, que corre en el navegador). Ángela eligió:
+- quien entra sin clave prueba la app entera con una copia de su cocina: agrega, cocina y compra, y nada llega a la planilla;
+- lo que cambia la visita queda en su navegador hasta que toque «Empezar de nuevo»;
+- la copia lleva todo, notas y los 5 precios incluidos. Queda pública: viaja con la app;
+- se entra directo a la prueba, con un aviso arriba y «Entrar con la clave», que abre la puerta «Knock, knock».
+
+- [ ] La prueba corre en el navegador de la visita el mismo backend que la planilla real, el código de Apps Script, sobre la copia. Va en un pedazo aparte, que baja solo quien está en la prueba.
+- [ ] La copia de la cocina: un comando la arma desde la última copia de la planilla, y una prueba controla que sus columnas sean las del backend. Se actualiza cuando Ángela lo pide. Los vencimientos se corren según la edad de la copia, para que no se vaya venciendo todo.
+- [ ] Sin clave, directo a la prueba, con el aviso y «Entrar con la clave». La clave se controla siempre contra la planilla real; si es la correcta, la página se recarga en la app de siempre. La copia guardada de Ángela no se toca nunca.
+- [ ] Con la clave, nada cambia: los mismos pedidos que hoy y la app pesa lo mismo, medido antes y después.
+- [ ] La regla general de Ángela: nada queda marcado al tocar, ni el recuadro ni el anillo, y el anillo para el teclado se queda.
+
+Antes de publicar, Ángela ve las notas que nombran a otras personas.
+
 ## Cosas por cerrar
 
 - [x] **Alcance de la base.** Entra lo que hace falta para cargar y corregir datos: editar y archivar recetas, guardar una receta en un solo pedido, y desde el 19/11 la auditoría y cocinar para N porciones. Va al backlog lo demás: historial, preparaciones que se producen, lista de compras propia, vencimiento por compra, historial de precios. De las columnas sin uso, `taste` y `base` se van (el sabor pasa a las recetas); `diet`, `occasion` y `difficulty` se quedan (19/11).
