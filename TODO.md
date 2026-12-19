@@ -642,11 +642,24 @@ Charlado el 19/12, mirando Volkoteca (cualquiera mira; la clave, solo para edita
 - la copia lleva todo, notas y los 5 precios incluidos. Queda pública: viaja con la app;
 - se entra directo a la prueba, con un aviso arriba y «Entrar con la clave», que abre la puerta «Knock, knock».
 
-- [ ] La prueba corre en el navegador de la visita el mismo backend que la planilla real, el código de Apps Script, sobre la copia. Va en un pedazo aparte, que baja solo quien está en la prueba.
-- [ ] La copia de la cocina: un comando la arma desde la última copia de la planilla, y una prueba controla que sus columnas sean las del backend. Se actualiza cuando Ángela lo pide. Los vencimientos se corren según la edad de la copia, para que no se vaya venciendo todo.
-- [ ] Sin clave, directo a la prueba, con el aviso y «Entrar con la clave». La clave se controla siempre contra la planilla real; si es la correcta, la página se recarga en la app de siempre. La copia guardada de Ángela no se toca nunca.
-- [ ] Con la clave, nada cambia: los mismos pedidos que hoy y la app pesa lo mismo, medido antes y después.
-- [ ] La regla general de Ángela: nada queda marcado al tocar, ni el recuadro ni el anillo, y el anillo para el teclado se queda.
+- [x] La prueba corre en el navegador de la visita el mismo backend que la planilla real, el código de Apps Script, sobre la copia. Va en un pedazo aparte, que baja solo quien está en la prueba. Hecho el 19/12 (`src/demo/`):
+  - la planilla en memoria de los tests pasó a `src/demo/fakeGoogle.ts`, y los tests del backend la usan desde ahí. Pasan los 298 de antes, así que es la misma;
+  - una prueba corre lo mismo por el banco de los tests y por el de la prueba: leer, sumar huevos, crear un alimento, crear una receta, cocinar y rechazar un alimento sin nombre. Dan las mismas respuestas y dejan la misma planilla;
+  - el pedazo de la prueba pesa 167 KB (36 KB comprimido), con el backend y la copia.
+- [x] La copia de la cocina: un comando la arma desde la última copia de la planilla, y una prueba controla que sus columnas sean las del backend. Se actualiza cuando Ángela lo pide. Los vencimientos se corren según la edad de la copia, para que no se vaya venciendo todo. Hecho el 19/12: `npm run sheets -- backup && npm run demo:copy` escribe `src/demo/kitchen.json`, con la fecha y las cinco pestañas, sin el título de la planilla: 192 alimentos (15 archivados), 26 recetas y 6 vencimientos. Pesa 64 KB (14 KB comprimido).
+- [x] Sin clave, directo a la prueba, con el aviso y «Entrar con la clave». La clave se controla siempre contra la planilla real; si es la correcta, la página se recarga en la app de siempre. La copia guardada de Ángela no se toca nunca. Hecho el 19/12. Probado en la app publicable con clicks y toques de verdad:
+  - una visita entra sin puerta, con el chip «Prueba» junto a la marca y el aviso. Suma un huevo, agrega «Tomate cherry», compra el arroz, recarga y lo encuentra todo. «Empezar de nuevo» vuelve a la copia;
+  - en toda la prueba no sale ningún pedido a la planilla;
+  - el aviso flota sin quitarle lugar a la mesa, que mide lo mismo que en el modo de Ángela en los cinco tamaños. Centrado bajo el encabezado tapaba el buscador y «Tipo / Lugar»: ahora va arriba a la derecha en pantallas anchas, y abajo, sobre el dado, en el celular y en pantallas angostas;
+  - una clave equivocada deja la puerta cerrada y no se guarda. La correcta recarga la página en la app, que lee la planilla, y borra lo de la prueba;
+  - en Ajustes, la prueba reemplaza «Planilla», y borrar la clave lleva el dispositivo a la prueba, sin la copia guardada;
+  - si el pedazo de la prueba tarda, se ve «Poniendo la mesa…»; si no baja, «No pudimos abrir la prueba» y «Reintentar», que anda;
+  - en un dispositivo de Ángela con una clave que la planilla rechaza, la puerta de siempre.
+- [x] Con la clave, nada cambia: los mismos pedidos que hoy y la app pesa lo mismo, medido antes y después. Hecho el 19/12, medido antes y después:
+  - el mismo recorrido da los mismos pedidos: uno al abrir, uno al sumar un huevo y uno al tocar «Actualizar»;
+  - la mesa mide lo mismo en 1920 × 950, 1536 × 740, 1366 × 768 y el celular;
+  - la app pasó de 391,6 a 397,4 KB (de 124,4 a 126,3 KB comprimida): el chip, el aviso, el panel y la puerta nueva. Nada del backend ni de la copia.
+- [x] La regla general de Ángela: nada queda marcado al tocar, ni el recuadro ni el anillo, y el anillo para el teclado se queda. Hecho el 19/12 (`src/styles/global.css`): el recuadro está apagado en toda la página, y lo clickeado no queda con anillo. El teclado conserva el suyo, con el naranja de la marca, y los campos de texto muestran su borde.
 
 Antes de publicar, Ángela ve las notas que nombran a otras personas.
 
