@@ -12,7 +12,8 @@
     "atlas": "node scripts/atlas.mjs",
     "preview": "vite preview",
     "backend:local": "node scripts/local-backend.mjs",
-    "backend:release": "node scripts/release-backend.mjs"
+    "backend:release": "node scripts/release-backend.mjs",
+    "demo:copy": "node scripts/demo-copy.mjs"
   },
   "dependencies": {
     "react": "^19.2.7",

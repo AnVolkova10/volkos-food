@@ -20,7 +20,14 @@
   box-shadow: 0 1px 0 rgb(74 43 24 / .07), 0 10px 22px -16px rgb(92 40 8 / .55);
 }
 .header[data-scrolled]::before { opacity: 1; }
+.brandRow { justify-self: start; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .brand { justify-self: start; font-size: 23px; font-weight: 700; letter-spacing: -.035em; color: var(--ink); border-radius: 8px; }
+/* The prueba's chip, beside the brand, on a visitor's device (Ángela, 19/12). */
+.prueba {
+  flex: none; padding: 4px 10px; border-radius: 999px; background: var(--ink); color: var(--cloth);
+  font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; transition: background-color .2s;
+}
+@media (hover: hover) { .prueba:hover { background: var(--rust); } }
 .brand span { font-weight: 400; }
 .brand i { font-style: normal; color: var(--accent); }
 

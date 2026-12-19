@@ -14,13 +14,15 @@ Un archivo por responsabilidad. Apps Script los carga en un solo ámbito global,
 - `Inventory.gs`, `Catalog.gs`, `Recipes.gs`: las acciones de escritura.
 - `Values.gs`: leer y escribir valores de celdas, sin acceso a la planilla.
 
+Estos mismos archivos corren en el navegador de quien entra a la app sin la clave: la prueba, sobre una copia de la cocina (`src/demo/backendCore.ts`, desde el 19/12). Ahí, como en los tests, solo existen `SpreadsheetApp`, `PropertiesService`, `LockService` y `ContentService`. Un servicio nuevo de Google se suma también en `src/demo/backendCore.ts` y en `tests/backend/harness.mjs`.
+
 ## Configuración (una vez por máquina)
 
 - **Login:** `npx @google/clasp login` con la cuenta dueña de la planilla. Las credenciales quedan en `~/.clasprc.json`, fuera del repo.
 - **Proyecto:** `apps-script/.clasp.json`, ignorado por git, guarda el id del script: `{ "scriptId": "<id>", "rootDir": ".", "scriptExtensions": [".gs"] }`.
 - **Qué se sube:** `.claspignore` deja pasar solo los `.gs` y `appsscript.json`; `npx @google/clasp status` lista qué se subiría.
 - **Planilla:** su id no está en el código. Vive en Apps Script → Configuración del proyecto → Propiedades del script, con el nombre `SPREADSHEET_ID`. Sin esa propiedad, cada pedido responde `missing_spreadsheet_id`.
-- **Clave (opcional):** la propiedad del script `WRITE_KEY`. Sin valor, cualquiera con la URL puede leer y guardar. Con valor (desde la versión 16), un pedido que no trae la misma clave responde `unauthorized` antes de abrir la planilla: «Falta la clave para entrar.» al leer, «Falta la clave para guardar: cargala en Ajustes.» al guardar. La app la manda en la dirección al leer (`&key=`) y en el cuerpo al guardar; un dispositivo sin la clave ve una puerta hasta escribirla. Para activarla sin dejar a nadie afuera: primero escribirla en la app, en Ajustes → Planilla → Clave, en cada dispositivo; después crear `WRITE_KEY` con el mismo valor en Configuración del proyecto → Propiedades del script. Para desactivarla, borrar la propiedad. No va en el código, ni en `.env`, ni en Vercel; para publicar, va en `.env.release`.
+- **Clave (opcional):** la propiedad del script `WRITE_KEY`. Sin valor, cualquiera con la URL puede leer y guardar. Con valor (desde la versión 16), un pedido que no trae la misma clave responde `unauthorized` antes de abrir la planilla: «Falta la clave para entrar.» al leer, «Falta la clave para guardar: cargala en Ajustes.» al guardar. La app la manda en la dirección al leer (`&key=`) y en el cuerpo al guardar. Un dispositivo sin la clave no le pide nada a este backend: entra a la prueba, que corre este mismo código en su navegador, y la clave se escribe desde «Entrar con la clave». Para activarla sin dejar a nadie afuera: primero escribirla en la app, en Ajustes → Planilla → Clave, en cada dispositivo; después crear `WRITE_KEY` con el mismo valor en Configuración del proyecto → Propiedades del script. Para desactivarla, borrar la propiedad. No va en el código, ni en `.env`, ni en Vercel; para publicar, va en `.env.release`.
 - **Windows:** correr clasp desde una ruta con la unidad en mayúscula (`C:/Users/...`). Con `c:`, clasp confunde la carpeta con un enlace y se niega a subir.
 
 Mantener `DEBUG_MODE = false` salvo una prueba manual puntual.

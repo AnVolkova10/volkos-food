@@ -70,6 +70,8 @@
 .gate[data-door='wrong'] .doorway { animation: refuse .45s var(--ease) both; }
 /* Let in: the door swings open, then everything gives way to the kitchen. */
 .gate[data-door='open'] { animation: leave .95s var(--ease) both; }
+/* In the prueba: back to the copy of the kitchen, up in the corner where the app's brand sits. */
+.back { position: fixed; top: 14px; left: 16px; z-index: 1; }
 .gate[data-door='open'] .leaf { transform: rotateY(-78deg); }
 
 /* Its own «rise-in» (26/11): global.css's never reached a module, so the door's card never rose. */

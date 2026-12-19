@@ -8,12 +8,14 @@ import { Toasts } from '@/components/Toasts';
 import ui from '@/components/ui.module.css';
 import { ItemForm } from '@/screens/ItemForm';
 import { MatScreen } from '@/screens/MatScreen';
+import { PruebaNote, PruebaPanel } from '@/screens/PruebaPanel';
 import { useNewFood } from '@/screens/newFood';
 import { RecipeDetailScreen } from '@/screens/RecipeDetailScreen';
 import { RecipeForm } from '@/screens/RecipeForm';
 import { RecipesScreen } from '@/screens/RecipesScreen';
 import { SettingsPanel } from '@/screens/SettingsPanel';
 import { ShoppingScreen } from '@/screens/ShoppingScreen';
+import { DEMO, reloadAtTheTable } from '@/services/mode';
 import { selectLastSync, selectSyncing, useStore } from '@/store/useStore';
 import { timeAgo } from '@/utils/dates';
 import { drawnOr } from '@/utils/foodArtwork';
@@ -125,9 +127,13 @@ function Kitchen() {
     <div className={styles.app}>
       <a href="#contenido" className={styles.skip}>Ir al contenido</a>
       <header className={styles.header} data-scrolled={scrolled || undefined}>
-        <button type="button" className={styles.brand} onClick={() => navigate('/')} aria-label="volkosfood, ir a la mesa">
-          volkos<span>food</span><i>.</i>
-        </button>
+        <div className={styles.brandRow}>
+          <button type="button" className={styles.brand} onClick={() => navigate('/')} aria-label="volkosfood, ir a la mesa">
+            volkos<span>food</span><i>.</i>
+          </button>
+          {/* A visitor's reminder that this is the prueba, and the way to its panel (Ángela, 19/12). */}
+          {DEMO ? <button type="button" className={styles.prueba} onClick={() => openPanel('prueba')} aria-label="Prueba: qué es y cómo entrar con la clave">Prueba</button> : null}
+        </div>
         <nav className={styles.nav} aria-label="Secciones" style={{ '--index': sectionIndex } as React.CSSProperties}>
           <span className={styles.navIndicator} aria-hidden="true" />
           {SECTIONS.map(candidate => (
@@ -188,6 +194,14 @@ function Kitchen() {
       <Sheet open={panel === 'ajustes'} title="Ajustes" onClose={closePanel}>
         <SettingsPanel key={settings.session} />
       </Sheet>
+      {DEMO ? <>
+        <Sheet open={panel === 'prueba'} title="Estás probando volkosfood" onClose={closePanel}>
+          <PruebaPanel />
+        </Sheet>
+        <PruebaNote />
+        {/* The real sheet checks the key; once the door opens, the page loads again into the app. */}
+        {panel === 'clave' ? <Gate onGone={reloadAtTheTable} onClose={closePanel} /> : null}
+      </> : null}
       <Toasts />
     </div>
   );

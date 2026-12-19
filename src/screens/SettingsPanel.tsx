@@ -5,6 +5,7 @@ import { FoodVisual } from '@/components/FoodVisual';
 import { Icon } from '@/components/Icon';
 import { RecipePlate, usePlateItems } from '@/components/RecipePlate';
 import ui from '@/components/ui.module.css';
+import { DEMO, reloadAtTheTable } from '@/services/mode';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import { QUICK_MINUTES } from '@/domain/randomRecipe';
 import { useMatSettings } from '@/store/useMatSettings';
@@ -14,6 +15,7 @@ import { RESOURCE_KEYS, selectSyncing, useStore } from '@/store/useStore';
 import type { ResourceKey } from '@/store/useStore';
 import type { DataIssue, Item } from '@/types';
 import { timeAgo } from '@/utils/dates';
+import { PruebaPanel } from './PruebaPanel';
 import styles from './SettingsPanel.module.css';
 
 const LABELS: Record<ResourceKey, string> = {
@@ -59,9 +61,9 @@ function Folded({ id, title, aside, children }: { id: string; title: string; asi
   );
 }
 
-// The key that opens the kitchen on this device. Changing or removing it asks the backend again right away: if it
-// no longer lets the device in, the door takes the place of the app.
-function WriteKeySection({ notify, reload }: { notify: (tone: 'ok' | 'error', message: string) => void; reload: () => void }) {
+// The key that opens the kitchen on this device. Changing it asks the backend again right away: if it no longer lets
+// the device in, the door takes the place of the app. Removing it turns the device into a visitor's: the prueba.
+function WriteKeySection({ notify, reload, clearCache }: { notify: (tone: 'ok' | 'error', message: string) => void; reload: () => void; clearCache: () => void }) {
   const [saved, setSaved] = useState(() => readWriteKey());
   const [draft, setDraft] = useState('');
   const store = (value: string, message: string) => {
@@ -71,18 +73,23 @@ function WriteKeySection({ notify, reload }: { notify: (tone: 'ok' | 'error', me
     notify('ok', message);
     reload();
   };
+  const remove = () => {
+    if (!saveWriteKey('')) { notify('error', 'Este navegador no deja borrar la clave.'); return; }
+    clearCache();
+    reloadAtTheTable();
+  };
   return (
     <div>
       <h4>Clave</h4>
       <p className={ui.hint}>
         {saved
-          ? 'Este dispositivo tiene la clave: puede ver la cocina y guardar. Si la borrás o la cambiás por una que no es, la app vuelve a pedirla.'
+          ? 'Este dispositivo tiene la clave: puede ver la cocina y guardar. Si la cambiás por una que no es, la app vuelve a pedirla. Si la borrás, el dispositivo pasa a la prueba, como una visita.'
           : 'Este dispositivo no tiene clave y hoy la cocina no la pide. Si cargás la propiedad WRITE_KEY en Apps Script, va a hacer falta para ver y para guardar.'}
       </p>
       <form className={styles.keyForm} onSubmit={event => { event.preventDefault(); if (draft.trim()) store(draft, 'Clave guardada en este dispositivo'); }}>
         <input className={ui.input} type="password" autoComplete="off" value={draft} onChange={event => setDraft(event.target.value)} placeholder={saved ? 'Cambiar la clave' : 'Escribí la clave'} aria-label="Clave" />
         <button type="submit" className={`${ui.quiet} ${ui.small}`} disabled={!draft.trim()}>Guardar</button>
-        {saved ? <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={() => store('', 'Clave borrada de este dispositivo')}>Borrar</button> : null}
+        {saved ? <button type="button" className={`${ui.ghost} ${ui.small}`} onClick={remove}>Borrar</button> : null}
       </form>
     </div>
   );
@@ -213,7 +220,12 @@ export function SettingsPanel() {
         </Folded>
       ) : null}
 
-      <Folded
+      {DEMO ? (
+        <section>
+          <div className={styles.heading}><h3>Prueba</h3></div>
+          <PruebaPanel />
+        </section>
+      ) : <Folded
         id="sheet-details"
         title="Planilla"
         aside={<><span className={styles.dot} data-state={tone} aria-hidden="true" /><span className={tone === 'ok' ? ui.visuallyHidden : styles.note}>{summary}</span></>}
@@ -262,7 +274,7 @@ export function SettingsPanel() {
             )}
           </div>
 
-          <WriteKeySection notify={state.notify} reload={() => void state.loadAll(true)} />
+          <WriteKeySection notify={state.notify} reload={() => void state.loadAll(true)} clearCache={state.clearCache} />
 
           <div>
             <h4>Copia guardada</h4>
@@ -272,7 +284,7 @@ export function SettingsPanel() {
             </button>
           </div>
         </div>
-      </Folded>
+      </Folded>}
     </div>
   );
 }

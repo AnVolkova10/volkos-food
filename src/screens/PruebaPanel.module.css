@@ -1,0 +1,27 @@
+/* The prueba's panel and its arrival notice (Ángela, 19/12). */
+.panel { display: grid; gap: 12px; font-size: 15px; line-height: 1.5; color: var(--ink-soft); }
+.panel p { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+.confirm {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 14px; border-radius: var(--radius-s);
+  background: var(--warn-soft); color: var(--ink);
+}
+.confirm p { flex: 1 1 100%; font-size: 14px; }
+
+/* Floating, over the page: it takes no room from the table. On a wide screen, up under the header, at the right, clear
+   of the table's search and «Tipo / Lugar»; where they would sit under it, and on a phone, down, above the die. */
+.note {
+  position: fixed; z-index: 28; top: calc(var(--header) + 6px); right: 16px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; width: min(400px, calc(100% - 24px));
+  padding: 12px 8px 10px 16px; border-radius: 16px; background: var(--paper); color: var(--ink);
+  box-shadow: var(--shadow-l), 0 0 0 1px rgb(74 43 24 / .06);
+  animation: note-in .35s var(--ease) both;
+}
+.note p { flex: 1 1 calc(100% - 52px); margin: 0; font-size: 14px; line-height: 1.4; }
+.noteClose { flex: none; align-self: flex-start; margin-top: -6px; color: var(--ink-soft); }
+.note > :not(p, .noteClose) { order: 1; }
+@keyframes note-in { from { opacity: 0; translate: 0 -8px; } }
+
+@media (max-width: 1199px) {
+  .note { top: auto; right: auto; left: 50%; bottom: calc(var(--tabbar) + 84px); transform: translateX(-50%); }
+}

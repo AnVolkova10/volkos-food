@@ -3,6 +3,7 @@ import type {
   AppsScriptRequestOptions,
   DataIssue,
 } from '@/types';
+import { DEMO } from './mode';
 import { readWriteKey } from './writeKey';
 
 // Apps Script re-reads the whole sheet on each call; writes can take a while.
@@ -14,6 +15,9 @@ export async function requestAppsScript<TData, TPayload = unknown>({
   payload,
   fallbackData,
 }: AppsScriptRequestOptions<TData, TPayload>): Promise<ApiResponse<TData>> {
+  // A visitor's device asks the prueba, in its own browser: nothing goes out.
+  if (DEMO) return requestPrueba({ action, method, payload, fallbackData });
+
   const appsScriptUrl = getAppsScriptUrl();
 
   if (!appsScriptUrl) {
@@ -91,6 +95,35 @@ export async function requestAppsScript<TData, TPayload = unknown>({
         ? 'La llamada a Apps Script tardó demasiado.'
         : 'No se pudo conectar con Apps Script.',
     });
+  } finally {
+    window.clearTimeout(timeoutId);
+  }
+}
+
+// The prueba's backend, the same code as the sheet's, loaded the first time it is needed (src/demo/browser.ts).
+async function requestPrueba<TData, TPayload>({ action, method = 'GET', payload, fallbackData }: AppsScriptRequestOptions<TData, TPayload>): Promise<ApiResponse<TData>> {
+  try {
+    const { requestPrueba: request } = await import('@/demo/browser');
+    return normalizeApiResponse(request(action, method === 'POST' ? 'POST' : 'GET', payload), fallbackData, action);
+  } catch {
+    return createErrorResponse({ action, fallbackData, code: 'prueba_unavailable', message: 'No pudimos abrir la prueba. Probá otra vez.' });
+  }
+}
+
+// Whether the sheet takes this key. Always the real sheet, also from the prueba, where any key would read the copy.
+export async function checkKey(key: string): Promise<'open' | 'wrong' | 'unreachable'> {
+  const appsScriptUrl = getAppsScriptUrl();
+  if (!appsScriptUrl) return 'unreachable';
+  const controller = new AbortController();
+  const timeoutId = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(buildRequestUrl(appsScriptUrl, 'getBootstrap', key), { signal: controller.signal });
+    const parsed: unknown = JSON.parse(await response.text());
+    if (isRecord(parsed) && parsed.ok === true) return 'open';
+    const refused = isRecord(parsed) && normalizeDataIssues(parsed.errors).some(entry => entry.code === 'unauthorized');
+    return refused ? 'wrong' : 'unreachable';
+  } catch {
+    return 'unreachable';
   } finally {
     window.clearTimeout(timeoutId);
   }

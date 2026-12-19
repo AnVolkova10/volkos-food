@@ -39,7 +39,8 @@ npm run build
 - **Compras:** lo que llegó a su mínimo o se terminó, por lugar de compra, con «Ya compré» para reponer.
 - **Agregar:** alimento o receta en un panel lateral. Escribir un nombre conocido ya elige la ilustración y la categoría.
 - **Ajustes:** primero lo que más se usa: la receta al azar, lo que va a mano en las recetas y dónde pone la mesa lo que se terminó. Al final, plegados, los archivados y la planilla, que guarda el estado de la lectura, los avisos de datos, la clave y la copia guardada en el dispositivo.
-- **La puerta:** con la clave cargada en el backend, un dispositivo sin ella ve una puerta («Knock, knock») en lugar de la cocina hasta escribirla; después entra directo.
+- **La prueba:** un dispositivo sin la clave entra directo a la prueba: la app entera sobre una copia de la cocina, con el mismo backend corriendo en su navegador. Puede agregar, cocinar y comprar; lo que cambia queda en ese navegador hasta «Empezar de nuevo», y a la planilla no le llega ningún pedido. Con la clave, la app es la de siempre.
+- **La puerta:** «Entrar con la clave», desde la prueba, abre la puerta («Knock, knock»). La clave se controla contra la planilla y, si es la correcta, la página se recarga en la app. En Ajustes, borrar la clave lleva el dispositivo a la prueba.
 
 La app lee toda la planilla en un pedido y guarda en el dispositivo la última lectura, así que abre al instante y se actualiza por detrás. Qué se puede cocinar y qué falta comprar lo calcula ella misma: cambia apenas cambia una cantidad. Los formularios de alta conservan lo escrito si se cierran, mientras la pestaña siga abierta.
 
@@ -48,6 +49,7 @@ La app lee toda la planilla en un pedido y guarda en el dispositivo la última l
 React + TypeScript + Vite, Zustand y CSS Modules. Google Apps Script + Sheets como backend. Sin dependencias de interfaz ni de 3D: la mesa usa transformaciones CSS.
 
 - `src/app/` — armazón, navegación por hash (`#/recetas`, `#/receta/<id>`, paneles con `?panel=`) y la puerta de entrada (`Gate.tsx`).
+- `src/demo/` — la prueba: el backend de `apps-script/` corriendo en el navegador (`backendCore.ts`, sobre la planilla en memoria de `fakeGoogle.ts`, la misma de los tests) y la copia de la cocina (`kitchen.json`). Es un pedazo aparte de la app: baja solo en un dispositivo sin la clave. La copia se actualiza con `npm run sheets -- backup && npm run demo:copy`, y es pública: viaja con la app.
 - `src/store/useStore.ts` — datos, estado por recurso, copia local y cola de escrituras (una a la vez; las cantidades se muestran al instante y se confirman después).
 - `src/domain/` — qué se puede cocinar, qué falta comprar y qué se descuenta al cocinar, sin interfaz. Los tests de Node los importan directo.
 - `src/screens/*Model.ts` — reglas de formularios y del detalle de receta, sin interfaz.

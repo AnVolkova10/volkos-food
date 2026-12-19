@@ -1,7 +1,9 @@
 import { create } from 'zustand';
 import { buildAvailableRecipes } from '@/domain/availability';
 import { consumptionsToSend, runningOutAfterCooking } from '@/domain/cooking';
+import { checkKey } from '@/services/appsScriptClient';
 import { foodApi } from '@/services/foodApi';
+import { DEMO, forgetPrueba } from '@/services/mode';
 import { readWriteKey, saveWriteKey } from '@/services/writeKey';
 import type {
   ApiResponse,
@@ -66,7 +68,7 @@ export type Toast = { id: number; tone: 'ok' | 'error'; message: string };
 // Whether this device may see the kitchen: 'asking' while a device with no key and nothing saved waits for the
 // first answer, 'locked' once the backend refused its key.
 export type Access = 'open' | 'asking' | 'locked';
-export type UnlockResult = 'open' | 'wrong' | 'unreachable';
+export type UnlockResult = 'open' | 'wrong' | 'unreachable' | 'unsaved';
 
 export type Store = ResourceData & {
   access: Access;
@@ -103,6 +105,11 @@ try { OLD_CACHE_KEYS.forEach(key => localStorage.removeItem(key)); } catch { /* 
 type CacheShape = { data: Partial<Record<SheetKey, unknown[]>>; updatedAt: Partial<Record<ResourceKey, string>> };
 
 function readCache(): CacheShape {
+  // A visitor's device never keeps a copy of the real kitchen: the prueba keeps its own (src/demo/browser.ts).
+  if (DEMO) {
+    try { localStorage.removeItem(CACHE_KEY); } catch { /* storage unavailable */ }
+    return { data: {}, updatedAt: {} };
+  }
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null');
     if (!parsed || typeof parsed !== 'object') return { data: {}, updatedAt: {} };
@@ -354,7 +361,8 @@ export const useStore = create<Store>((set, get) => {
   return {
     ...initialData,
     // A device with no key and nothing saved knocks first; one with a saved copy opens with it, as always.
-    access: !readWriteKey() && SHEET_KEYS.every(key => !cached.data[key]) ? 'asking' : 'open',
+    // A visitor goes straight into the prueba, which needs no key.
+    access: !DEMO && !readWriteKey() && SHEET_KEYS.every(key => !cached.data[key]) ? 'asking' : 'open',
     availableRecipes: computeAvailability(initialData),
     status: initialStatus,
     pendingWrites: 0,
@@ -367,6 +375,15 @@ export const useStore = create<Store>((set, get) => {
     },
 
     unlock: async key => {
+      // From the prueba: the real sheet checks the key, and the page reloads into the app (Gate.tsx).
+      if (DEMO) {
+        const result = await checkKey(key);
+        if (result !== 'open') return result;
+        // Some private windows take it without keeping it: read it back.
+        if (!saveWriteKey(key) || readWriteKey() !== key.trim()) return 'unsaved';
+        forgetPrueba();
+        return 'open';
+      }
       // A read sent before the key was typed would answer for the old key: let it finish, then ask again.
       if (inflight) await inflight;
       saveWriteKey(key);
@@ -572,7 +589,7 @@ useStore.subscribe((state, previous) => {
 // Keep the last answer from the sheet so the table is there the moment the app opens.
 let saveTimer: number | undefined;
 useStore.subscribe((state, previous) => {
-  if (SHEET_KEYS.every(key => state[key] === previous[key])) return;
+  if (DEMO || SHEET_KEYS.every(key => state[key] === previous[key])) return;
   window.clearTimeout(saveTimer);
   saveTimer = window.setTimeout(() => {
     const current = useStore.getState();
