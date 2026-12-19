@@ -84,7 +84,13 @@ button:disabled { cursor: default; }
 button, a, input, select, textarea, summary { touch-action: manipulation; }
 img { max-width: 100%; display: block; }
 [hidden] { display: none !important; }
+/* Nothing stays marked after a tap or a click (Ángela's rule for every site): no translucent box on a phone, and no
+   ring on what was clicked. The keyboard keeps its ring, in the brand's colour. Text fields show their caret, and their
+   own border when focused. */
+html { -webkit-tap-highlight-color: transparent; }
+:focus:not(:focus-visible) { outline: none; }
 :focus-visible { outline: 2.5px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+:is(input:not([type='checkbox'], [type='radio']), textarea):focus-visible { outline: none; }
 ::selection { background: var(--accent-soft); color: var(--ink); }
 
 @keyframes fade-in { from { opacity: 0; } }
