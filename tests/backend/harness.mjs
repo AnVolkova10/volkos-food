@@ -4,118 +4,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { backendSchema } from '../../scripts/sheets.mjs';
+// The same in-memory spreadsheet the prueba runs the backend on, in a visitor's browser.
+import { FakeSpreadsheet, fakeContentService, isEmpty } from '../../src/demo/fakeGoogle.ts';
 
 const SCRIPT_DIR = new URL('../../apps-script/', import.meta.url);
 export const SCHEMA = backendSchema();
-const isEmpty = cell => cell === '' || cell === null || cell === undefined;
-
-class FakeRange {
-  constructor(sheet, row, column, numRows, numColumns) {
-    if (row < 1 || column < 1 || numRows < 1 || numColumns < 1) throw new Error(`Bad range ${row},${column},${numRows},${numColumns}`);
-    Object.assign(this, { sheet, row, column, numRows, numColumns });
-  }
-
-  getValues() {
-    return Array.from({ length: this.numRows }, (_, r) => Array.from({ length: this.numColumns }, (_, c) => {
-      const cell = this.sheet.rows[this.row - 1 + r]?.[this.column - 1 + c];
-      return isEmpty(cell) ? '' : cell;
-    }));
-  }
-
-  getValue() {
-    return this.getValues()[0][0];
-  }
-
-  setValues(values) {
-    if (values.length !== this.numRows || values.some(row => row.length !== this.numColumns)) {
-      throw new Error(`The data has ${values.length}x${values[0]?.length} cells but the range has ${this.numRows}x${this.numColumns}`);
-    }
-    values.forEach((row, r) => row.forEach((value, c) => this.sheet.put(this.row + r, this.column + c, value)));
-    this.sheet.log('setValues', this.row, this.column, this.numRows, this.numColumns);
-    return this;
-  }
-
-  setValue(value) {
-    for (let r = 0; r < this.numRows; r++) for (let c = 0; c < this.numColumns; c++) this.sheet.put(this.row + r, this.column + c, value);
-    this.sheet.log('setValue', this.row, this.column, this.numRows, this.numColumns);
-    return this;
-  }
-}
-
-class FakeSheet {
-  constructor(spreadsheet, name, rows) {
-    Object.assign(this, { spreadsheet, name, rows: rows.map(row => [...row]) });
-  }
-
-  getName() { return this.name; }
-
-  getLastRow() {
-    for (let index = this.rows.length; index > 0; index--) if (this.rows[index - 1].some(cell => !isEmpty(cell))) return index;
-    return 0;
-  }
-
-  getLastColumn() {
-    return this.rows.reduce((max, row) => {
-      for (let index = row.length; index > max; index--) if (!isEmpty(row[index - 1])) return index;
-      return max;
-    }, 0);
-  }
-
-  getRange(row, column, numRows = 1, numColumns = 1) {
-    return new FakeRange(this, row, column, numRows, numColumns);
-  }
-
-  appendRow(values) {
-    const at = this.getLastRow() + 1;
-    values.forEach((value, index) => this.put(at, index + 1, value));
-    this.log('appendRow', at, 1, 1, values.length);
-    return this;
-  }
-
-  // Like Google's: the rows below move up.
-  deleteRows(rowPosition, howMany) {
-    if (rowPosition < 1 || howMany < 1) throw new Error(`Bad delete ${rowPosition},${howMany}`);
-    this.rows.splice(rowPosition - 1, howMany);
-    this.log('deleteRows', rowPosition, 1, howMany, 0);
-    return this;
-  }
-
-  deleteRow(rowPosition) {
-    return this.deleteRows(rowPosition, 1);
-  }
-
-  put(row, column, value) {
-    while (this.rows.length < row) this.rows.push([]);
-    this.rows[row - 1][column - 1] = value;
-  }
-
-  log(op, row, column, numRows, numColumns) {
-    this.spreadsheet.record({ sheet: this.name, op, row, column, numRows, numColumns });
-  }
-}
-
-class FakeSpreadsheet {
-  constructor(tabs) {
-    this.writes = [];
-    this.onWrite = () => {};
-    this.sheets = new Map(Object.entries(tabs).map(([name, rows]) => [name, new FakeSheet(this, name, rows)]));
-  }
-
-  getSheetByName(name) { return this.sheets.get(name) ?? null; }
-
-  insertSheet(name) {
-    const sheet = new FakeSheet(this, name, []);
-    this.sheets.set(name, sheet);
-    this.record({ sheet: name, op: 'insertSheet' });
-    return sheet;
-  }
-
-  record(entry) {
-    this.onWrite(entry);
-    this.writes.push(entry);
-  }
-}
-
 // Rows given as objects keyed by header; missing fields become empty cells.
 export function table(tab, rows, headers = SCHEMA[tab]) {
   return [headers, ...rows.map(row => headers.map(header => (header in row ? row[header] : '')))];
@@ -163,10 +56,7 @@ export function loadBackend({ tabs, properties = { SPREADSHEET_ID: 'sheet-under-
         hasLock: () => lock.held,
       }),
     },
-    ContentService: {
-      MimeType: { JSON: 'application/json' },
-      createTextOutput: text => ({ text, mime: '', setMimeType(mime) { this.mime = mime; return this; }, getContent() { return this.text; } }),
-    },
+    ContentService: fakeContentService,
   };
   vm.createContext(sandbox);
   for (const file of readdirSync(SCRIPT_DIR).filter(name => name.endsWith('.gs')).sort()) {
