@@ -28,37 +28,11 @@ Estado MVP: ya existe scaffold Vite + React + TypeScript, Apps Script MVP, lectu
 - [x] Crear carpeta `docs/`.
 - [x] Crear `docs/TODO.md`.
 - [x] Crear `docs/PROJECT_CONTEXT.md`.
-- [x] Buscar e inspeccionar `genosha/ypf/web-client`.
-- [x] Buscar e inspeccionar `mastercard/msbc-web`.
 - [x] Buscar e inspeccionar `personal/armaduki`.
 - [x] Documentar qué se tomó como referencia de cada proyecto.
 - [x] Documentar paths intentados y resolución si algún path literal no existe.
 
 ### Referencias inspeccionadas
-
-YPF frontend:
-
-- Path pedido literal no encontrado: `genosha/ypf/web-client`.
-- Paths intentados:
-  - `C:\Users\curzi\Volkova\Coding\Personal\volkos-food\genosha\ypf\web-client`
-  - `C:\Users\curzi\Volkova\Coding\genosha\ypf\web-client`
-  - `C:\Users\curzi\Volkova\Coding\Genosha\ypf\web-client`
-- Resolución encontrada y usada como referencia: `C:\Users\curzi\Volkova\Coding\Genosha\YPF\ypf-con-web-client`.
-- Se inspeccionó estructura frontend: `src/app`, `src/components`, `src/services`, `src/store`, `src/store/slices`, `src/types`, `src/consts`, `src/hooks`, `src/styles`, `src/assets`.
-- Se tomó como referencia: Vite + React + TypeScript, `base: './'`, aliases simples, tipos separados, servicios por dominio, store Zustand con slices cuando el dominio lo justifica y CSS Modules para componentes visuales.
-- No se toma como referencia su complejidad de cámara, detección, modelos, assets ni lógica de cliente.
-
-Mastercard planning:
-
-- Path encontrado: `C:\Users\curzi\Volkova\Coding\Genosha\Mastercard\msbc-web`.
-- Paths intentados:
-  - `C:\Users\curzi\Volkova\Coding\Personal\volkos-food\mastercard\msbc-web`
-  - `C:\Users\curzi\Volkova\Coding\mastercard\msbc-web`
-  - `C:\Users\curzi\Volkova\Coding\Genosha\Mastercard\msbc-web`
-- Se inspeccionó `TODO.md`, `docs/`, `package.json`, `vite.config.ts` y estructura `src`.
-- Se tomó como referencia: TODO lineal, decisiones activas al inicio, sprints/fases con checkboxes, contratos documentados, QA explícito, riesgos, preguntas abiertas y cierre documental.
-- Adaptación para Volko's Food: menos pesado que un proyecto laboral, sin sprints diarios rígidos, pero con criterios claros para no construir caótico.
-- No se copia lógica ni negocio Mastercard.
 
 Armaduki:
 
@@ -1267,15 +1241,15 @@ Responsabilidades del frontend:
 
 ## Paso 8 - Plan de frontend
 
-- [x] Definir estructura esperada tomando YPF, Mastercard y Armaduki como referencias.
+- [x] Definir estructura esperada tomando los proyectos A y B y Armaduki como referencias. (A y B son dos trabajos anteriores, tomados solo como referencia de organización.)
   - Usar Armaduki como base de scaffold/deploy porque ya funciona con Vercel y tiene `apps-script/`.
-  - Usar Mastercard como referencia principal de simplicidad, control manual y store entendible.
-  - Usar YPF solo como referencia menor para convenciones puntuales como `base: './'`, aliases simples o separación de carpetas.
-  - No copiar la abstracción de YPF ni su estructura de slices por defecto.
+  - Usar el proyecto A como referencia principal de simplicidad, control manual y store entendible.
+  - Usar el proyecto B solo como referencia menor para convenciones puntuales como `base: './'`, aliases simples o separación de carpetas.
+  - No copiar la abstracción del proyecto B ni su estructura de slices por defecto.
   - No copiar el store de Armaduki tal cual: funciona, pero concentra parsing, API, sync optimista, estado y dominio en un archivo grande.
   - Para Volko's Food, el API debe vivir en `services/`, no mezclado en el store.
   - El parsing fuerte queda en Apps Script; el frontend consume datos ya normalizados.
-  - Store Zustand simple, estilo Mastercard: chico, explícito, sin slices al inicio.
+  - Store Zustand simple, como el proyecto A: chico, explícito, sin slices al inicio.
   - Slices solo si el dominio crece y el store deja de ser cómodo de leer.
 - [x] Confirmar Vite + React + TypeScript antes de scaffold.
   - Stack confirmado para el MVP frontend:
@@ -1287,7 +1261,7 @@ Responsabilidades del frontend:
   - Tailwind solo si se trabaja flujo/estructura UX.
   - No usar Next.js ni backend propio en el MVP.
   - No usar React Router al inicio; navegación interna simple.
-  - Vite + React + TypeScript es consistente con Armaduki, Mastercard y YPF, deploya bien en Vercel y ayuda a tipar `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems` y estados de disponibilidad.
+  - Vite + React + TypeScript es consistente con Armaduki y con los proyectos A y B, deploya bien en Vercel y ayuda a tipar `Items`, `Inventory`, `ItemPrices`, `Recipes`, `RecipeItems` y estados de disponibilidad.
 - [x] Configurar `base: './'` cuando se cree Vite.
   - `base: './'` es obligatorio en el scaffold.
   - En `vite.config.ts` futuro:
@@ -1300,7 +1274,7 @@ Responsabilidades del frontend:
   - Motivo: el build debe usar rutas relativas para evitar problemas en Vercel, previews, subrutas o archivos estáticos sin asumir raíz absoluta.
   - Cuando se cree Vite, revisar `vite.config.ts` antes de avanzar.
 - [x] Definir aliases simples: `@`, `@assets`, `@components` si aportan claridad.
-  - Usar pocos aliases y evitar repetir el nivel de abstracción de YPF.
+  - Usar pocos aliases y evitar repetir el nivel de abstracción del proyecto B.
   - Alias iniciales:
     - `@` -> `src`.
     - `@components` -> `src/components`.
@@ -1430,7 +1404,7 @@ Responsabilidades del frontend:
   - No usar slices en el MVP.
   - No meter `fetch` directo en el store; el store llama a `foodApi`.
   - El store maneja estado de app, no parsing crudo de Sheets.
-  - Mantenerlo estilo Mastercard: explícito, chico y fácil de seguir.
+  - Mantenerlo como el proyecto A: explícito, chico y fácil de seguir.
   - Estado mínimo:
     ```ts
     type StoreState = {
@@ -1931,7 +1905,7 @@ Estados de app sugeridos:
 - El manejo de errores usa códigos controlados, `try/catch` por acción, JSON siempre, y evita escrituras parciales ante validaciones fallidas.
 - La config MVP usa `SPREADSHEET_ID` como placeholder en `Code.gs`, `DEBUG_MODE=false` y `.env` local para el frontend futuro; no se documentan ni exponen valores reales.
 - El deploy de Apps Script será manual tipo Armaduki: copiar `Code.gs`, mantener ID real solo en remoto, crear nueva versión y probar acciones por URL.
-- Frontend MVP: scaffold/deploy base de Armaduki, criterio de simplicidad de Mastercard, YPF solo como referencia menor; store Zustand simple sin slices ni abstracciones excesivas al inicio.
+- Frontend MVP: scaffold/deploy base de Armaduki, criterio de simplicidad del proyecto A, el proyecto B solo como referencia menor; store Zustand simple sin slices ni abstracciones excesivas al inicio.
 - Las listas comma-separated se leen con split por coma, trim y descarte de valores vacíos; no se usan JSON, punto y coma ni listas anidadas en el MVP.
 - `Recipes.meal` es lista comma-separated; `Recipes.occasion` sigue siendo string simple en el MVP.
 - Los booleans se leen desde `TRUE`/`FALSE` reales de Sheets o texto normalizado (`true`, `sí`, `si`, `yes`, `1`, `false`, `no`, `0`); valores ambiguos son error de datos.
@@ -2009,7 +1983,7 @@ Nuevas decisiones pendientes:
 
 Estado después de esta actualización: la cola anterior quedó volcada a `docs/PROJECT_CONTEXT.md` el 2026-06-17.
 
-- [x] Decisión: para frontend, usar Armaduki como base de scaffold/deploy, Mastercard como referencia principal de simplicidad/store controlable y YPF solo como referencia menor; API en `services/`, store Zustand simple en `useStore.ts`, sin slices ni abstracciones excesivas al inicio.
+- [x] Decisión: para frontend, usar Armaduki como base de scaffold/deploy, el proyecto A como referencia principal de simplicidad/store controlable y el proyecto B solo como referencia menor; API en `services/`, store Zustand simple en `useStore.ts`, sin slices ni abstracciones excesivas al inicio.
 - [x] Decisión: stack frontend confirmado para el MVP: Vite + React + TypeScript, con Zustand simple si hace falta, CSS Modules para UI visual/final, Tailwind solo para flujo/estructura UX, sin Next.js y sin React Router al inicio.
 - [x] Decisión: `base: './'` es obligatorio en `vite.config.ts` cuando se cree el scaffold Vite para asegurar rutas relativas en build, previews y deploy.
 - [x] Decisión: aliases frontend iniciales simples: `@` para `src`, `@components` para `src/components` y `@assets` solo si hay assets propios; no crear aliases para todo al inicio.

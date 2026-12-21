@@ -79,55 +79,6 @@ Estado actual del workspace:
 
 ## Referencias inspeccionadas
 
-### YPF frontend
-
-Path pedido original: `genosha/ypf/web-client`.
-
-El path literal no existía en los lugares intentados:
-
-- `C:\Users\curzi\Volkova\Coding\Personal\volkos-food\genosha\ypf\web-client`
-- `C:\Users\curzi\Volkova\Coding\genosha\ypf\web-client`
-- `C:\Users\curzi\Volkova\Coding\Genosha\ypf\web-client`
-
-Referencia encontrada y usada:
-
-`C:\Users\curzi\Volkova\Coding\Genosha\YPF\ypf-con-web-client`
-
-Hallazgos útiles:
-
-- Vite + React + TypeScript.
-- `base: './'`.
-- Aliases simples: `@`, `@assets`, `@components`.
-- Estructura con `app`, `components`, `services`, `store`, `store/slices`, `types`, `consts`, `hooks`, `styles`, `assets`.
-- Zustand con slices cuando el dominio lo justifica.
-- CSS Modules para componentes visuales.
-
-Uso para Volko's Food:
-
-- Tomar estructura frontend y separación por dominio como referencia.
-- No copiar complejidad de cámara, detección, modelos, assets ni lógica de negocio.
-
-### Mastercard planning
-
-Referencia encontrada:
-
-`C:\Users\curzi\Volkova\Coding\Genosha\Mastercard\msbc-web`
-
-Hallazgos útiles:
-
-- `TODO.md` largo, lineal y operativo.
-- Decisiones activas al inicio.
-- Fases/sprints con checkboxes.
-- Contratos y documentación en `docs/`.
-- Criterios de QA, riesgos, preguntas abiertas y cierre.
-- Stack Vite + React + TypeScript, Zustand disponible, Tailwind disponible y CSS Modules en UI.
-
-Uso para Volko's Food:
-
-- Adoptar la disciplina del TODO sin hacerlo tan pesado como un proyecto laboral.
-- Mantener planificación accionable, no una lista genérica de deseos.
-- No copiar negocio ni reglas Mastercard.
-
 ### Armaduki
 
 Referencia encontrada:
@@ -582,9 +533,9 @@ El frontend ya tiene scaffold Vite + React + TypeScript, cliente API, store Zust
 Referencias:
 
 - Armaduki se usa como base de scaffold/deploy porque es un proyecto personal Vite que ya funciona en Vercel y convive con Apps Script.
-- Mastercard se usa como referencia principal de simplicidad y control: estructura clara, store entendible y pocas capas innecesarias.
-- YPF se usa solo como referencia menor para convenciones útiles, como `base: './'`, aliases simples y separación de carpetas.
-- No copiar la abstracción fuerte de YPF ni el store agent-driven de Armaduki.
+- El proyecto A se usa como referencia principal de simplicidad y control: estructura clara, store entendible y pocas capas innecesarias. (A y B son dos trabajos anteriores, tomados solo como referencia de organización.)
+- El proyecto B se usa solo como referencia menor para convenciones útiles, como `base: './'`, aliases simples y separación de carpetas.
+- No copiar la abstracción fuerte del proyecto B ni el store agent-driven de Armaduki.
 
 Stack:
 
